@@ -135,7 +135,7 @@ assert.ok(worker.includes("body.record_visit===false?[]:await this.featureCounte
   'Achievement Center visits count page opens, not repeated progress refreshes');
 assert.ok(cloudProfile.includes('async function recordSyncAchievement()')&&cloudProfile.includes("action:'record_sync'")&&cloudProfile.split('await recordSyncAchievement();').length-1===2,
   'successful Cloud snapshot uploads and downloads advance Cloud-sync achievements');
-assert.ok(worker.includes("const newlyUnlocked=!existing?await this.featureCounter(auth.key,'report',1,false):[]"),
+assert.ok(worker.includes("const newlyUnlocked=outcome==='created'?await this.featureCounter(auth.key,'report',1,false):[]"),
   'a new game report submission advances report achievements exactly once per game');
 
 console.log('Cosmic custom achievement isolation, duplicate-title, absolute-counter, and real Mod-promotion tests passed.');

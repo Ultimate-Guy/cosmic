@@ -111,7 +111,7 @@ jobs:
           JS
       - name: Install browser probe dependency
         run: npm install --no-save playwright-core@1.55.0
-      - name: Verify the candidate frame under the live Cosmic launcher without signing in
+      - name: Verify the candidate frame under the candidate Cosmic launcher without signing in
         env:
           COSMIC_PRXY_WORKER_URL: ${{ secrets.COSMIC_PRXY_WORKER_URL }}
           CHROME_PATH: /usr/bin/google-chrome
@@ -543,6 +543,7 @@ jobs:
         timeout-minutes: 3
         run: |
           export CHROME_PATH="$(command -v google-chrome || command -v chromium || command -v chromium-browser)"
+          node scripts/test-cosmic-prxy-worker-config.mjs
           node scripts/test-cosmic-required-cloak-browser.mjs
       - name: Test tour button across Command Center rerenders
         run: |

@@ -1,5 +1,7 @@
-// Read-only signed-out diagnostic. Intercept only the public Cosmic launcher
-// in this isolated browser. Do not log browser URLs or any response bodies.
+// Read-only signed-out diagnostic. Serve the candidate Cosmic launcher and
+// session CSP only in this isolated browser; all downstream frames are live.
+// Do not log browser URLs or any response bodies.
+import {readFile} from 'node:fs/promises';
 import {chromium} from 'playwright-core';
 const cosmic='https://cosmicv2.v75ultimate.workers.dev';
 const cdn='https://cdn.jsdelivr.net';
@@ -8,7 +10,8 @@ const pin=cdn+'/gh/Ultimate-Guy/dogehub-staticv2@ed711ffd25eac12377e9b64b7a4d463
 const launcher=cosmic+'/apps/app.html?'+new URLSearchParams({url:pin,name:'Cosmic Pr-xy'});
 const worker=new URL(process.env.COSMIC_PRXY_WORKER_URL);
 if(worker.protocol!=='https:'||worker.username||worker.password||worker.hash||worker.origin===cosmic)throw Error('Invalid probe configuration');
-const escaped=worker.href.replaceAll('&','&amp;').replaceAll('"','&quot;').replaceAll('<','&lt;');
+const candidate=(await import('data:text/javascript;base64,'+(await readFile('worker.js')).toString('base64'))).default;
+const binding={COSMIC_PRXY_WORKER_URL:worker.href};
 const statusUrl=cosmic+'/apps/cosmic-pr-xy/session-check.html';
 const browser=await chromium.launch({headless:true,args:['--no-sandbox'],executablePath:process.env.CHROME_PATH});
 try{
@@ -43,17 +46,18 @@ try{
     blocked.add(who);
   });
   await context.route(launcher,async route=>{
-    const live=await route.fetch({maxRedirects:0});
-    const original=await live.text();
-    const headers={...live.headers()};
+    const res=await candidate.fetch(new Request(launcher),binding);
+    const headers=Object.fromEntries(res.headers);
     const csp=headers['content-security-policy']||'';
-    if(live.status()!==200 || !csp.includes(`frame-src ${cdn};`) || !original.includes(`src="${pin}"`))return route.abort();
+    if(res.status!==200||!csp.includes(`frame-src ${worker.origin};`)||!csp.includes("frame-ancestors 'self';"))return route.abort();
     outerPolicy=true;
-    headers['content-security-policy']=csp.replace(`frame-src ${cdn};`,`frame-src ${worker.origin};`);
-    delete headers['content-length'];delete headers['content-encoding'];
-    let html=original.replace(`src="${pin}"`,`src="${escaped}"`);
+    let html=await res.text();
     if(strictOrigin)html=html.replace('referrerpolicy="no-referrer"','referrerpolicy="strict-origin"');
     return route.fulfill({status:200,headers,body:html});
+  });
+  await context.route(statusUrl,async route=>{
+    const res=await candidate.fetch(new Request(statusUrl),binding);
+    return route.fulfill({status:res.status,headers:Object.fromEntries(res.headers),body:await res.text()});
   });
   for(strictOrigin of [false,true]){
     workerStatus=cdnStatus=statusFrame=undefined;
@@ -84,10 +88,10 @@ try{
         const raw=login.searchParams.getAll('return');
         if(raw.length===1){
           const ret=new URL(raw[0]);
-          returnType=ret.href===worker.href?'exact Worker URL':ret.href===pin?'reviewed pinned CDN URL':ret.origin===worker.origin?'different Worker URL':ret.origin===cdn?'other CDN URL':ret.origin===cosmic?'Cosmic URL':'other URL';
+          returnType=ret.href===worker.href?'exact Worker URL':ret.href===pin?'reviewed pinned CDN URL':ret.origin===worker.origin?'different Worker URL':ret.origin===cdn?(ret.pathname.startsWith('/gh/Ultimate-Guy/dogehub-staticv2@')?'different revision or path in the reviewed CDN repository':'different CDN repository or route'):ret.origin===cosmic?'Cosmic URL':'other URL';
         }
       }catch(_){}
-      let loaded=false, rejected=false;
+      let loaded=false, rejected=false, exactReturn=false;
       if(loginPath){
         try{
           await Promise.all([
@@ -96,10 +100,11 @@ try{
           ]);
           loaded=true;
           rejected=await page.getByText('The return link could not be verified.',{exact:false}).isVisible();
+          exactReturn=new URL(page.url()).searchParams.get('return')===launcher;
         }catch(_){}
       }
-      console.log(`::notice::Observed nested origins: ${[...seen].join(', ')||'none'}; first-party sign-in link=${loginPath}; return target=${returnType}; top-level sign-in loaded=${loaded}; live return rejection=${rejected}; nested Cosmic session response=${statusFrame?.status??'not observed'}.`);
-      if(!loaded||rejected||!statusFrame||!statusFrame.workerAllowed)process.exitCode=1;
+      console.log(`::notice::Observed nested origins: ${[...seen].join(', ')||'none'}; first-party sign-in link=${loginPath}; return target=${returnType}; top-level sign-in loaded=${loaded}; live return rejection=${rejected}; exact Cosmic launcher return=${exactReturn}; nested Cosmic session response=${statusFrame?.status??'not observed'}; candidate nested CSP allows Worker=${statusFrame?.workerAllowed??'not observed'}.`);
+      if(!loaded||rejected||!exactReturn||!statusFrame||!statusFrame.workerAllowed)process.exitCode=1;
       break;
     }
   }

@@ -303,6 +303,7 @@ html,body{margin:0;min-width:0;width:100%;min-height:100%;background:#050b11;ove
 .cc-player-meta strong{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#7fe5ff}
 .cc-player-meta span{color:#8fb2c2;font-size:.66rem}
 .cc-player-controls{display:flex;flex-wrap:wrap;gap:6px}
+#cc-player-report{border-color:#ffb454;color:#ffc66d;background:#241b0e}
 .cc-player-frame{display:block;flex:1;min-height:0;width:100%;border:0;background:#000}
 
 .cc-dashboard-bar{margin:0 auto 12px;max-width:1240px;width:100%;padding:14px 16px;border:1px solid rgba(45,204,255,.34);border-radius:15px;background:linear-gradient(135deg,rgba(9,27,39,.98),rgba(7,16,26,.98));display:flex;align-items:center;justify-content:space-between;gap:16px;box-shadow:0 12px 30px rgba(0,0,0,.2)}
@@ -329,7 +330,7 @@ let offlinePackVisibleLimit=OFFLINE_PACK_BATCH;
 let offlinePackCacheHandle=null;
 function offlineManifestStore(){return window.CosmicOfflinePacks?.ManifestStore||null;}
 function registerOfflineShell(){
-  return navigator.serviceWorker.register(BASE+'sw.js?v=18',{updateViaCache:'none'});
+  return navigator.serviceWorker.register(BASE+'sw.js?v=19',{updateViaCache:'none'});
 }
 async function openOfflinePacksFromDashboard(event){
  const link=event.currentTarget;
@@ -379,17 +380,7 @@ function readInstalledOfflinePacks(){
   return Array.isArray(raw)?raw.filter(p=>p&&p.path&&p.name):[];
 }
 function resolveOfflinePackLaunchUrl(pack){
-  if(!pack)return '';
-  const raw=String(pack.url||'').trim();
-  if(raw){
-    try{
-      const parsed=new URL(raw,location.origin);
-      if(parsed.origin===location.origin)return parsed.href;
-    }catch(_){}
-  }
-  if(pack.sameOriginUrl)return String(pack.sameOriginUrl);
-  if(raw)return raw;
-  return new URL(BASE+String(pack.path||'').replace(/^\/+/,''),location.origin).href;
+  return pack ? window.CosmicOfflinePacks?.resolveInstalledLaunchUrl(pack,BASE) || pack.sameOriginUrl || pack.url || '' : '';
 }
 function findInstalledOfflinePackForItem(x){
   if(!x)return null;
@@ -428,7 +419,12 @@ function flushActiveOfflineSession(){
     window.CosmicCloudProfile?.scheduleSync?.(250);
   }
 }
+const offlinePackLock = path => 'cosmic-offline-pack:' + path;
+let releaseOfflinePlayback, offlineOpening = 0;
+let checkOfflinePackUpdates=()=>{};
+
 function closeOfflinePlayer(){
+  offlineOpening++;
   if(activeOfflinePlayTimer){clearInterval(activeOfflinePlayTimer);activeOfflinePlayTimer=0;}
   flushActiveOfflineSession();
   activeOfflinePlayer=null;
@@ -436,18 +432,21 @@ function closeOfflinePlayer(){
   const frame=document.getElementById('cc-player-frame');
   if(player?.contains(document.fullscreenElement))document.exitFullscreen?.().catch(()=>{});
   if(frame)frame.src='about:blank';
+  releaseOfflinePlayback?.();releaseOfflinePlayback=null;
   if(activeOfflineBlobUrl){try{URL.revokeObjectURL(activeOfflineBlobUrl);}catch(_){}activeOfflineBlobUrl='';}
   if(player)player.classList.remove('show');
   if(!isOfflineMode()){
     window.CosmicCloudProfile?.flushOfflineSync?.().catch(()=>{});
   }
   render();
+  checkOfflinePackUpdates();
 }
 function mountOfflinePackPlayback(pack, player, frame, frameSrc){
   const offline=isOfflineMode();
   const item={name:pack.name,kind:'game',category:pack.category||'Offline Pack',path:pack.path};
   record(item);
   if(offline)window.CosmicCloudProfile?.markOfflineProgressDirty?.();
+  player.cosmicSound?.reset();
   frame.src=frameSrc;
   player.classList.add('show');
   window.dispatchEvent(new Event('cosmic-offline-game-opened'));
@@ -456,19 +455,38 @@ function mountOfflinePackPlayback(pack, player, frame, frameSrc){
 }
 async function openOfflinePack(pack){
   if(!pack)return;
+  if(activeOfflinePlayer || releaseOfflinePlayback)closeOfflinePlayer();
+  const opening=++offlineOpening;
+  if(navigator.locks){
+    await new Promise(resolve=>{
+      void navigator.locks.request(offlinePackLock(pack.path),{mode:'shared'},()=>{
+        if(opening!==offlineOpening){resolve();return;}
+        return new Promise(release=>{releaseOfflinePlayback=release;resolve();});
+      }).catch(resolve);
+    });
+  }
+  if(opening!==offlineOpening)return;
+  let mounted=false;
   try{
+    const store=offlineManifestStore();
+    if(store?.reload){
+      await store.reload();
+      pack=store.findSync({path:pack.path});
+      if(!pack||opening!==offlineOpening)return;
+    }
     const hosted=window.CosmicOfflinePacks?.GEOMETRY_OFFLINE;
     if(hosted && pack.path===hosted.catalog){
       const player=ensureOfflinePlayerContainer();
-      if(activeOfflinePlayer)closeOfflinePlayer();
       const frame=player.querySelector('#cc-player-frame');
       player.querySelector('#cc-player-title').textContent=pack.name;
       player.querySelector('#cc-player-status').textContent='Offline Pack • Local levels only';
       activeOfflinePlayer={...pack,startedAt:Date.now(),lastTickAt:Date.now()};
       mountOfflinePackPlayback(pack,player,frame,hosted.play);
+      mounted=true;
       return;
     }
-    const launchUrl=resolveOfflinePackLaunchUrl(pack);
+    const launchBase=resolveOfflinePackLaunchUrl(pack);
+    const launchUrl=pack.generation&&launchBase?window.CosmicOfflinePacks.revisionLaunchUrl(launchBase,pack.generation):launchBase;
     if(!launchUrl){toast('Offline pack URL could not be resolved.');return;}
     // Older ULTRAKILL packs may have captured an unavailable upstream branch.
     const legacyUltrakill=/\/pages\/lessons\/ultrakill\/index\.html$/i.test(new URL(launchUrl).pathname) &&
@@ -480,10 +498,11 @@ async function openOfflinePack(pack){
     const offline=isOfflineMode();
     const cache=await getOfflinePackCache();
     if(!cache){toast('Offline storage is unavailable in this browser context.');return;}
+    const entryTargets=[launchUrl, ...[pack.sameOriginUrl,pack.url].filter(Boolean).map(url=>offlinePacks.revisionLaunchUrl(url,pack.generation))];
     let cached=null, missingAsset='';
     try{
-      for(const url of new Set([launchUrl,pack.sameOriginUrl,pack.url].filter(Boolean))){
-        cached=await cache.match(url)||await cache.match(url,{ignoreSearch:true});
+      for(const url of new Set(entryTargets)){
+        cached=await cache.match(url)||(!pack.generation&&await cache.match(url,{ignoreSearch:true}));
         if(cached?.ok)break;
       }
       missingAsset=await offlinePacks?.findMissingPackAsset?.(cache,pack.assets)||'';
@@ -491,6 +510,7 @@ async function openOfflinePack(pack){
       toast('Could not read the offline cache for '+pack.name+'.');
       return;
     }
+    if(opening!==offlineOpening)return;
     const incomplete=!cached?.ok||Boolean(missingAsset);
     if(incomplete&&(offline||!offlinePacks?.saveOfflinePackCache)){
       toast('Some saved files for '+pack.name+' are missing. Reconnect, reload Offline Packs, then open it to repair the download.');
@@ -521,11 +541,12 @@ async function openOfflinePack(pack){
           apiOrigin,
           basePath:BASE,
           cacheAssets:true,
+          generation:pack.generation,
           onProgress:({files})=>{if(status)status.textContent=(incomplete?'Repairing ':'Upgrading ')+pack.name+'… '+files+' asset(s)';}
         });
-        const writeTargets=Array.from(new Set([launchUrl,pack.sameOriginUrl,pack.url].filter(Boolean)));
+        const writeTargets=Array.from(new Set(entryTargets));
         const allAssets=await offlinePacks.saveOfflinePackCache(cache,upgraded,writeTargets);
-        const updatedRecord={...pack,url:pack.url||launchUrl,sameOriginUrl:pack.sameOriginUrl||launchUrl,bytes:upgraded.totalBytes,files:upgraded.fileCount,assets:allAssets,packVersion:offlinePacks.PACK_VERSION,upgradedAt:new Date().toISOString()};
+        const updatedRecord={...pack,url:pack.url||launchUrl,sameOriginUrl:pack.sameOriginUrl||launchUrl,bytes:upgraded.totalBytes,files:upgraded.fileCount,assets:allAssets,sourceAssets:upgraded.cachedUrls,entryRevision:upgraded.entryRevision,sourceRevision:upgraded.sourceRevision,packVersion:offlinePacks.PACK_VERSION,upgradedAt:new Date().toISOString()};
         const store=offlineManifestStore();
         if(store?.upsert){await store.upsert(updatedRecord);}else{
           const list=readInstalledOfflinePacks().filter(x=>x.path!==pack.path);
@@ -561,7 +582,7 @@ async function openOfflinePack(pack){
           if(repairedHtml&&repairedHtml!==rawHtml){
             repairedBlob=new Blob([repairedHtml],{type:'text/html; charset=UTF-8'});
             if(cache){
-              const writeTargets=Array.from(new Set([launchUrl,pack.sameOriginUrl,pack.url].filter(Boolean)));
+              const writeTargets=Array.from(new Set(entryTargets));
               for(const tUrl of writeTargets){
                 try{await cache.put(tUrl,new Response(repairedBlob,{headers:{'Content-Type':'text/html; charset=UTF-8','X-Cosmic-Pack-Entry':'1'}}));}catch(_){}
               }
@@ -595,14 +616,32 @@ async function openOfflinePack(pack){
       activeOfflineBlobUrl=URL.createObjectURL(offlinePacks?.offlinePlaybackBlob?await offlinePacks.offlinePlaybackBlob(blob):blob);
       frameSrc=activeOfflineBlobUrl;
     }
+    if(opening!==offlineOpening)return;
     mountOfflinePackPlayback(pack,player,frame,frameSrc);
+    mounted=true;
   }catch(err){
     toast('Failed to open offline pack: '+(err?.message||'unknown error'));
+  }finally{
+    if(!mounted && opening===offlineOpening){
+      if(activeOfflinePlayer)closeOfflinePlayer();
+      else {releaseOfflinePlayback?.();releaseOfflinePlayback=null;}
+    }
   }
 }
 async function removeInstalledOfflinePack(path){
+  if(navigator.locks){
+    if(activeOfflinePlayer?.path===path)closeOfflinePlayer();
+    return navigator.locks.request(offlinePackLock(path),{ifAvailable:true},lock=>{
+      if(!lock)return toast('Close this game in other tabs or wait for its update before removing it.');
+      return removeIdleOfflinePack(path);
+    });
+  }
+  return removeIdleOfflinePack(path);
+}
+async function removeIdleOfflinePack(path){
   try{
     const store=offlineManifestStore();
+    await store?.reload?.();
     const target=store?store.findSync({path}):readInstalledOfflinePacks().find(x=>x.path===path);
     const packs=window.CosmicOfflinePacks;
     if(target&&packs&&target.path===packs.GEOMETRY_OFFLINE.catalog)await packs.removeGeometryOfflinePack();
@@ -850,12 +889,18 @@ function ensureOfflinePlayerContainer(){
  player=document.createElement('div');
  player.id='cc-offline-player';
  player.className='cc-player';
- player.innerHTML='<section class="cc-player-window" role="dialog" aria-modal="true" aria-labelledby="cc-player-title"><div class="cc-player-bar"><div class="cc-player-meta"><strong id="cc-player-title">Offline Game</strong><span id="cc-player-status" role="status"></span></div><div class="cc-player-controls"><button type="button" class="cc-btn" id="cc-player-reload">Reload</button><button type="button" class="cc-btn" id="cc-player-fullscreen">Fullscreen</button><button type="button" class="cc-btn" id="cc-player-close">'+(isOfflinePacksPage?'← Back to Offline Packs':'← Back to Command Center')+'</button></div></div><iframe id="cc-player-frame" title="Offline game" class="cc-player-frame" allow="fullscreen \'none\'; gamepad; pointer-lock"></iframe></section>';
+ player.innerHTML='<section class="cc-player-window" role="dialog" aria-modal="true" aria-labelledby="cc-player-title"><div class="cc-player-bar"><div class="cc-player-meta"><strong id="cc-player-title">Offline Game</strong><span id="cc-player-status" role="status"></span></div><div class="cc-player-controls"><button type="button" class="cc-btn" id="cc-player-report" aria-label="Report this game" title="Report this game">⚠</button><button type="button" class="cc-btn" id="cc-player-mute" aria-label="Mute game sound" title="Mute game sound">🔊</button><button type="button" class="cc-btn" id="cc-player-reload">Reload</button><button type="button" class="cc-btn" id="cc-player-fullscreen">Fullscreen</button><button type="button" class="cc-btn" id="cc-player-close">'+(isOfflinePacksPage?'← Back to Offline Packs':'← Back to Command Center')+'</button></div></div><iframe id="cc-player-frame" title="Offline game" class="cc-player-frame" allow="fullscreen \'none\'; gamepad; pointer-lock"></iframe></section>';
  document.body.appendChild(player);
  const frame=player.querySelector('#cc-player-frame');
  const surface=player.querySelector('.cc-player-window');
  const fullscreen=player.querySelector('#cc-player-fullscreen');
  player.querySelector('#cc-player-close').onclick=closeOfflinePlayer;
+ const report=player.querySelector('#cc-player-report');
+ report.hidden=!window.CosmicOfflineReports;
+ report.onclick=()=>window.CosmicOfflineReports?.open(activeOfflinePlayer,surface);
+ const sound=player.querySelector('#cc-player-mute');
+ player.cosmicSound=window.CosmicGameAudio?.setupButton(sound,frame,toast);
+ sound.hidden=!player.cosmicSound;
  player.querySelector('#cc-player-reload').onclick=()=>{if(frame.src&&frame.src!=='about:blank')frame.src=frame.src;};
  fullscreen.onclick=async()=>{
    try{
@@ -1082,6 +1127,9 @@ async function boot(){
   const targetPack=findInstalledOfflinePackForItem({path:requestedOfflinePack})||readInstalledOfflinePacks().find(pk=>pk.path===requestedOfflinePack);
   if(targetPack)void openOfflinePack(targetPack);
  }
+ checkOfflinePackUpdates=window.CosmicOfflinePacks?.startAutomaticUpdates?.({
+  base:BASE,onChange:refreshOfflinePacksPanel,isPlaying:path=>activeOfflinePlayer?.path===path
+ })||checkOfflinePackUpdates;
  window.addEventListener('online',()=>{
   render();
   if(activeOfflinePlayer){

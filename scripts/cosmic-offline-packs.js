@@ -164,7 +164,7 @@
   });
 
   function geometryPackBridge(operation, onProgress) {
-    const command={install:'cosmic-geometry-install-start',status:'cosmic-geometry-pack-status',remove:'cosmic-geometry-pack-remove'}[operation];
+    const command={install:'cosmic-geometry-install-start',status:'cosmic-geometry-pack-status',refresh:'cosmic-geometry-pack-refresh',remove:'cosmic-geometry-pack-remove'}[operation];
     return new Promise((resolve, reject) => {
       const url = new URL(GEOMETRY_OFFLINE.install);
       const frame = document.createElement('iframe');
@@ -189,12 +189,14 @@
         if (data?.type !== 'cosmic-geometry-install') return;
         if (data.state === 'ready' && !started) {
           started = true;
-          armTimeout(operation==='install'?110000:10000);
+          armTimeout(['install','refresh'].includes(operation)?110000:10000);
           frame.contentWindow.postMessage({type:command}, url.origin);
         } else if (started && data.state === 'progress') {
           armTimeout(110000);
           onProgress?.(data.message, Math.max(0, Math.min(99, Number(data.percent) || 0)));
-        } else if (started && data.state === {install:'installed',status:'status',remove:'removed'}[operation]) {
+        } else if (started && operation==='refresh' && data.state==='unchanged') {
+          finish(null,null);
+        } else if (started && data.state === {refresh:'installed',install:'installed',status:'status',remove:'removed'}[operation]) {
           if(operation==='remove' || (operation==='status' && data.pack===null))finish(null, null);
           else if(data.pack?.files===79 && Number.isSafeInteger(data.pack.bytes) && data.pack.bytes>0)finish(null, data.pack);
           else finish('The game did not report a complete offline pack. Reconnect and try again.');
@@ -482,7 +484,8 @@
     return html.slice(0, offset) + tag + html.slice(offset);
   }
   async function offlinePlaybackBlob(blob) {
-    return new Blob([addOfflineInputGuard(await blob.text())], {type:'text/html; charset=UTF-8'});
+    const html=addOfflineInputGuard(await blob.text());
+    return new Blob([globalScope.CosmicGameAudio?.inject(html)||html], {type:'text/html; charset=UTF-8'});
   }
 
   function buildOfflineAssetShim(assetMapEntries, options = {}) {
@@ -1134,10 +1137,11 @@
       }
       return (h >>> 0).toString(36);
     };
-    const packId = safeOfflineFilename(gameInfo.name || 'game').replace(/-offline\.html$/, '') + '-' + shortHash(String(entryUrl));
+    const packId = safeOfflineFilename(gameInfo.name || 'game').replace(/-offline\.html$/, '') + '-' + shortHash(String(entryUrl)) + (env.generation ? '-' + env.generation : '');
     const packCacheEntries = new Map();
     const cache = new Map();
     const skippedExternal = new Set();
+    const unavailableSources = new Set();
     let totalBytes = 0;
 
     async function loadAsset(urlStr, expectedKind = 'asset', options = {}) {
@@ -1192,7 +1196,7 @@
             } else if (!/text\/html/i.test(contentType)) {
               throw new Error('Game entry is not HTML (' + contentType + ').');
             }
-            return {blob, contentType};
+            return {blob, contentType, sourceRevision:response.headers.get('X-Cosmic-Pack-Source-Revision')||''};
           } catch (error) {
             if (expectedKind === 'html' && /original game document|Game entry is not HTML/.test(error?.message || '')) throw error;
             // Retry transient connectivity failures and incomplete responses.
@@ -1208,6 +1212,7 @@
         if (proxyUrl && proxyUrl !== urlStr) downloaded = await download(proxyUrl);
       }
       if (!downloaded) {
+        unavailableSources.add(urlStr);
         if (!isOptional) skippedExternal.add(urlStr);
         return null;
       }
@@ -1222,6 +1227,7 @@
         url: urlStr,
         blob,
         contentType,
+        sourceRevision:downloaded.sourceRevision,
         inlinedInDom: false,
         getDataUrl: async () => {
           if (!cachedDataUrl) cachedDataUrl = await blobToDataUrl(blob, urlStr);
@@ -2019,14 +2025,16 @@
         shimTarget.insertBefore(shimEl, shimTarget.firstChild);
       }
 
-      const serialized = addOfflineInputGuard('<!doctype html>\n<!-- Cosmic Offline Game Pack: ' +
+      let serialized = addOfflineInputGuard('<!doctype html>\n<!-- Cosmic Offline Game Pack: ' +
         String(gameInfo.name || 'Game').replace(/--/g, '-') +
         ' | Bundled ' + new Date().toISOString() + ' -->\n' +
         doc.documentElement.outerHTML);
+      if (globalScope.CosmicGameAudio) serialized = globalScope.CosmicGameAudio.inject(serialized);
       return { serialized, hasExternalEmbed };
     }
 
     const result = await bundleDocument(entryUrl, 0);
+    const entryRevision = await offlineEntryRevision(cache.get(entryUrl)?.blob);
     if (result.hasExternalEmbed && cache.size <= 1) {
       throw new Error((gameInfo.name || 'This game') + ' embeds an external online site and cannot be saved as an offline pack.');
     }
@@ -2039,15 +2047,30 @@
       html,
       blob,
       cacheEntries,
+      entryRevision,
+      sourceRevision:cache.get(entryUrl)?.sourceRevision||'',
       fileName,
       totalBytes: blob.size + cachedAssetBytes,
       htmlBytes: blob.size,
       sourceBytes: totalBytes,
       fileCount: cache.size,
       cachedUrls: Array.from(cache.keys()),
+      unavailableSources: Array.from(unavailableSources).filter(url=>!cache.has(url)),
       skippedExternal: Array.from(skippedExternal),
       hasExternalEmbed: result.hasExternalEmbed
     };
+  }
+
+  async function offlineEntryRevision(blob) {
+    if (!blob || !globalScope.crypto?.subtle) return '';
+    const hash = await globalScope.crypto.subtle.digest('SHA-256', await blob.arrayBuffer());
+    return Array.from(new Uint8Array(hash), byte => byte.toString(16).padStart(2, '0')).join('');
+  }
+
+  function revisionLaunchUrl(url, generation) {
+    const parsed = new URL(url);
+    if (generation) parsed.searchParams.set('cosmicPackGeneration', generation);
+    return parsed.href;
   }
 
   function patchLegacyOfflinePackHtml(rawHtml) {
@@ -2195,8 +2218,13 @@
         bytes: Number(raw.bytes) || 0,
         files: Number(raw.files) || 0,
         assets: Array.isArray(raw.assets) ? raw.assets.slice() : [],
+        sourceAssets: Array.isArray(raw.sourceAssets) ? raw.sourceAssets.slice() : [],
         packVersion: Number(raw.packVersion) || 0,
         upgradedAt: String(raw.upgradedAt || ''),
+        entryRevision: String(raw.entryRevision || ''),
+        sourceRevision: String(raw.sourceRevision || ''),
+        folderRevision: String(raw.folderRevision || ''),
+        generation: String(raw.generation || ''),
         installedAt: String(raw.installedAt || ''),
         scope: String(raw.scope || 'cosmic-internal-offline-pack')
       };
@@ -2410,6 +2438,38 @@
       };
     }
 
+    // Unlike startup hydration, a reload must not merge deleted in-memory rows
+    // back into IndexedDB when another tab has updated or removed a pack.
+    async function reload() {
+      await hydrate();
+      const db = await openDb();
+      list = db ? (await idbGetAll(db)).map(normalizeRecord).filter(Boolean) : readLegacyLocal();
+      list.sort((a,b) => b.installedAt.localeCompare(a.installedAt));
+      rebuildIndexes();
+      return list;
+    }
+
+    async function publishUpdate(rawRecord, previous) {
+      const rec = normalizeRecord(rawRecord), db = await openDb();
+      if (!rec || !db) throw new Error('Pack update storage unavailable');
+      await new Promise((resolve, reject) => {
+        const tx = db.transaction(MANIFEST_STORE_NAME, 'readwrite');
+        const store = tx.objectStore(MANIFEST_STORE_NAME);
+        const req = store.get(rec.path);
+        req.onsuccess = () => {
+          const current = normalizeRecord(req.result);
+          if (!current || current.installedAt !== previous.installedAt ||
+              current.upgradedAt !== previous.upgradedAt || current.generation !== previous.generation) tx.abort();
+          else store.put(rec);
+        };
+        tx.oncomplete = resolve;
+        tx.onabort = tx.onerror = () => reject(tx.error || new Error('Pack changed during update'));
+      });
+      await reload();
+      syncCompactMirror();
+      return rec;
+    }
+
     async function upsert(rawRecord) {
       const rec = normalizeRecord(rawRecord);
       if (!rec) return null;
@@ -2450,6 +2510,8 @@
       MANIFEST_KEY,
       COMPACT_LOCAL_LIMIT,
       hydrate,
+      reload,
+      publishUpdate,
       getAllSync,
       countSync: () => getAllSync().length,
       findSync,
@@ -2461,6 +2523,127 @@
   }
 
   const ManifestStore = createOfflinePackManifestStore();
+
+  const offlinePackLock = path => 'cosmic-offline-pack:' + path;
+
+  function resolveInstalledLaunchUrl(pack, base='/') {
+    const raw = String(pack.url || '').trim();
+    if (raw) {
+      try {
+        const url = new URL(raw, location.origin);
+        if (url.origin === location.origin) return url.href;
+      } catch (_) {}
+    }
+    return pack.sameOriginUrl || raw || new URL(base + String(pack.path || '').replace(/^\/+/, ''), location.origin).href;
+  }
+
+  // Run on foreground Cosmic pages, not in the service worker: bundling uses
+  // DOMParser, and the browser keeps the old cache usable if the tab closes.
+  let automaticUpdateCheck;
+  function startAutomaticUpdates({base='/', onChange=()=>{}, isPlaying=()=>false}={}) {
+    if (automaticUpdateCheck) return automaticUpdateCheck;
+    let packUpdateRun;
+    const packUpdateAttempts = new Map();
+    const PACK_CHECK_INTERVAL = 15 * 60 * 1000;
+
+    function checkOfflinePackUpdates(reconnected = false) {
+      const packs = globalScope.CosmicOfflinePacks, store = ManifestStore;
+      if (reconnected) packUpdateAttempts.clear();
+      if (packUpdateRun || navigator.onLine === false || !navigator.locks) return;
+      packUpdateRun = (async () => {
+        const installed = await store.reload();
+        if (!installed.length) return;
+        const apiOrigin = location.hostname.endsWith('.github.io') ? 'https://cosmicv2.v75ultimate.workers.dev' : location.origin;
+        let revisions = {};
+        try {
+          const response = await fetch(base + 'offline-pack-revisions.json', {cache:'no-store', signal:AbortSignal.timeout(8000)});
+          if (response.ok && response.headers.get('Content-Type')?.includes('json')) revisions = await response.json() || {};
+        } catch (_) {}
+        const cache = await caches.open('cosmic-offline-packs-v1');
+        if (!cache) return;
+        for (const previous of installed) {
+          if (navigator.onLine === false) break;
+          if (isPlaying(previous.path) || Date.now() - (packUpdateAttempts.get(previous.path) || 0) < PACK_CHECK_INTERVAL) continue;
+          packUpdateAttempts.set(previous.path, Date.now());
+          // Coalesce downloads across tabs, but don't make a player wait for a download.
+          await navigator.locks.request(offlinePackLock(previous.path) + ':update', {ifAvailable:true}, async lock => {
+            if (!lock) return;
+            if (previous.path === packs.GEOMETRY_OFFLINE.catalog) {
+              await navigator.locks.request(offlinePackLock(previous.path), {ifAvailable:true}, async idle => {
+                if (!idle) { packUpdateAttempts.delete(previous.path); return; }
+                const updated = await packs.refreshGeometryOfflinePack(previous);
+                if (updated) await store.publishUpdate(updated, previous);
+              });
+              return;
+            }
+            if (!packs.isOfflinePackSupported(previous) || !navigator.serviceWorker?.controller) {
+              packUpdateAttempts.delete(previous.path);
+              return;
+            }
+            const launch = resolveInstalledLaunchUrl(previous,base);
+            const source = packs.resolveOfflineGameUrl(previous.path, {origin:location.origin,base,apiOrigin});
+            const folder = new URL(source).pathname.match(/\/pages\/lessons\/([^/]+)\//)?.[1];
+            const revision = folder ? revisions[decodeURIComponent(folder)] : '';
+            const folderRevision = typeof revision === 'string' && /^[0-9a-f]{64}$/.test(revision) ? revision : '';
+            if (folderRevision && folderRevision === previous.folderRevision && previous.packVersion === packs.PACK_VERSION) return;
+            // Without a deployed folder revision (e.g. a CDN pack), compare the
+            // fetched game document itself. Reject the service worker's offline fallback.
+            let entryRevision = '', sourceRevision = '';
+            if (!folderRevision || !previous.folderRevision) {
+              const response = await fetch(source, {cache:'no-store',signal:AbortSignal.timeout(20000)});
+              if (!response.ok || !/^text\/html/i.test(response.headers.get('Content-Type') || '') ||
+                  response.headers.get('X-Cosmic-Pack-Entry') === '1' || response.headers.get('X-Cosmic-Study-Page') === '1') return;
+              sourceRevision = response.headers.get('X-Cosmic-Pack-Source-Revision') || '';
+              entryRevision = await packs.offlineEntryRevision(await response.blob());
+            }
+            if (entryRevision && previous.entryRevision === entryRevision && sourceRevision === previous.sourceRevision &&
+                (!folderRevision || !previous.folderRevision) && previous.packVersion === packs.PACK_VERSION) {
+              if (folderRevision) await store.publishUpdate({...previous,folderRevision},previous);
+              return;
+            }
+            const generation = crypto.randomUUID();
+            const bundle = await packs.buildStandaloneOfflinePack(source, previous, {origin:location.origin,apiOrigin,basePath:base,cacheAssets:true,generation});
+            const priorSources = new Set(previous.sourceAssets);
+            // Older manifests only recorded the virtual URL, which ends with a
+            // sanitized source pathname. Guard previously bundled dependencies in
+            // those installs too, even if discovery classified a fetch as optional.
+            const oldVirtual = previous.sourceAssets.length ? [] : previous.assets.filter(url=>url.includes('/__cosmic_offline_pack__/'));
+            const lostDependency = bundle.unavailableSources.some(url=>{
+              if (priorSources.has(url)) return true;
+              const suffix = new URL(url).pathname.replace(/^\/+/, '').replace(/[^a-zA-Z0-9._/-]/g,'_').slice(-120);
+              return oldVirtual.some(asset=>asset.endsWith('/'+suffix));
+            });
+            if (lostDependency || bundle.skippedExternal.length || (entryRevision && (bundle.entryRevision !== entryRevision || bundle.sourceRevision !== sourceRevision))) return;
+            const targets = [launch,previous.url,previous.sameOriginUrl].filter(Boolean).map(url=>packs.revisionLaunchUrl(url,generation));
+            const staged = await packs.saveOfflinePackCache(cache,bundle,targets);
+            let published = false;
+            try {
+              await navigator.locks.request(offlinePackLock(previous.path), {ifAvailable:true}, async idle => {
+                if (!idle) { packUpdateAttempts.delete(previous.path); return; }
+                await store.publishUpdate({...previous,generation,folderRevision:folderRevision||previous.folderRevision,
+                  entryRevision:bundle.entryRevision,sourceRevision:bundle.sourceRevision,sourceAssets:bundle.cachedUrls,packVersion:packs.PACK_VERSION,assets:staged,files:bundle.fileCount,
+                  bytes:bundle.totalBytes,upgradedAt:new Date().toISOString()}, previous);
+                published = true;
+                const referenced = new Set(store.getAllSync().flatMap(pack=>pack.generation ? pack.assets : [pack.url,pack.sameOriginUrl,...pack.assets]));
+                const retired = previous.generation ? previous.assets : [previous.url,previous.sameOriginUrl,...previous.assets];
+                for (const url of retired.filter(Boolean)) if (!referenced.has(url)) await cache.delete(url).catch(()=>{});
+              });
+            } finally {
+              if (!published) for (const url of staged) await cache.delete(url).catch(()=>{});
+            }
+          }).catch(()=>{}); // Keep the working pack and retry in a later pass.
+        }
+        onChange();
+      })().catch(()=>{}).finally(()=>{ packUpdateRun = null; });
+    }
+
+    automaticUpdateCheck = checkOfflinePackUpdates;
+    globalScope.addEventListener('online', () => checkOfflinePackUpdates(true));
+    navigator.serviceWorker?.addEventListener('controllerchange', () => checkOfflinePackUpdates());
+    setInterval(() => { if (document.visibilityState === 'visible') checkOfflinePackUpdates(); }, PACK_CHECK_INTERVAL);
+    checkOfflinePackUpdates();
+    return checkOfflinePackUpdates;
+  }
 
   globalScope.CosmicOfflinePacks = {
     MAX_PACK_FILES,
@@ -2476,6 +2659,10 @@
     buildOfflineAssetShim,
     buildStandaloneOfflinePack,
     saveOfflinePackCache,
+    offlineEntryRevision,
+    revisionLaunchUrl,
+    resolveInstalledLaunchUrl,
+    startAutomaticUpdates,
     findMissingPackAsset,
     waitForPackController,
     addOfflineInputGuard,
@@ -2484,6 +2671,11 @@
     PACK_VERSION,
     GEOMETRY_OFFLINE,
     installGeometryOfflinePack: async (game, onProgress) => geometryPackRecord(await geometryPackBridge('install', onProgress), game),
+    refreshGeometryOfflinePack: async previous => {
+      const stats = await geometryPackBridge('refresh');
+      if (!stats) return null;
+      return {...previous,bytes:stats.bytes,files:stats.files,packVersion:PACK_VERSION,upgradedAt:new Date().toISOString()};
+    },
     removeGeometryOfflinePack: () => geometryPackBridge('remove'),
     discoverGeometryOfflinePack,
     patchLegacyOfflinePackHtml,

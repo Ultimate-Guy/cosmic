@@ -11,14 +11,14 @@ const shell=process.env.GEOMETRY_SHELL_FIXTURE, payload=process.env.GEOMETRY_PAY
 const live=process.env.COSMIC_GEOMETRY_OFFLINE_LIVE==='1';
 assert.ok(live||(shell&&payload),'Set GEOMETRY_SHELL_FIXTURE and GEOMETRY_PAYLOAD_FIXTURE to the pinned source checkouts');
 const revision=(await readFile('.github/source-release/geometry-dash-commit','utf8')).trim();
-const env={SOURCE:'geometry-dash',SOURCE_COMMIT:revision,SOURCE_PATHS:'["index.html","sw.js"]'};
+const env={SOURCE:'geometry-dash',SOURCE_COMMIT:revision,SOURCE_RELEASE:'fixture-v1',SOURCE_PATHS:'["index.html","sw.js"]'};
 if(!live)globalThis.fetch=async url=>{
  const source=new URL(url);
  assert.equal(source.origin,'https://raw.githubusercontent.com');
  assert.ok(source.pathname.startsWith('/Ultimate-Guy/Geometry-Dash-Webport/'+revision+'/'));
  return new Response(await readFile(resolve(shell,source.pathname.split('/').pop())));
 };
-let games, clientScript;
+let games, clientScript, audioScript;
 const studio=live?null:http.createServer(async(req,res)=>{
  const path=new URL(req.url,'http://localhost').pathname;
  if(path.startsWith('/api/'))return res.writeHead(200,{'content-type':'application/json'}).end(JSON.stringify({ok:true,profile:{username:'TheDevilAngel'},notifications:[],global:{}}));
@@ -26,7 +26,7 @@ const studio=live?null:http.createServer(async(req,res)=>{
   const file=resolve('.'+path);
   if(!file.startsWith(process.cwd()+'/'))return res.writeHead(404).end();
   const type=path.endsWith('.html')?'text/html':path.endsWith('.js')?'text/javascript':path.endsWith('.json')?'application/json':'text/plain';
-  const body=path==='/scripts/cosmic-offline-packs.js'?clientScript:await readFile(file);
+  const body=path==='/scripts/cosmic-offline-packs.js'?clientScript:path==='/scripts/cosmic-game-audio.js'?audioScript:await readFile(file);
   res.writeHead(200,{'content-type':type}).end(body);
  }catch(_){res.writeHead(404).end();}
 });
@@ -45,6 +45,7 @@ if(!live){
  const source=(await readFile('.github/source-release/games.mjs','utf8')).replace('https://cosmicv2.v75ultimate.workers.dev',studioOrigin);
  ({default:games}=await import('data:text/javascript;base64,'+Buffer.from(source).toString('base64')));
  clientScript=(await readFile('scripts/cosmic-offline-packs.js','utf8')).replaceAll('https://cosmic-source-geometry-dash.v75ultimate.workers.dev',origin);
+ audioScript=(await readFile('scripts/cosmic-game-audio.js','utf8')).replaceAll('https://cosmic-source-geometry-dash.v75ultimate.workers.dev',origin);
 }
 const profile=await mkdtemp(tmpdir()+'/cosmic-geometry-');
 let context;
@@ -117,6 +118,22 @@ try{
    await page.reload();
    await card.waitFor();
    assert.equal(payloadRequests,beforeAdoption,'adopting an existing install does not fetch its payloads again');
+   const probe=await context.newPage();
+   await probe.goto(origin+'/__cosmic_revision');
+   await probe.evaluate(()=>localStorage.setItem('fixtureSave','retained'));
+   const packPath='https://gd-webport.pages.dev/';
+   await page.waitForFunction(path=>!!CosmicOfflinePacks.ManifestStore.findSync({path}),packPath);
+   env.SOURCE_RELEASE='fixture-v2';
+   await page.reload();
+   await page.waitForFunction(path=>!!CosmicOfflinePacks.ManifestStore.findSync({path})?.upgradedAt,packPath,{timeout:60000});
+   const installed=await probe.evaluate(async()=>{
+    const cache=await caches.open('gdwasm-assets');
+    const manifest=await (await cache.match('/__cosmic_gd_offline_manifest')).json();
+    return {revision:manifest.cosmicRevision,save:localStorage.getItem('fixtureSave')};
+   });
+   assert.deepEqual(installed,{revision:'fixture-v2',save:'retained'},'the automatic shell update retained the live pack and its saves');
+   assert.equal(payloadRequests,beforeAdoption+1,'a shell-only update checks the manifest without redownloading the 79 saved payloads');
+   await probe.close();
   }
  }
  online=false;await context.setOffline(true);
@@ -130,6 +147,14 @@ try{
   console.error({body:(await game.locator('body').innerText()).slice(0,1500)});throw error;
  });
  {
+  const mute=page.locator('#cc-player-mute');
+  await mute.waitFor();
+  assert.equal(await game.locator('#cosmic-gd-mute').isVisible(),false,'embedded Geometry uses the single host speaker');
+  await mute.click();
+  await game.waitForFunction(()=>document.querySelector('#cosmic-gd-mute').getAttribute('aria-pressed')==='true');
+  await mute.click();
+  await game.waitForFunction(()=>document.querySelector('#cosmic-gd-mute').getAttribute('aria-pressed')==='false');
+  if(!live)assert.equal(await game.evaluate(()=>localStorage.getItem('fixtureSave')),'retained');
   await game.evaluate(()=>localStorage.setItem('fixtureSave','retained'));
   await page.locator('#cc-player-close').click();
   await card.getByRole('button',{name:'Remove'}).click();

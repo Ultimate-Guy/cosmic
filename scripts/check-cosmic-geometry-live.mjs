@@ -93,13 +93,14 @@ try {
   stage='wait for the visible game canvas';
   await gamePage.locator('#canvas').waitFor({state:'visible',timeout:6000});
   stage='mute the running game';
-  const sound=gamePage.locator('#cosmic-gd-mute');
-  assert.equal(await sound.getAttribute('aria-label'),'Mute game sound');
+  const sound=page.getByRole('button',{name:'Mute game sound',exact:true});
   await sound.click({timeout:6000});
   assert.equal(await sound.getAttribute('aria-pressed'),'true');
+  await gamePage.waitForFunction(()=>document.querySelector('#cosmic-gd-mute')?.getAttribute('aria-pressed')==='true');
   stage='unmute the running game';
   await sound.click({timeout:6000});
   assert.equal(await sound.getAttribute('aria-pressed'),'false');
+  await gamePage.waitForFunction(()=>document.querySelector('#cosmic-gd-mute')?.getAttribute('aria-pressed')==='false');
   for(const id of ['fsBtn','saveBtn','clearBtn']){
     stage='verify visible control '+id;
     await gamePage.locator('#'+id).waitFor({state:'visible',timeout:6000});

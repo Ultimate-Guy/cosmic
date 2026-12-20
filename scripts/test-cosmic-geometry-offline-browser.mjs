@@ -145,7 +145,13 @@ try{
  const current=context?.pages()[0];
  if(current){
   const url=new URL(current.url());
-  console.error(`Smoke stopped at ${url.pathname}: ${await current.title().catch(()=>'no title')}`);
+  const state=await current.evaluate(()=>({ready:window.__COSMIC_ACCOUNT_AUTHENTICATED__===true,
+   verifyPending:window.__COSMIC_ACCOUNT_AUTH_VERIFICATION_PENDING__===true,
+   entry:sessionStorage.getItem('cosmicGamesUnlocked')==='1',access:sessionStorage.getItem('cosmicGamesAccessGrantedV1')==='1',
+   cloak:window.__COSMIC_ENTRY_CLOAK_HANDLED__===true,offline:window.__COSMIC_OFFLINE_MODE__===true,
+   root:document.querySelector('#cc-root')?.style.visibility, boot:document.querySelector('#cc-boot-status')?.innerText,
+   card:document.querySelector('#cc-offline-packs article')?.textContent})).catch(()=>null);
+  console.error(`Smoke stopped at ${url.pathname}: ${JSON.stringify(state)}`);
  }
  throw error;
 }finally{await context?.close();if(server)await Promise.all([server,studio].map(server=>new Promise(resolve=>server.close(resolve))));await rm(profile,{recursive:true,force:true});}

@@ -584,13 +584,33 @@ jobs:
           fi
           printf '%s' "$CF_ENTRY_CODE" | npx --yes wrangler@4 secret put ENTRY_ACCESS_CODE --config wrangler.jsonc
           echo "Entry access code secret is synced to the Worker environment."
+      - name: Prepare the companion URL secret for the new Cosmic version
+        env:
+          COSMIC_PRXY_WORKER_URL: ${{ secrets.COSMIC_PRXY_WORKER_URL }}
+        run: |
+          node --input-type=module <<'JS'
+          import {writeFileSync} from 'node:fs';
+          import {join} from 'node:path';
+          const raw=process.env.COSMIC_PRXY_WORKER_URL;
+          let url;
+          try { url=new URL(raw); } catch { throw Error('The configured Pr-xy Worker URL is missing or invalid.'); }
+          if (url.protocol!=='https:' || url.username || url.password || url.hash || url.port ||
+              ['https://cosmicv2.v75ultimate.workers.dev','https://cosmicpr0xy.p-5778.workers.dev','https://cdn.jsdelivr.net'].includes(url.origin)) {
+            throw Error('The Pr-xy Worker URL must identify the exact external HTTPS launch route.');
+          }
+          writeFileSync(join(process.env.RUNNER_TEMP,'cosmic-prxy-secrets.json'),
+            JSON.stringify({COSMIC_PRXY_WORKER_URL:raw}),{mode:0o600});
+          JS
       - name: Deploy exact same build to Cloudflare Worker
         uses: cloudflare/wrangler-action@v4
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           workingDirectory: '_site'
-          command: deploy --config wrangler.jsonc
+          command: deploy --config wrangler.jsonc --secrets-file "${{ runner.temp }}/cosmic-prxy-secrets.json"
+      - name: Remove the temporary secret file
+        if: ${{ always() }}
+        run: rm -f -- "$RUNNER_TEMP/cosmic-prxy-secrets.json"
       # Keep the bounded release/facade check on this existing runner. This
       # avoids paying for a separately rounded workflow_run job on every deploy.
       - name: Verify deployed version and public entry
@@ -606,6 +626,7 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           COSMIC_EXPECTED_COMMIT: ${{ github.sha }}
+          COSMIC_PRXY_WORKER_URL: ${{ secrets.COSMIC_PRXY_WORKER_URL }}
         run: node scripts/check-cosmic-routing-live.mjs after
 
       - name: Verify signed-in production search and music catalog
@@ -613,6 +634,7 @@ jobs:
         env:
           COSMIC_VERIFY_MUSIC_CATALOG: '1'
           COSMIC_VERIFY_PRXY_HANDOFF: '1'
+          COSMIC_PRXY_WORKER_URL: ${{ secrets.COSMIC_PRXY_WORKER_URL }}
           COSMIC_ENTRY_ACCESS_CODE: ${{ secrets.PASSWORD_FOR_GAMES_UNLOCK }}
           COSMIC_ENTRY_OWNER_PASSWORD: ${{ secrets.COSMIC_ADMIN_PASSWORD }}
         run: node scripts/check-cosmic-prxy-search-live.mjs
@@ -631,6 +653,7 @@ jobs:
         timeout-minutes: 2
         env:
           COSMIC_VERIFY_PRXY_HANDOFF: '1'
+          COSMIC_PRXY_WORKER_URL: ${{ secrets.COSMIC_PRXY_WORKER_URL }}
           COSMIC_ENTRY_ACCESS_CODE: ${{ secrets.PASSWORD_FOR_GAMES_UNLOCK }}
           COSMIC_ENTRY_OWNER_PASSWORD: ${{ secrets.COSMIC_ADMIN_PASSWORD }}
         run: node scripts/check-cosmic-prxy-search-live.mjs
@@ -639,7 +662,7 @@ jobs:
     if: ${{ github.event_name == 'workflow_dispatch' && inputs.task == 'prxy-login' }}
     name: Verify production Pr-xy password sign-in and framing
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 8
     steps:
       - uses: actions/checkout@v4
         with:
@@ -655,6 +678,7 @@ jobs:
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          COSMIC_PRXY_WORKER_URL: ${{ secrets.COSMIC_PRXY_WORKER_URL }}
         run: node scripts/check-cosmic-routing-live.mjs audit
       - name: Check the live login in Chromium
         env:
@@ -666,10 +690,16 @@ jobs:
           COSMIC_PRXY_REQUIRE_ACCOUNT: ${{ inputs.require_prxy_account }}
           COSMIC_PRXY_MANAGED_ACCOUNT: ${{ inputs.prxy_managed_account }}
           COSMIC_PRXY_NORMAL_PROFILES: 'true'
+          COSMIC_PRXY_WORKER_URL: ${{ secrets.COSMIC_PRXY_WORKER_URL }}
+          COSMIC_ROOK_DEPLOYED: 'true'
         run: |
           set -euo pipefail
           CHROME="$(command -v google-chrome || command -v chromium || command -v chromium-browser)"
-          CHROME_PATH="$CHROME" xvfb-run -a node scripts/test-cosmic-prxy-password-live.mjs
+          if [[ -n "$COSMIC_PRXY_WORKER_URL" ]]; then
+            COSMIC_ROOK_WORKER=true CHROME_PATH="$CHROME" node scripts/test-cosmic-rook-account-live.mjs
+          else
+            CHROME_PATH="$CHROME" xvfb-run -a node scripts/test-cosmic-prxy-password-live.mjs
+          fi
 
   geometry-dash-live:
     name: Verify Geometry Dash boots in Chromium

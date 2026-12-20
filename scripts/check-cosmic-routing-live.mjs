@@ -5,6 +5,13 @@ const cosmic='https://cosmicv2.v75ultimate.workers.dev';
 const legacy='https://cosmicpr0xy.p-5778.workers.dev';
 const cdn='https://cdn.jsdelivr.net/gh/Ultimate-Guy/dogehub-staticv2@ed711ffd25eac12377e9b64b7a4d463291600981/index.svg';
 const pages='https://ultimate-guy.github.io/dogehub-staticv2/';
+const configured=process.env.COSMIC_PRXY_WORKER_URL;
+let expectedFrame=cdn;
+if(configured){
+  try { expectedFrame=new URL(configured).href.replaceAll('&','&amp;').replaceAll("'",'&#39;'); }
+  catch { throw new Error('Invalid configured Pr-xy Worker address'); }
+}
+
 const duck='https://duckduckgo.com/?q=cosmic-browser-test';
 const launcher=target=>cosmic+'/apps/app.html?url='+encodeURIComponent(target)+'&name=Cosmic+Pr-xy';
 const account=process.env.CLOUDFLARE_ACCOUNT_ID;
@@ -71,7 +78,7 @@ async function verifyLiveRoutes() {
   const checks=await Promise.all(embeds.map(async r=>{
     const html=await r.text();
     return {url:r.url,status:r.status,ok:r.ok,commit:r.headers.get('x-cosmic-commit'),
-      version:r.headers.get('x-cosmic-worker-version'),correctFrame:html.includes(`src="${cdn}"`),
+      version:r.headers.get('x-cosmic-worker-version'),correctFrame:html.includes(`src="${new URL(r.url).searchParams.get('url')===cdn?expectedFrame:cdn}"`),
       fallback:hasFallback(html),containsLegacyHost:html.includes(legacy)};
   }));
   const valid=marker.ok&&release.service==='cosmicv2'&&/^[a-f0-9]{40}$/.test(release.source_commit)&&
@@ -109,7 +116,7 @@ if(mode==='before') {
   const {release,markerStatus,checks,root,valid}=snapshot;
   note('Live Worker marker',`${cosmic}/api/deployment-status: HTTP ${markerStatus}; SHA ${clean(release.source_commit)||'not observed'}; binding version ${clean(release.worker_version_id)||'not observed'}.`);
   for(const {url,status,commit,version,correctFrame,fallback} of checks){
-    note('Cosmic launcher response',`${url}: HTTP ${status}; SHA ${clean(commit)||'not observed'}; version ${clean(version)||'not observed'}; Ultimate-Guy iframe=${correctFrame}; fallback=${fallback}.`);
+    note('Cosmic launcher response',`${url}: HTTP ${status}; SHA ${clean(commit)||'not observed'}; version ${clean(version)||'not observed'}; expected iframe=${correctFrame}; fallback=${fallback}.`);
   }
   note('Cosmic root response',`${cosmic}/: HTTP ${root.status}; fallback=${root.fallback}.`);
   if(!valid)throw new Error('Live routes did not converge to the expected build, framing, and content.');

@@ -9,6 +9,13 @@ import {chromium} from 'playwright-core';
 import {acquireLiveSessionCookie} from './cosmic-live-session.mjs';
 
 const deployed=process.env.COSMIC_ROOK_DEPLOYED==='true';
+const useCompanion=process.env.COSMIC_ROOK_WORKER==='true';
+let companion;
+if(useCompanion){
+ try{companion=new URL(process.env.COSMIC_PRXY_WORKER_URL);}
+ catch(_){throw Error('Missing or invalid configured Pr-xy Worker address');}
+ if(companion.protocol!=='https:'||companion.username||companion.password||companion.hash)throw Error('Invalid configured Pr-xy Worker address');
+}
 const origin='https://cosmicv2.v75ultimate.workers.dev';
 const originLogin=origin+'/apps/cosmic-pr-xy/login.html';
 const loginJs=origin+'/apps/cosmic-pr-xy/login.js';
@@ -21,6 +28,14 @@ const cdnBase='https://cdn.jsdelivr.net/gh/Ultimate-Guy/dogehub-staticv2@';
 const catalog=JSON.parse(await readFile('apps/apps.json','utf8'));
 const candidate=catalog.find(app=>app.name==='Cosmic Pr-xy')?.path;
 if(candidate!==cdnBase+'ed711ffd25eac12377e9b64b7a4d463291600981/index.svg')throw Error('Unexpected candidate pin');
+const main=cdnBase+'main/index.svg';
+const isMain=raw=>{
+ try{
+  const url=new URL(raw);
+  const bare=new URL(url);bare.search='';
+  return bare.href===main&&(!url.search||(url.searchParams.size===1&&url.searchParams.get('cosmic_wrapper_return')===companion?.href));
+ }catch(_){return false;}
+};
 const rollback=cdnBase+'86a8d8fb2872460e0cc9f6d89c31833dbd783fbb/index.svg';
 const launcher=url=>origin+'/apps/app.html?'+new URLSearchParams({url,name:'Cosmic Pr-xy'});
 const worker=deployed?null:(await import('data:text/javascript;base64,'+(await readFile('worker.js')).toString('base64'))).default;
@@ -88,7 +103,17 @@ try{
   const context=await browser.newContext({serviceWorkers:'allow'});
   const page=await context.newPage();
   page.setDefaultTimeout(22000);
-  const base=new URL('.',candidate).href;
+  const base=new URL('.',useCompanion?main:candidate).href;
+  const findApp=async()=>{
+   if(!useCompanion)return (await page.locator('#appframe').elementHandle()).contentFrame();
+   const deadline=Date.now()+22000;
+   while(Date.now()<deadline){
+    const found=page.frames().find(frame=>isMain(frame.url()));
+    if(found)return found;
+    await new Promise(resolve=>setTimeout(resolve,150));
+   }
+   throw Error('Configured Worker did not iframe the exact DogeHub @main URL');
+  };
   const navs=[];
   let statusChecks=0;
   page.on('response',response=>{
@@ -107,26 +132,38 @@ try{
    if(!deployed){
    for(const pin of [candidate,rollback]){
     const url=launcher(pin);
-    const res=await worker.fetch(new Request(url),{});
+    const res=await worker.fetch(new Request(url),useCompanion?{COSMIC_PRXY_WORKER_URL:companion.href}:{});
     requireThat(res.status===200&&res.headers.has('Content-Security-Policy'),'Candidate Worker did not allow the exact launcher');
     const html=await res.text();
-    requireThat(html.includes(`src="${pin}"`),'Candidate Worker emitted an unexpected iframe');
+    const expected=useCompanion&&pin===candidate?companion.href.replaceAll('&','&amp;'):pin;
+    requireThat(html.includes(`src="${expected}"`),'Candidate Worker emitted an unexpected iframe');
     await context.route(url,route=>route.fulfill({status:res.status,headers:Object.fromEntries(res.headers),body:html}));
    }
    await context.route(loginJs,route=>route.fulfill({contentType:'text/javascript',body:candidateLogin}));
+   if(useCompanion)await context.route(statusPath,async route=>{
+    const response=await route.fetch({maxRedirects:0});
+    const headers={...response.headers()};
+    const policy=headers['content-security-policy']||'';
+    // Use the deployed endpoint and signed cookies; only test the staged
+    // addition to its framing policy. Preserve the live nonce and body.
+    if(!policy.includes('frame-ancestors ')||!policy.includes(origin)||!response.ok())return route.abort();
+    headers['content-security-policy']=policy.replace(/(frame-ancestors [^;]+)/,`$1 ${companion.origin}`);
+    return route.fulfill({response,headers});
+   });
    }
    stage=`${label}: signed-out launcher and saved preference`;
    const launch=await page.goto(launcher(candidate),{waitUntil:'domcontentloaded'});
    requireThat(launch?.status()===200,'Exact launcher did not return HTTP 200');
-   requireThat(await page.locator('#appframe').getAttribute('src')===candidate,'Active wrapper did not serve the exact reviewed pin');
-   let frame=await (await page.locator('#appframe').elementHandle()).contentFrame();
+   requireThat(await page.locator('#appframe').getAttribute('src')===(useCompanion?companion.href:candidate),'Active wrapper did not serve the exact reviewed target');
+   let frame=await findApp();
    const link=frame.locator('#cg-continue');
    await link.waitFor({state:'visible'});
    requireThat(await wispStorage(frame,custom)===undefined,'Signed-out launcher seeded a setting or profile not clean');
    stage=`${label}: real Cosmic login and exact launcher return`;
    const expectedLogin=originLogin+'?'+new URLSearchParams({return:launcher(candidate)});
-   const rawLogin=originLogin+'?'+new URLSearchParams({return:candidate});
-   requireThat(await link.getAttribute('href')===rawLogin,'Candidate did not offer the exact first-party login link');
+   const rawLogin=await link.getAttribute('href');
+   const allowedTargets=useCompanion?[main,companion.href]:[candidate];
+   requireThat(allowedTargets.some(url=>rawLogin===originLogin+'?'+new URLSearchParams({return:url})),'Candidate did not offer the exact first-party login link');
    await Promise.all([link.click(),page.waitForURL(expectedLogin,{waitUntil:'domcontentloaded'})]).catch(()=>{
     const current=new URL(page.url());
     if(current.href===rawLogin)throw Error('Login loaded, but the candidate return was not rewritten to the remembered wrapper');
@@ -141,7 +178,7 @@ try{
    requireThat(login.status()===200,`Real account login HTTP ${login.status()}`);
    requireThat(await verify,'Real Cloud profile verification did not return HTTP 200');
    await page.waitForURL(launcher(candidate),{waitUntil:'domcontentloaded'});
-   frame=await (await page.locator('#appframe').elementHandle()).contentFrame();
+   frame=await findApp();
    const address=frame.getByPlaceholder('Search Google or type URL',{exact:true});
    await address.waitFor({state:'visible'});
    requireThat(statusChecks>=2,'Real embedded Cosmic status was not reached before and after sign-in');
@@ -191,7 +228,7 @@ try{
    console.log(`PASS ${stage}: old pin opened while signed in, ${custom?'custom Wisp':'Rook selection'} remained saved.`);
   }catch(err){
    failed=true;
-   const detail=/^(?:Candidate did not offer the exact first-party login link|Login loaded, but the candidate return was not rewritten to the remembered wrapper|Candidate link did not reach the exact first-party login URL|Real account login HTTP \d+|Real Cloud profile verification did not return HTTP 200|Real embedded Cosmic status was not reached before and after sign-in|Candidate changed the saved custom Wisp or did not seed Rook when empty|Rollback changed the active saved Wisp setting)$/.test(err.message)?err.message:'Browser check did not reach the expected state';
+   const detail=/^(?:Configured Worker did not iframe the exact DogeHub @main URL|Candidate did not offer the exact first-party login link|Login loaded, but the candidate return was not rewritten to the remembered wrapper|Candidate link did not reach the exact first-party login URL|Real account login HTTP \d+|Real Cloud profile verification did not return HTTP 200|Real embedded Cosmic status was not reached before and after sign-in|Candidate changed the saved custom Wisp or did not seed Rook when empty|Rollback changed the active saved Wisp setting)$/.test(err.message)?err.message:'Browser check did not reach the expected state';
    console.error(`::error title=Real account Rook check::${stage}: ${detail}`);
   }finally{await context.close();}
  }

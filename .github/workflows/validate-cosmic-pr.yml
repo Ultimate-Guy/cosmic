@@ -27,6 +27,10 @@ on:
         description: "Run the non-deploying candidate Rook check with a real Cosmic test account"
         type: boolean
         default: false
+      rook_worker:
+        description: "With rook_account, run against the configured companion and exact DogeHub @main"
+        type: boolean
+        default: false
       rook_deployed:
         description: "With rook_account, verify deployed Worker/login assets instead of checkout replacements"
         type: boolean
@@ -185,6 +189,8 @@ jobs:
           COSMIC_PRXY_TEST_DEVICE_ID: ${{ secrets.COSMIC_PRXY_TEST_DEVICE_ID }}
           COSMIC_PRXY_MANAGED_ACCOUNT: 'true'
           COSMIC_ROOK_DEPLOYED: ${{ inputs.rook_deployed && 'true' || 'false' }}
+          COSMIC_ROOK_WORKER: ${{ inputs.rook_worker && 'true' || 'false' }}
+          COSMIC_PRXY_WORKER_URL: ${{ inputs.rook_worker && secrets.COSMIC_PRXY_WORKER_URL || '' }}
         run: node scripts/test-cosmic-rook-account-live.mjs
 
   entry-ui-review:

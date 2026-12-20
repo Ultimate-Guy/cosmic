@@ -40,7 +40,7 @@ probe() {
     installer=$(curl -fsS --max-time 12 "$origin/offline-install?studio=1") || return 1
     if ! grep -qi '^x-cosmic-gd-offline: [a-f0-9]' <<< "$offline_headers" ||
        ! grep -qi $'^content-security-policy: frame-ancestors https://cosmicv2\.v75ultimate\.workers\.dev[\r]*$' <<< "$installer_headers" ||
-       [[ "$installer" != *'cosmic-geometry-install-start'* || "$installer" != *'gd_assets.json'* ]]; then
+       [[ "$installer" != *'cosmic-geometry-install-start'* || "$installer" != *'cosmic-geometry-pack-remove'* || "$installer" != *'cosmic-geometry-pack-status'* || "$installer" != *'gd_assets.json'* ]]; then
       echo '::warning::Geometry Dash Studio installer bridge or cached-shell route did not deploy.'
       return 1
     fi

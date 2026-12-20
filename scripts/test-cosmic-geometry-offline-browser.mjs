@@ -5,6 +5,7 @@ import {mkdtemp, readFile, rm} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {resolve} from 'node:path';
 import {chromium} from 'playwright-core';
+import {attachLiveSession} from './cosmic-live-session.mjs';
 
 const shell=process.env.GEOMETRY_SHELL_FIXTURE, payload=process.env.GEOMETRY_PAYLOAD_FIXTURE;
 const live=process.env.COSMIC_GEOMETRY_OFFLINE_LIVE==='1';
@@ -20,7 +21,7 @@ if(!live)globalThis.fetch=async url=>{
 let games, clientScript;
 const studio=live?null:http.createServer(async(req,res)=>{
  const path=new URL(req.url,'http://localhost').pathname;
- if(path.startsWith('/api/'))return res.writeHead(200,{'content-type':'application/json'}).end('{"ok":true}');
+ if(path.startsWith('/api/'))return res.writeHead(200,{'content-type':'application/json'}).end(JSON.stringify({ok:true,profile:{username:'TheDevilAngel'},notifications:[],global:{}}));
  try{
   const file=resolve('.'+path);
   if(!file.startsWith(process.cwd()+'/'))return res.writeHead(404).end();
@@ -31,7 +32,7 @@ const studio=live?null:http.createServer(async(req,res)=>{
 });
 const server=live?null:http.createServer(async(req,res)=>{
  try{
-  if(req.url.startsWith('/offline-install?studio='))assert.equal(req.headers['sec-fetch-site'],'same-site');
+  if(req.url.startsWith('/offline-install?studio=')&&req.headers['sec-fetch-dest']==='iframe')assert.equal(req.headers['sec-fetch-site'],'same-site');
   const response=await games.fetch(new Request(new URL(req.url,'http://127.0.0.1:'+server.address().port)),env);
   res.writeHead(response.status,Object.fromEntries(response.headers)).end(await response.text());
  }catch(error){res.writeHead(500).end(error.message);}
@@ -39,7 +40,7 @@ const server=live?null:http.createServer(async(req,res)=>{
 const listen=server=>new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
 if(server)await Promise.all([listen(server),listen(studio)]);
 const origin=live?'https://cosmic-source-geometry-dash.v75ultimate.workers.dev':'http://127.0.0.1:'+server.address().port;
-const studioOrigin=studio?'http://127.0.0.1:'+studio.address().port:'';
+const studioOrigin=live?'https://cosmicv2.v75ultimate.workers.dev':'http://127.0.0.1:'+studio.address().port;
 if(!live){
  const source=(await readFile('.github/source-release/games.mjs','utf8')).replace('https://cosmicv2.v75ultimate.workers.dev',studioOrigin);
  ({default:games}=await import('data:text/javascript;base64,'+Buffer.from(source).toString('base64')));
@@ -49,46 +50,92 @@ const profile=await mkdtemp(tmpdir()+'/cosmic-geometry-');
 let context;
 try{
  context=await chromium.launchPersistentContext(profile,{executablePath:process.env.CHROME_PATH,headless:true,args:['--no-sandbox','--enable-unsafe-swiftshader','--use-angle=swiftshader','--use-gl=angle']});
- const downloads=new Set(),fallback=new Set();let online=true;
+ if(live)await attachLiveSession(context,studioOrigin,process.env.COSMIC_ENTRY_ACCESS_CODE);
+ const downloads=new Set(),fallback=new Set();let online=true, payloadRequests=0;
  await context.route('**/*',async route=>{
   const url=new URL(route.request().url());
   if(!online)return route.abort();
+  if(url.hostname==='cosmicv2.v75ultimate.workers.dev'&&url.pathname.startsWith('/api/'))return route.fulfill({json:{ok:true,profile:{username:'TheDevilAngel'},preferred_name:'Fixture',notifications:[]},headers:{'access-control-allow-origin':studioOrigin,'access-control-allow-credentials':'true'}});
   if(url.origin===origin||url.origin===studioOrigin)return route.continue();
   const match=url.pathname.match(/\/(gd_assets\.json|payload\/(?:data|loader|wasm)-[0-9a-f]{24}\.gz)$/);
   if(!match)return route.abort();
   // Force a CDN failure to prove the pinned mirror is used instead.
   if(url.hostname==='cdn.jsdelivr.net' && (match[1]==='gd_assets.json'||match[1].includes('wasm-'))){fallback.add(match[1]);return route.fulfill({status:503,headers:{'Access-Control-Allow-Origin':'*'}});}
   assert.match(url.pathname,/4fd7c3c3176cf4063174cc467135772231c847c6/);
-  downloads.add(match[1]);
+  downloads.add(match[1]);payloadRequests++;
   return live?route.continue():route.fulfill({headers:{'Access-Control-Allow-Origin':'*','Content-Type':'application/octet-stream'},path:resolve(payload,match[1])});
  });
  const page=context.pages()[0];
  page.on('pageerror',error=>console.error('Installer JavaScript error:',error.message));
  await page.exposeFunction('packStatus',text=>{if(!/^Saving/.test(text)||/^Saving (?:1|20|40|60|79) of /.test(text))console.log(text);});
- const installUrl=live?origin+'/offline-install':studioOrigin+'/cosmic-studio.html?pack=geometry-dash#offline';
- const pageStatus=live?'#status':'#pack-status';
- const doneSelector=live?'#play':'#geometry-offline-ready';
+ const installUrl=studioOrigin+'/cosmic-studio.html#offline';
+ const pageStatus='#pack-status';
+ const studioCard=page.locator('#pack-list .item').filter({hasText:'Real Geometry Dash'});
+ await page.addInitScript(({studioOrigin})=>{
+  if(location.origin!==studioOrigin)return;
+  localStorage.setItem('cosmicCloudAccountV1',JSON.stringify({username:'TheDevilAngel',account_token:'fixture'}));
+  localStorage.setItem('cosmicOwnerAutoCloakV1',JSON.stringify({type:'blank',enabled:false}));
+  localStorage.setItem('cosmicOfflinePacksTourV1',JSON.stringify({seen:true,dismissed:true}));
+  sessionStorage.setItem('cosmicGamesUnlocked','1');
+  sessionStorage.setItem('cosmicGamesAccessGrantedV1','1');
+ },{studioOrigin});
  const start=await page.goto(installUrl);assert.equal(start.status(),200);
+ const studioPageUrl=page.url();
+ await page.getByRole('searchbox',{name:'Search games to pack'}).fill('Real Geometry Dash');
  await page.evaluate(selector=>{const status=document.querySelector(selector);new MutationObserver(()=>packStatus(status.textContent)).observe(status,{childList:true});},pageStatus);
- if(!live)await page.waitForFunction(()=>document.querySelector('#pack-game').value==='https://gd-webport.pages.dev/');
+ await page.waitForFunction(()=>Array.from(document.querySelector('#pack-game').options).some(x=>x.value==='https://gd-webport.pages.dev/'));
+ await page.locator('#pack-game').selectOption('https://gd-webport.pages.dev/');
  assert.equal(downloads.size,0,'selecting the game does not start a download');
  await page.getByRole('button',{name:'Install offline pack'}).click();
- try{await page.waitForFunction(({done,status})=>!document.querySelector(done).hidden||document.querySelector(status).textContent.startsWith('Installation incomplete.'),{done:doneSelector,status:pageStatus},{timeout:240000});await page.locator(doneSelector).waitFor({timeout:1000});}
+ try{await studioCard.waitFor({timeout:240000});}
  catch(error){console.error(await page.locator(pageStatus).innerText());throw error;}
  assert.equal(downloads.size,80,'manifest plus all 79 verified-size payloads');
  assert.equal(fallback.size,2);
- assert.equal(page.url(),installUrl,'installation never navigates away from the Studio page');
+ assert.equal(page.url(),studioPageUrl,'installation never navigates away from the Studio page');
  assert.equal(context.pages().length,1,'installation never opens a second tab');
- if(!live)assert.equal(await page.locator('iframe[title="Geometry Dash download"]').count(),0,'the completed background installer is removed');
+ assert.equal(await page.locator('iframe[title="Geometry Dash offline storage"]').count(),0,'the completed background installer is removed');
  const play='/play/v5?offline=1';
  const total=[...downloads].filter(x=>x!== 'gd_assets.json').length;
+ let card;
+ {
+  await studioCard.getByRole('button',{name:'Open in Command Center'}).click();
+  card=page.locator('#cc-offline-packs article').filter({hasText:'Real Geometry Dash'});
+  await card.waitFor();
+  assert.match(await card.innerText(),/285\.8 MB/);
+  assert.match(await page.locator('#cc-offline-pack-count').textContent(),/\(1\)/);
+  // The Studio link opens its normal card/player. Close before the cold boot.
+  await page.locator('#cc-offline-player.show').waitFor();
+  await page.locator('#cc-player-close').click();
+  // A previously installed source pack had no record in Cosmic. Discover it
+  // from the actual source cache and restore the standard card without a download.
+  const beforeAdoption=payloadRequests;
+  await page.evaluate(()=>CosmicOfflinePacks.ManifestStore.remove('https://gd-webport.pages.dev/'));
+  await page.reload();
+  await card.waitFor();
+  assert.equal(payloadRequests,beforeAdoption,'adopting an existing install does not fetch its payloads again');
+ }
  online=false;await context.setOffline(true);
- const game=await context.newPage();
- const errors=[];game.on('pageerror',error=>errors.push(error.message));
- const response=await game.goto(origin+play,{waitUntil:'domcontentloaded'});
- assert.ok(response.fromServiceWorker(),'disconnected first navigation used the offline shell');
+ const loaded=page.waitForResponse(response=>response.url()===origin+play && response.request().isNavigationRequest());
+ await card.getByRole('button',{name:'Play',exact:true}).click();
+ assert.ok((await loaded).fromServiceWorker(),'the normal Play button opens the saved shell offline');
+ const frame=page.locator('#cc-player-frame');
+ const game=await (await frame.elementHandle()).contentFrame();
+ await page.frameLocator('#cc-player-frame').locator('body.playing').waitFor({timeout:125000});
  await game.waitForFunction(()=>window.__gdGotFrame===true&&document.body.classList.contains('playing'),null,{timeout:125000}).catch(async error=>{
-  console.error({errors,body:(await game.locator('body').innerText()).slice(0,1500)});throw error;
+  console.error({body:(await game.locator('body').innerText()).slice(0,1500)});throw error;
  });
- console.log(`Real Geometry Dash installed ${total} payloads ${live?"from its legacy route":"in Cosmic Studio without opening a separate page or tab"} and rendered its first frame on a disconnected cold boot.`);
+ {
+  await game.evaluate(()=>localStorage.setItem('fixtureSave','retained'));
+  await page.locator('#cc-player-close').click();
+  await card.getByRole('button',{name:'Remove'}).click();
+  await card.waitFor({state:'detached',timeout:20000});
+  await page.reload();
+  await page.locator('#cc-offline-packs').waitFor();
+  assert.equal(await card.count(),0,'removed pack does not reappear offline');
+  const probe=await context.newPage();
+  const deleted=await probe.goto(origin+play);
+  assert.equal(deleted.status(),503,'the isolated shell and manifest were removed too');
+  assert.equal(await probe.evaluate(()=>localStorage.getItem('fixtureSave')),'retained','removal preserves game-origin saves');
+ }
+ console.log(`Real Geometry Dash installed ${total} payloads in Cosmic Studio without opening a separate page or tab and rendered its first frame on a disconnected cold boot.`);
 }finally{await context?.close();if(server)await Promise.all([server,studio].map(server=>new Promise(resolve=>server.close(resolve))));await rm(profile,{recursive:true,force:true});}

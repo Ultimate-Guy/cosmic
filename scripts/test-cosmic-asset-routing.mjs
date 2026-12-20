@@ -22,6 +22,11 @@ try{
   async function get(path,options){return fetch(base+path,options);}
   let r=await get('/');assert.equal(r.status,200);assert.match(await r.text(),/AP Calculus AB/);
   r=await get('/pages/lessons/lessons.html');const publicHtml=await r.text();assert.match(publicHtml,/AP Calculus AB/);assert.doesNotMatch(publicHtml,/data-cosmic-(?:quick-exit|site-music)/);
+  r=await get('/pages/lessons/lessons');
+  assert.equal(r.status,200);
+  const publicCleanEntry=await r.text();
+  assert.match(publicCleanEntry,/AP Calculus AB/);
+  assert.doesNotMatch(publicCleanEntry,/window\.__COSMIC_ENTRY_SESSION__=true|data-cosmic-(?:quick-exit|site-music)/);
   assert.match(publicHtml,/href="\/limit-lab\/"/);
   assert.match(publicHtml,/action="\/api\/entry-auth" method="post"/);
   assert.match(publicHtml,/action="\/api\/study-account-request" method="post"/);
@@ -101,6 +106,12 @@ try{
   r=await get('/api/entry-auth',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({code:'test-entry-only',admin_password:'test-owner-only'})});
   assert.equal(r.status,200);const cookie=r.headers.get('set-cookie').split(';')[0];
   r=await get('/',{headers:{cookie}});assert.match(await r.text(),/cc-root/,'signed Entry session still opens real home');
+  for(const path of ['/pages/lessons/lessons','/pages/lessons/lessons.html']) {
+    r=await get(path,{headers:{cookie}});
+    assert.equal(r.status,200);
+    assert.match(await r.text(),/<script>window\.__COSMIC_ENTRY_SESSION__=true;<\/script>/,
+      `${path} must carry the verified Entry handoff after Wrangler HTML normalization`);
+  }
   for(const path of ['/worker.js','/wrangler.jsonc','/deploy-worker.sh','/supabase/cosmic-cloud-auto-backup.sql','/docs/cosmic-backend-boundaries.md','/scripts/check-cosmic-prxy-search-live.mjs','/memory-bank/projectbrief.md']){
     r=await get(path,{headers:{cookie}});
     assert.equal(r.status,404,`${path} must not be published even to a normal Entry session`);

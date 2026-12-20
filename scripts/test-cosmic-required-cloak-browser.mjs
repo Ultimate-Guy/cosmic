@@ -5,16 +5,18 @@ import {resolve,extname} from 'node:path';
 import {chromium} from 'playwright-core';
 
 const entryPath='/pages/lessons/lessons.html';
+const canonicalEntryPath=entryPath.replace(/\.html$/,'');
 const settingsPath='/settings/settings.html';
 const workerSource=await readFile('worker.js','utf8');
 const {default:worker}=await import('data:text/javascript;base64,'+Buffer.from(workerSource).toString('base64'));
 async function asset(url){
- const file=resolve('.'+(url.pathname==='/'?'/index.html':decodeURIComponent(url.pathname)));
+ if(url.pathname===entryPath)return new Response(null,{status:307,headers:{Location:canonicalEntryPath+url.search}});
+ const file=resolve('.'+(url.pathname==='/'?'/index.html':url.pathname===canonicalEntryPath?entryPath:decodeURIComponent(url.pathname)));
  if(!file.startsWith(process.cwd()+'/'))return new Response(null,{status:404});
  try{
   const data=await readFile(file);
   const type=({'.html':'text/html','.js':'text/javascript','.json':'application/json','.css':'text/css'})[extname(file)];
-  return new Response(url.pathname===entryPath
+  return new Response(url.pathname===canonicalEntryPath
    ?String(data).replace("const WORKER_ORIGIN='https://cosmicv2.v75ultimate.workers.dev'",`const WORKER_ORIGIN=${JSON.stringify(origin)}`):data,
    {headers:{'content-type':type||'application/octet-stream'}});
  }catch(_){return new Response(null,{status:404});}
@@ -26,7 +28,7 @@ const server=http.createServer(async(req,res)=>{
   const url=new URL(req.url,origin);
   const form=req.method==='POST'&&url.pathname==='/api/entry-auth';
   let response;
-  if(form||url.searchParams.has('mathFixture')||(url.pathname===entryPath&&req.headers.cookie?.includes('study_session='))){
+  if(form||url.searchParams.has('mathFixture')||([entryPath,canonicalEntryPath].includes(url.pathname)&&req.headers.cookie?.includes('study_session='))){
    const chunks=[];
    if(form)for await(const chunk of req)chunks.push(chunk);
    response=await worker.fetch(new Request(url,{method:req.method,headers:req.headers,body:form?Buffer.concat(chunks):undefined}),env);
@@ -86,7 +88,7 @@ try{
  await mathForm.locator('[name=admin_password]').fill('test-owner-approval');
  assert.equal(fresh.pages().length,1,'no cloak launches on the math page');
  await mathForm.getByRole('button',{name:'Enter',exact:true}).click();
- await original.waitForURL('**'+entryPath);
+ await original.waitForURL('**'+canonicalEntryPath);
  const signup=original.locator('#cosmic-required-account');
  await signup.locator('[name=username]').fill('NewPlayer');
  await signup.locator('[name=password]').fill('fixture-password');
@@ -117,7 +119,7 @@ try{
  assert.equal(await settings.evaluate(()=>{CosmicAutoCloak.setPreference('off');return CosmicAutoCloak.getPreference().enabled;}),true);
  await settings.locator('[data-auto-cloak=blob]').click();
  const returning=await fresh.newPage();
- await returning.addInitScript(()=>{sessionStorage.setItem('cosmicGamesUnlocked','1');sessionStorage.setItem('cosmicGamesAccessGrantedV1','1');});
+ // A new top-level tab shares signed Entry/account storage, but not sessionStorage.
  const expectedBlob=returning.waitForEvent('popup');
  await returning.goto(origin+entryPath);
  const blob=await expectedBlob;
@@ -139,7 +141,7 @@ try{
  });
  const deepLink='/offline-packs.html?view=fixture#cc-music-packs';
  await legacyPage.goto(origin+deepLink);
- await legacyPage.waitForURL('**'+entryPath);
+ await legacyPage.waitForURL('**'+canonicalEntryPath);
  await signIn(legacyPage,'ExistingPlayer');
  const retry=legacyPage.getByRole('button',{name:'Open Cosmic',exact:true});
  await retry.waitFor();

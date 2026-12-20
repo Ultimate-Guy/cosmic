@@ -163,24 +163,25 @@
     play: 'https://cosmic-source-geometry-dash.v75ultimate.workers.dev/play/v5?offline=1'
   });
 
-  function installGeometryOfflinePack(onProgress) {
+  function geometryPackBridge(operation, onProgress) {
+    const command={install:'cosmic-geometry-install-start',status:'cosmic-geometry-pack-status',remove:'cosmic-geometry-pack-remove'}[operation];
     return new Promise((resolve, reject) => {
       const url = new URL(GEOMETRY_OFFLINE.install);
       const frame = document.createElement('iframe');
       frame.hidden = true;
-      frame.title = 'Geometry Dash download';
+      frame.title = 'Geometry Dash offline storage';
       frame.referrerPolicy = 'no-referrer';
       let timer;
       let started = false;
-      function finish(error) {
+      function finish(error, result) {
         clearTimeout(timer);
         window.removeEventListener('message', receive);
         frame.remove();
-        if (error) reject(new Error(error)); else resolve();
+        if (error) reject(new Error(error)); else resolve(result);
       }
       function armTimeout(ms) {
         clearTimeout(timer);
-        timer = setTimeout(() => finish('Geometry Dash download did not respond. Keep Studio open and try again to resume.'), ms);
+        timer = setTimeout(() => finish('Geometry Dash offline storage did not respond. Reconnect and try again.'), ms);
       }
       function receive(event) {
         if (event.source !== frame.contentWindow || event.origin !== url.origin) return;
@@ -188,13 +189,15 @@
         if (data?.type !== 'cosmic-geometry-install') return;
         if (data.state === 'ready' && !started) {
           started = true;
-          armTimeout(110000);
-          frame.contentWindow.postMessage({type:'cosmic-geometry-install-start'}, url.origin);
+          armTimeout(operation==='install'?110000:10000);
+          frame.contentWindow.postMessage({type:command}, url.origin);
         } else if (started && data.state === 'progress') {
           armTimeout(110000);
-          onProgress(data.message, Math.max(0, Math.min(99, Number(data.percent) || 0)));
-        } else if (started && data.state === 'installed') {
-          finish();
+          onProgress?.(data.message, Math.max(0, Math.min(99, Number(data.percent) || 0)));
+        } else if (started && data.state === {install:'installed',status:'status',remove:'removed'}[operation]) {
+          if(operation==='remove' || (operation==='status' && data.pack===null))finish(null, null);
+          else if(data.pack?.files===79 && Number.isSafeInteger(data.pack.bytes) && data.pack.bytes>0)finish(null, data.pack);
+          else finish('The game did not report a complete offline pack. Reconnect and try again.');
         } else if (started && data.state === 'error') {
           finish(data.message || 'Geometry Dash installation could not finish.');
         }
@@ -204,6 +207,22 @@
       frame.src = url.href;
       document.body.appendChild(frame);
     });
+  }
+
+  function geometryPackRecord(stats, game = {}) {
+    return {id:GEOMETRY_OFFLINE.catalog,path:GEOMETRY_OFFLINE.catalog,name:'Real Geometry Dash',
+      source:game.source||'Cosmic Local',category:game.category||'Arcade',url:GEOMETRY_OFFLINE.play,
+      bytes:stats.bytes,files:stats.files,packVersion:PACK_VERSION,installedAt:new Date().toISOString()};
+  }
+
+  async function discoverGeometryOfflinePack() {
+    if (navigator.onLine===false) return;
+    await ManifestStore.hydrate();
+    if (ManifestStore.findSync({path:GEOMETRY_OFFLINE.catalog})) return;
+    const stats=await geometryPackBridge('status');
+    if (stats && !ManifestStore.findSync({path:GEOMETRY_OFFLINE.catalog})) {
+      await ManifestStore.upsert(geometryPackRecord(stats));
+    }
   }
 
   function isOfflinePackSupported(game) {
@@ -2464,7 +2483,9 @@
     needsDependencyRefresh,
     PACK_VERSION,
     GEOMETRY_OFFLINE,
-    installGeometryOfflinePack,
+    installGeometryOfflinePack: async (game, onProgress) => geometryPackRecord(await geometryPackBridge('install', onProgress), game),
+    removeGeometryOfflinePack: () => geometryPackBridge('remove'),
+    discoverGeometryOfflinePack,
     patchLegacyOfflinePackHtml,
     createOfflinePackManifestStore,
     ManifestStore

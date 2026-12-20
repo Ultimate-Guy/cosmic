@@ -67,9 +67,8 @@ try{
   await waitForNavigation(page,'**/offline-packs','Online Offline Packs link');
   await page.getByRole('heading',{name:'Offline Packs',exact:true}).waitFor();
   await page.locator('#cc-offline-packs b').waitFor({timeout:3000});
-  assert.equal(new URL(await page.getByRole('link',{name:'Play installed Geometry Dash'}).getAttribute('href')).searchParams.get('offline'),'1');
-  const geometryInstall=new URL(await page.getByRole('link',{name:'Install Geometry Dash'}).getAttribute('href'),origin);
-  assert.equal(geometryInstall.href,origin+'/cosmic-studio.html?pack=geometry-dash#offline');
+  assert.equal(await page.locator('#cc-offline-packs').getByText('Real Geometry Dash',{exact:true}).count(),0,'uninstalled Geometry Dash has no special row');
+  assert.equal(await page.getByRole('link',{name:'Install Geometry Dash'}).count(),0);
   const wav=Buffer.alloc(32044);
   wav.write('RIFF',0);wav.writeUInt32LE(wav.length-8,4);wav.write('WAVEfmt ',8);wav.writeUInt32LE(16,16);
   wav.writeUInt16LE(1,20);wav.writeUInt16LE(1,22);wav.writeUInt32LE(8000,24);wav.writeUInt32LE(16000,28);
@@ -196,8 +195,10 @@ try{
   offlinePopup.once('dialog',dialog=>dialog.accept());
   await music.getByRole('button',{name:'Remove',exact:true}).click();
   await music.getByText('Music pack removed.',{exact:true}).waitFor();
-  await offline.evaluate(()=>location.reload());
+  await offline.goto(offline.url(),{waitUntil:'domcontentloaded'});
   await offline.getByText('No offline music packs saved yet.').waitFor();
+  // The music list and game manifest hydrate independently on a cold reload.
+  await offline.locator('[data-play-offline-pack="game-fixture.html"]').waitFor();
   assert.equal(await offline.locator('[data-play-offline-pack]').count(),1,'music removal does not delete installed games');
   await offlinePopup.close();
   await cold.close();

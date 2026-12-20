@@ -54,8 +54,11 @@ jobs:
     if: ${{ github.event_name == 'workflow_dispatch' && inputs.prxy_worker_probe }}
     name: Verify the configured Pr-xy Worker address (no deploy)
     runs-on: ubuntu-latest
-    timeout-minutes: 2
+    timeout-minutes: 4
     steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
@@ -106,6 +109,13 @@ jobs:
           const xfo = response.headers.get('x-frame-options');
           console.log(`::notice::Enforced frame-ancestors: ${frameAncestors.length?'present':'not observed'}; explicitly lists Cosmic in every such directive: ${explicit?'yes':'no'}; X-Frame-Options: ${xfo?'present':'not observed'}. Nested browser ancestry is not verified by this request.`);
           JS
+      - name: Install browser probe dependency
+        run: npm install --no-save playwright-core@1.55.0
+      - name: Verify the candidate frame under the live Cosmic launcher without signing in
+        env:
+          COSMIC_PRXY_WORKER_URL: ${{ secrets.COSMIC_PRXY_WORKER_URL }}
+          CHROME_PATH: /usr/bin/google-chrome
+        run: node scripts/probe-cosmic-prxy-worker-browser.mjs
 
   native-cloak-favicon:
     if: ${{ github.event_name == 'workflow_dispatch' && inputs.cloak_native }}

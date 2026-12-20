@@ -120,7 +120,8 @@ function geometryInstall(config, studioOrigin) {
       }
       update('progress','Verifying downloads and preparing offline playback…',96);
       const shell=await fetch(config.play+'&download=1',{cache:'no-store',signal:AbortSignal.timeout(15000)});
-      if(!shell.ok || shell.headers.get('X-Cosmic-GD-Offline')!==config.build)throw new Error('The offline game shell is not available.');
+      if(!shell.ok || shell.headers.get('X-Cosmic-GD-Offline')!==config.build ||
+        shell.headers.get('X-Cosmic-GD-Release')!==config.revision)throw new Error('The offline game shell is not available.');
       const shellCache=await caches.open(config.shell);
       const previous=await (await cache.match(config.manifest))?.json();
       const entry=config.play+'&release='+encodeURIComponent(config.revision);
@@ -128,9 +129,13 @@ function geometryInstall(config, studioOrigin) {
       manifest.cosmicRevision=config.revision;
       await shellCache.put(entry,shell);
       if(!await valid(cache,manifest))throw new Error('Browser storage did not retain all the files.');
-      const registration=await navigator.serviceWorker.register('/sw.js?offline='+config.build+'&bridge=1',{updateViaCache:'none'});
-      const worker=registration.installing||registration.waiting||registration.active;
-      if(!worker)throw new Error('Offline worker unavailable.');
+      // The existing worker may only understand the old fixed shell cache key.
+      // Register a release-specific URL and require that exact worker before
+      // publishing the pointer or removing the legacy shell.
+      const workerUrl=new URL('/sw.js?offline='+config.build+'&bridge=1&release='+encodeURIComponent(config.revision),location.origin).href;
+      const registration=await navigator.serviceWorker.register(workerUrl,{updateViaCache:'none'});
+      const worker=[registration.installing,registration.waiting,registration.active].find(candidate=>candidate?.scriptURL===workerUrl);
+      if(!worker)throw new Error('Updated offline worker unavailable.');
       if(worker.state!=='activated')await new Promise((resolve,reject)=>{
         const signal=AbortSignal.timeout(30000);
         signal.addEventListener('abort',()=>reject(new Error('Offline worker did not start.')),{once:true});
@@ -416,7 +421,10 @@ export default {async fetch(request,env) {
     if (geometryHtml) {
       output.set('X-Cosmic-GD-Playback',geometryPlaybackVersion);
       output.set('Cache-Control','no-store');
-      if(url.pathname===geometryPlayPath && url.searchParams.get('offline')==='1')output.set('X-Cosmic-GD-Offline',geometryOffline.build);
+      if(url.pathname===geometryPlayPath && url.searchParams.get('offline')==='1'){
+        output.set('X-Cosmic-GD-Offline',geometryOffline.build);
+        output.set('X-Cosmic-GD-Release',env.SOURCE_RELEASE||env.SOURCE_COMMIT);
+      }
       return new Response(request.method==='HEAD'?null:prepareGeometryDash(await upstream.text()),{headers:output});
     }
     if(env.SOURCE==='geometry-dash'&&path==='sw.js') {

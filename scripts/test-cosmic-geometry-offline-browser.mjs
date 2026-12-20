@@ -33,8 +33,11 @@ const studio=live?null:http.createServer(async(req,res)=>{
 const server=live?null:http.createServer(async(req,res)=>{
  try{
   if(req.url.startsWith('/offline-install?studio=')&&req.headers['sec-fetch-dest']==='iframe')assert.equal(req.headers['sec-fetch-site'],'same-site');
-  const response=await games.fetch(new Request(new URL(req.url,'http://127.0.0.1:'+server.address().port)),env);
-  res.writeHead(response.status,Object.fromEntries(response.headers)).end(await response.text());
+  const url=new URL(req.url,'http://127.0.0.1:'+server.address().port);
+  const response=await games.fetch(new Request(url),env);
+  let body=await response.text();
+  if(url.pathname==='/sw.js' && url.searchParams.has('legacy-fixture'))body=body.replace(/const key = [^\n]+;/,'const key = base;');
+  res.writeHead(response.status,Object.fromEntries(response.headers)).end(body);
  }catch(error){res.writeHead(500).end(error.message);}
 });
 const listen=server=>new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
@@ -120,7 +123,26 @@ try{
    assert.equal(payloadRequests,beforeAdoption,'adopting an existing install does not fetch its payloads again');
    const probe=await context.newPage();
    await probe.goto(origin+'/__cosmic_revision');
-   await probe.evaluate(()=>localStorage.setItem('fixtureSave','retained'));
+   await probe.evaluate(async()=>{
+    localStorage.setItem('fixtureSave','retained');
+    const legacy='/sw.js?legacy-fixture=1';
+    const registration=await navigator.serviceWorker.register(legacy,{updateViaCache:'none'});
+    const worker=[registration.installing,registration.waiting,registration.active].find(item=>item?.scriptURL===location.origin+legacy);
+    if(!worker)throw new Error('Could not activate the legacy fixture worker');
+    if(worker.state!=='activated')await new Promise((resolve,reject)=>{
+     const timeout=setTimeout(()=>reject(new Error('Legacy worker did not activate')),8000);
+     worker.addEventListener('statechange',()=>{if(worker.state==='activated'){clearTimeout(timeout);resolve();}});
+     if(worker.state==='activated'){clearTimeout(timeout);resolve();}
+    });
+    const assets=await caches.open('gdwasm-assets');
+    const key='/__cosmic_gd_offline_manifest';
+    const manifest=await (await assets.match(key)).json();
+    const shell=await caches.open('gd-shell-cosmic-v5');
+    await shell.put('/play/v5?offline=1',await shell.match(manifest.cosmicShell));
+    delete manifest.cosmicShell;
+    delete manifest.cosmicRevision;
+    await assets.put(key,Response.json(manifest));
+   });
    const packPath='https://gd-webport.pages.dev/';
    await page.waitForFunction(path=>!!CosmicOfflinePacks.ManifestStore.findSync({path}),packPath);
    env.SOURCE_RELEASE='fixture-v2';
@@ -129,9 +151,10 @@ try{
    const installed=await probe.evaluate(async()=>{
     const cache=await caches.open('gdwasm-assets');
     const manifest=await (await cache.match('/__cosmic_gd_offline_manifest')).json();
-    return {revision:manifest.cosmicRevision,save:localStorage.getItem('fixtureSave')};
+    const worker=(await navigator.serviceWorker.getRegistration('/')).active;
+    return {revision:manifest.cosmicRevision,save:localStorage.getItem('fixtureSave'),workerRelease:new URL(worker.scriptURL).searchParams.get('release')};
    });
-   assert.deepEqual(installed,{revision:'fixture-v2',save:'retained'},'the automatic shell update retained the live pack and its saves');
+   assert.deepEqual(installed,{revision:'fixture-v2',save:'retained',workerRelease:'fixture-v2'},'the automatic shell update retained the live pack and its saves');
    assert.equal(payloadRequests,beforeAdoption+1,'a shell-only update checks the manifest without redownloading the 79 saved payloads');
    await probe.close();
   }

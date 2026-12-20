@@ -326,6 +326,7 @@ jobs:
           node scripts/test-cosmic-mail-auto-backup.mjs
           node scripts/test-cosmic-mail-local.mjs
           node scripts/test-cosmic-offline-report-api.mjs
+          node scripts/test-cosmic-achievements.mjs
           node scripts/test-cosmic-mail-supabase-backup.mjs
           node scripts/test-cosmic-extension-runtime.mjs
           node scripts/test-cosmic-chat.mjs

@@ -33,8 +33,10 @@
     document.querySelector('iframe') ||
     document.querySelector('#unity-canvas,canvas');
 
-  const buttonStyle = 'width:34px;height:32px;border:1px solid #2dccff;border-radius:8px;background:#0d1a21;color:#2dccff;font:700 15px system-ui,sans-serif;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.45);touch-action:none';
-  const warningStyle = 'width:34px;height:32px;border:1px solid #ffb454;border-radius:8px;background:#241b0e;color:#ffc66d;font:700 15px system-ui,sans-serif;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.35);touch-action:none';
+  // Leave room for Home alongside all six controls on a 320px viewport.
+  const toolbarButtonSize = 'width:clamp(24px,calc((100vw - 158px) / 6),34px);height:32px;padding-inline:0;';
+  const buttonStyle = toolbarButtonSize + 'border:1px solid #2dccff;border-radius:8px;background:#0d1a21;color:#2dccff;font:700 15px system-ui,sans-serif;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.45);touch-action:none';
+  const warningStyle = toolbarButtonSize + 'border:1px solid #ffb454;border-radius:8px;background:#241b0e;color:#ffc66d;font:700 15px system-ui,sans-serif;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.35);touch-action:none';
 
   function makeControlIndividuallyDraggable(control, key) {
     if (!control || control.__cosmicIndividualDrag) return;
@@ -364,7 +366,7 @@
     wrap.addEventListener('pointercancel', () => { dragging = false; wrap.style.cursor = 'grab'; });
 
     window.addEventListener('resize', () => {
-      if (!wrap.isConnected) return;
+      if (!wrap.isConnected || wrap.style.right !== 'auto') return;
       const r = wrap.getBoundingClientRect();
       wrap.style.left = Math.max(0, Math.min(window.innerWidth - wrap.offsetWidth, r.left)) + 'px';
       wrap.style.top = Math.max(0, Math.min(window.innerHeight - wrap.offsetHeight, r.top)) + 'px';

@@ -83,7 +83,8 @@
 <footer>Cosmic Studio • Optional tools are user-initiated. Local drafts and offline caches remain on this device until you remove or export them.</footer>
 </main>
 <script src="scripts/cosmic-cloud-profile.js?build=profile-migration-v5-fast"></script>
-<script src="scripts/cosmic-offline-packs.js?v=cosmic-offline-packs-v8-unified"></script>
+<script src="scripts/cosmic-game-audio.js?v=1"></script>
+<script src="scripts/cosmic-offline-packs.js?v=cosmic-offline-packs-v9-updates"></script>
 <script>
 (()=>{'use strict';
 const $=id=>document.getElementById(id), BASE=location.hostname.endsWith('.github.io')?'/cosmic/':'/', API=location.hostname.endsWith('.github.io')?'https://cosmicv2.v75ultimate.workers.dev':location.origin;
@@ -135,7 +136,7 @@ function renderOfflineGameOptions(){
 }
 async function initGames(){
  if('serviceWorker' in navigator&&navigator.onLine!==false&&/^https?:$/.test(location.protocol)){
-  Promise.resolve(navigator.serviceWorker.register(BASE+'sw.js?v=18',{updateViaCache:'none'})).catch(()=>{});
+  Promise.resolve(navigator.serviceWorker.register(BASE+'sw.js?v=19',{updateViaCache:'none'})).catch(()=>{});
  }
  try{
   const [localResp,ugsResp]=await Promise.all([
@@ -202,7 +203,17 @@ $('install-pack').onclick=async()=>{
  const id=$('pack-game').value;
  const g=offlineGames.find(x=>x.id===id||x.path===id);
  if(!g||!window.CosmicOfflinePacks?.isOfflinePackSupported(g))return status('pack-status','Choose a supported game from Cosmic’s own repositories.',true);
+ let releasePackWrite;
  try{
+  if(navigator.locks){
+   const locked=await new Promise(resolve=>{
+    navigator.locks.request('cosmic-offline-pack:'+g.path,{ifAvailable:true},lock=>{
+     if(!lock){resolve(false);return;}
+     return new Promise(release=>{releasePackWrite=release;resolve(true);});
+    }).catch(()=>resolve(false));
+   });
+   if(!locked)throw new Error('Close this game in other tabs or wait for its update and try again.');
+  }
   status('pack-status','Fetching and saving '+g.name+' inside Cosmic for offline play…');
   $('pack-meter').style.width='15%';
   $('install-pack').disabled=true;
@@ -233,7 +244,7 @@ $('install-pack').onclick=async()=>{
    });
    if(pack.cacheEntries.length){
     const worker=navigator.serviceWorker;
-    if(worker&&!worker.controller)worker.register(basePath+'sw.js?v=18',{updateViaCache:'none'}).catch(()=>{});
+    if(worker&&!worker.controller)worker.register(basePath+'sw.js?v=19',{updateViaCache:'none'}).catch(()=>{});
     if(!await CosmicOfflinePacks.waitForPackController(worker))throw new Error('Offline playback could not start. Allow site storage and reload Cosmic before installing this pack.');
    }
    $('pack-meter').style.width='88%';
@@ -255,7 +266,10 @@ $('install-pack').onclick=async()=>{
     bytes:pack.totalBytes,
     files:pack.fileCount,
     assets:allAssets,
+    sourceAssets:pack.cachedUrls,
     packVersion:CosmicOfflinePacks.PACK_VERSION,
+    entryRevision:pack.entryRevision,
+    sourceRevision:pack.sourceRevision,
     installedAt:new Date().toISOString(),
     scope:'cosmic-internal-offline-pack'
    };
@@ -280,12 +294,23 @@ $('install-pack').onclick=async()=>{
   $('pack-meter').style.width='0';
   status('pack-status',e.name==='QuotaExceededError'?'Not enough space to finish this pack. Free up site storage or remove an unused pack, then retry.':e.message,true);
  }finally{
+  releasePackWrite?.();
   $('install-pack').disabled=false;
  }
 };
 async function removePack(path){
+ if(navigator.locks){
+  return navigator.locks.request('cosmic-offline-pack:'+path,{ifAvailable:true},lock=>{
+   if(!lock)return status('pack-status','Close this game in other tabs or wait for its update before removing it.',true);
+   return removeIdlePack(path);
+  });
+ }
+ return removeIdlePack(path);
+}
+async function removeIdlePack(path){
  try{
   const store=window.CosmicOfflinePacks?.ManifestStore;
+  await store?.reload?.();
   const target=store?store.findSync({path}):read(PACK_KEY,[]).find(x=>x.path===path);
   if(target && target.path===window.CosmicOfflinePacks?.GEOMETRY_OFFLINE?.catalog)await CosmicOfflinePacks.removeGeometryOfflinePack();
   const remaining=store?(await store.remove(path),store.getAllSync()):read(PACK_KEY,[]).filter(x=>x.path!==path);
@@ -1039,10 +1064,12 @@ function handleStudioDeepLink(){
  }
 }
 $('refresh').onclick=async()=>{await initGames();scanPads();$('refresh-account').click();loadMyReviews();if(isOwnerUser())loadAdminQueue({silent:true}).catch(()=>{});status('account-status','Status refreshed.')};
+window.CosmicOfflinePacks?.startAutomaticUpdates({base:BASE,onChange:renderPacks});
 $('refresh').click();initGames();renderDrafts();handleStudioDeepLink();loadMyReviews();if(isOwnerUser())loadAdminQueue({silent:true}).catch(()=>{});if(navigator.getGamepads){$('gamepad-status').textContent='Gamepad API supported. Connect a controller and press Scan.'}else $('gamepad-status').textContent='Gamepad API unavailable in this browser.';
 })();
 </script>
 <script src="scripts/cosmic-site-tour.js?v=21-safe-upgrades-tour"></script>
 <script defer src="scripts/cosmic-offline-music.js?v=5"></script>
 <script defer src="scripts/cosmic-offline-packs-tour.js?v=3"></script>
+<script defer src="scripts/cosmic-offline-reports.js?v=1"></script>
 </body></html>

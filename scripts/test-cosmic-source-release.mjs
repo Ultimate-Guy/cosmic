@@ -59,7 +59,7 @@ assert.ok(!geometryHtml.includes("return fetch('gd_assets.json"));
 assert.match(geometryHtml,/#midbar\{display:flex!important/);
 assert.ok(!geometryHtml.includes('if(button)button.click();'),'first tap must not request fullscreen');
 assert.match(geometryHtml,/<button id="fsBtn">Fullscreen<\/button>/);
-assert.match(geometryHtml,/id="cosmic-gd-mute" data-noscramble aria-pressed="false">Mute game/);
+assert.match(geometryHtml,/id="cosmic-gd-mute" data-noscramble aria-pressed="false" aria-label="Mute game sound" title="Mute game sound">🔊/);
 const manifestReader=geometryHtml.match(/async function cosmicGeometryManifest[\s\S]*?(?=\(\(\)=>|<\/script>)/)[0];
 const mirror='https://raw.example/gd_assets.json';
 const manifest={wasm:{url:'wasm.gz'},loader:{url:'loader.gz'},data:{chunks:[]}};
@@ -78,7 +78,7 @@ const loadManifest=vm.runInNewContext(manifestReader+';cosmicGeometryManifest',{
 assert.deepEqual(await loadManifest('gd_assets.json'),manifest);
 assert.deepEqual(attempts,['gd_assets.json',mirror]);
 const controls={};
-const button={addEventListener:(name,fn)=>{controls[name]=fn;},setAttribute:(name,value)=>{controls[name]=value;}};
+const button={style:{},addEventListener:(name,fn)=>{controls[name]=fn;},setAttribute:(name,value)=>{controls[name]=value;}};
 const output={gain:{value:1},connect:node=>assert.equal(node,'speakers')};
 const connections=[];
 const master={
@@ -86,13 +86,27 @@ const master={
   disconnect:node=>connections.push(['disconnect',node]),
   connect:node=>connections.push(['connect',node])
 };
-vm.runInNewContext(geometryHtml.match(/<script>(\(function geometryDashMute[\s\S]*?)<\/script>/)[1],{
-  document:{getElementById:id=>{assert.equal(id,'cosmic-gd-mute');return button;}},window:{Module:{__gdAudio:{master}}}
+const messages=[];
+const audioParent={postMessage:(value,origin)=>messages.push({value,origin})};
+const window={Module:{__gdAudio:{master}},addEventListener:(name,fn)=>{controls[name]=fn;}};
+vm.runInNewContext(geometryHtml.match(/<script data-cosmic-gd-audio>([\s\S]*?)<\/script>/)[1],{
+  document:{getElementById:id=>{assert.equal(id,'cosmic-gd-mute');return button;}},window,parent:audioParent,
+  addEventListener:(name,fn)=>{controls[name]=fn;},setInterval:()=>1,clearInterval:()=>{}
 });
 controls.click();assert.equal(output.gain.value,0);assert.equal(controls['aria-pressed'],'true');
 controls.click();assert.equal(output.gain.value,1);assert.equal(controls['aria-pressed'],'false');
 assert.equal(master.gain.value,0.38,'the game’s own volume setting is unchanged');
 assert.deepEqual(connections,[['disconnect','speakers'],['connect',output]]);
+const origin='https://cosmicv2.v75ultimate.workers.dev';
+const audioData={type:'cosmic-game-audio',muted:true};
+controls.message({source:audioParent,origin:'https://untrusted.example',data:audioData});
+assert.equal(output.gain.value,1);
+controls.message({source:audioParent,origin,data:audioData});
+assert.equal(output.gain.value,0);
+assert.equal(button.style.display,'none');
+assert.equal(messages[0].value.type,'cosmic-game-audio-ready');
+assert.equal(messages[0].origin,origin);
+
 
 const fakeNavigator=class Navigator {
   getGamepads(){

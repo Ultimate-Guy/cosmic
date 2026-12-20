@@ -25,15 +25,15 @@ assert.ok(!controls.includes('localStorage.setItem(storageKey'),'Floating-contro
 assert.ok(!controls.includes('localStorage.getItem(storageKey'),'Saved floating-control positions must not be restored');
 assert.ok(controls.includes('const html =')&&controls.includes('>Fullscreen</button>'),'Pop-out document must have its own fullscreen control');
 assert.ok(!controls.includes('cosmicGameControlPositionV1:'),'Legacy per-control position key must no longer be read or written');
-assert.ok(!controls.includes("makeControlIndividuallyDraggable(b, 'toolbar-' + controlKey)"),'the four top-right buttons must never detach or move individually');
-assert.ok(controls.includes("wrap.setAttribute('role', 'toolbar')"),'the four-button group is exposed as one toolbar');
-assert.ok(controls.includes('Drag the black background to move all four buttons together.'),'toolbar explains the single shared drag surface');
+assert.ok(!controls.includes("makeControlIndividuallyDraggable(b, 'toolbar-' + controlKey)"),'the five top-right buttons must never detach or move individually');
+assert.ok(controls.includes("wrap.setAttribute('role', 'toolbar')"),'the five-button group is exposed as one toolbar');
+assert.ok(controls.includes('Drag the black background to move the buttons together.'),'toolbar explains the single shared drag surface');
 assert.ok(controls.includes("if (e.target.closest('button')) return;"),'dragging begins only from the shared background, not from button clicks');
-assert.ok(controls.includes("wrap.addEventListener('pointermove'")&&controls.includes('wrap.style.left = Math.max(0, Math.min(window.innerWidth - wrap.offsetWidth, startLeft + dx))'),'moving the toolbar background repositions the full four-button container');
+assert.ok(controls.includes("wrap.addEventListener('pointermove'")&&controls.includes('wrap.style.left = Math.max(0, Math.min(window.innerWidth - wrap.offsetWidth, startLeft + dx))'),'moving the toolbar background repositions the full five-button container');
 assert.ok(controls.includes("wrap.style.width = Math.round(r.width) + 'px'")&&controls.includes("wrap.style.height = Math.round(r.height) + 'px'"),
   'dragging the bar must freeze its measured width and height');
 assert.ok(controls.includes("wrap.style.flexWrap = 'nowrap'")&&controls.includes("wrap.style.boxSizing = 'border-box'"),
-  'the four toolbar buttons must remain in one fixed-size row while dragging');
+  'the toolbar buttons must remain in one fixed-size row while dragging');
 assert.ok(controls.includes("add('⛶', 'Fullscreen'")&&controls.includes("add('↻', 'Reload'")&&controls.includes("add('↗', 'Pop out'")&&controls.includes("add('⚠', 'Report this game'"),'Fullscreen, Reload, Pop out, and Report remain together in the shared toolbar');
 assert.ok(shell.includes("loading.id='cosmic-game-loading'"),'the built-in game loading overlay is present');
 assert.ok(shell.includes('cgl-grid')&&shell.includes('cgl-emblem')&&shell.includes('cgl-fill'),'the loader includes a cosmic atmosphere, animated emblem, and progress bar');

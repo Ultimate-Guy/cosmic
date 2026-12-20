@@ -325,6 +325,7 @@ jobs:
           node scripts/test-cosmic-actions-budget.mjs
           node scripts/test-cosmic-mail-auto-backup.mjs
           node scripts/test-cosmic-mail-local.mjs
+          node scripts/test-cosmic-offline-report-api.mjs
           node scripts/test-cosmic-mail-supabase-backup.mjs
           node scripts/test-cosmic-extension-runtime.mjs
           node scripts/test-cosmic-chat.mjs
@@ -506,6 +507,7 @@ jobs:
           export CHROME_PATH="$(command -v google-chrome || command -v chromium || command -v chromium-browser)"
           for test in \
             test-cosmic-offline-packs-page-browser.mjs \
+            test-cosmic-offline-updates-browser.mjs \
             test-cosmic-offline-input-browser.mjs \
             test-cosmic-offline-unity-browser.mjs \
             test-cosmic-offline-save-browser.mjs \

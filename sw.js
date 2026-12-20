@@ -1,6 +1,6 @@
-importScripts('./scripts/cosmic-offline-packs.js');
+importScripts('./scripts/cosmic-game-audio.js', './scripts/cosmic-offline-packs.js');
 
-const CACHE = 'cosmic-shell-v18';
+const CACHE = 'cosmic-shell-v19';
 const COMMAND_CENTER_CACHE = 'cosmic-command-center-v1';
 const PACK_CACHE = 'cosmic-offline-packs-v1';
 const OFFLINE_URL = './offline.html';
@@ -26,6 +26,8 @@ const COMMAND_CENTER_PRECACHE = [
   './scripts/cosmic-offline-packs-tour.js',
   './scripts/cosmic-notification-toasts.js',
   './scripts/cosmic-offline-packs.js',
+  './scripts/cosmic-game-audio.js',
+  './scripts/cosmic-offline-reports.js',
   './scripts/cosmic-offline-music.js',
   './scripts/cosmic-music-popup.js',
   './scripts/cosmic-music-player.js',
@@ -56,6 +58,8 @@ const COMMAND_CENTER_ASSET_PATHS = new Set([
   '/scripts/cosmic-offline-packs-tour.js',
   '/scripts/cosmic-notification-toasts.js',
   '/scripts/cosmic-offline-packs.js',
+  '/scripts/cosmic-game-audio.js',
+  '/scripts/cosmic-offline-reports.js',
   '/scripts/cosmic-offline-music.js',
   '/scripts/cosmic-music-popup.js',
   '/scripts/cosmic-music-player.js',
@@ -168,13 +172,12 @@ self.addEventListener('notificationclick', event => {
 });
 
 async function offlinePackNavigation(hit) {
-  if (hit.headers.get('X-Cosmic-Pack-Input') === '1' ||
-      !/^text\/html\b/i.test(hit.headers.get('Content-Type') || '')) return hit;
+  if (!/^text\/html\b/i.test(hit.headers.get('Content-Type') || '')) return hit;
   // Older installed packs get the early input guard without being re-downloaded.
   const headers = new Headers(hit.headers);
   headers.delete('Content-Length');
   headers.delete('Content-Encoding');
-  return new Response(self.CosmicOfflinePacks.addOfflineInputGuard(await hit.text()), {headers});
+  return new Response(self.CosmicGameAudio.inject(self.CosmicOfflinePacks.addOfflineInputGuard(await hit.text())), {headers});
 }
 
 self.addEventListener('fetch', event => {
@@ -239,8 +242,10 @@ self.addEventListener('fetch', event => {
   if (url.searchParams.get('cosmicOfflinePack') === '1') {
     event.respondWith((async () => {
       const packCache = await caches.open(PACK_CACHE);
-      const hit = await packCache.match(event.request) ||
-        await packCache.match(event.request, { ignoreSearch: true });
+      const entry = new URL(url);
+      entry.searchParams.delete('cosmicOfflinePack');
+      const hit = await packCache.match(entry.href) ||
+        (!entry.searchParams.has('cosmicPackGeneration') && await packCache.match(entry.href, {ignoreSearch:true}));
       if (hit?.ok) return event.request.mode === 'navigate' ? offlinePackNavigation(hit) : hit;
       // A live page here would hide an incomplete install and stop working
       // as soon as the player disconnects. Explicit pack URLs are cache-only.

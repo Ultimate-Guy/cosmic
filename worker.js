@@ -994,6 +994,9 @@ class UsernameRegistry {
       await this.state.storage.sql.exec(
         "CREATE INDEX IF NOT EXISTS community_reviews_status_created ON community_reviews(status, created_at)"
       );
+      this.state.storage.sql.exec(
+        "CREATE TABLE IF NOT EXISTS community_report_receipts (username TEXT NOT NULL, id TEXT NOT NULL, PRIMARY KEY(username, id))"
+      );
       await this.state.storage.sql.exec(
         "CREATE TABLE IF NOT EXISTS source_lockfiles (id TEXT PRIMARY KEY, username TEXT NOT NULL, label TEXT NOT NULL, status TEXT NOT NULL, value TEXT NOT NULL, parent_id TEXT, created_at INTEGER NOT NULL, reviewed_at INTEGER, reviewer TEXT NOT NULL DEFAULT '', review_note TEXT NOT NULL DEFAULT '')"
       );
@@ -2048,17 +2051,22 @@ class UsernameRegistry {
       return this.json({ok:false,error:'invalid-review'},400);
     }
     const now = Date.now();
-    const recent = await this.state.storage.sql.exec(
-      'SELECT COUNT(*) AS count FROM community_reviews WHERE username = ? AND created_at > ?', auth.key, now - 86400000
-    ).toArray()[0];
-    const existing = await this.state.storage.sql.exec(
-      'SELECT created_at FROM community_reviews WHERE game_key = ? AND username = ?', gameKey, auth.key
-    ).toArray()[0];
-    if (!existing && Number(recent?.count || 0) >= 30) return this.json({ok:false,error:'review-rate-limit'},429);
-    await this.state.storage.sql.exec(
-      "INSERT INTO community_reviews (game_key, username, game_name, rating, result, text, status, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, 'pending', ?, ?) ON CONFLICT(game_key, username) DO UPDATE SET game_name=excluded.game_name,rating=excluded.rating,result=excluded.result,text=excluded.text,status='pending',updated_at=excluded.updated_at,reviewed_at=NULL,reviewer='',review_note=''",
-      gameKey, auth.key, gameName, rating, result, reviewText, now, now
-    );
+    const reportId = typeof body.offline_report_id === 'string' && /^[0-9a-f-]{36}$/.test(body.offline_report_id) ? body.offline_report_id : '';
+    const outcome = this.state.storage.transactionSync(() => {
+      const sql = this.state.storage.sql;
+      if (reportId && sql.exec('SELECT id FROM community_report_receipts WHERE username = ? AND id = ?', auth.key, reportId).toArray().length) return 'duplicate';
+      const recent = sql.exec('SELECT COUNT(*) AS count FROM community_reviews WHERE username = ? AND created_at > ?', auth.key, now - 86400000).toArray()[0];
+      const existing = sql.exec('SELECT created_at FROM community_reviews WHERE game_key = ? AND username = ?', gameKey, auth.key).toArray()[0];
+      if (!existing && Number(recent?.count || 0) >= 30) return 'limited';
+      sql.exec(
+        "INSERT INTO community_reviews (game_key, username, game_name, rating, result, text, status, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, 'pending', ?, ?) ON CONFLICT(game_key, username) DO UPDATE SET game_name=excluded.game_name,rating=excluded.rating,result=excluded.result,text=excluded.text,status='pending',updated_at=excluded.updated_at,reviewed_at=NULL,reviewer='',review_note=''",
+        gameKey, auth.key, gameName, rating, result, reviewText, now, now
+      );
+      if (reportId) sql.exec('INSERT INTO community_report_receipts (username, id) VALUES (?, ?)', auth.key, reportId);
+      return existing ? 'updated' : 'created';
+    });
+    if (outcome === 'duplicate') return this.json({ok:true,duplicate:true});
+    if (outcome === 'limited') return this.json({ok:false,error:'review-rate-limit'},429);
     try{
       await this.featureNotify(
         'thedevilangel','game_report','New game report: '+gameName,
@@ -2067,7 +2075,7 @@ class UsernameRegistry {
         {game_key:gameKey,game_name:gameName,reporter:auth.key,rating,result,created_at:now}
       );
     }catch(_){}
-    const newlyUnlocked=!existing?await this.featureCounter(auth.key,'report',1,false):[];
+    const newlyUnlocked=outcome==='created'?await this.featureCounter(auth.key,'report',1,false):[];
     return this.json({ok:true,status:'pending',message:'Report submitted for review before it appears publicly.',newly_unlocked:newlyUnlocked},201);
   }
 
@@ -8249,7 +8257,7 @@ function handleDeploymentStatus(request, env) {
     source_commit: COSMIC_DEPLOYMENT_COMMIT,
     worker_version_id: env.COSMIC_VERSION_METADATA?.id || null,
     hub_release: 'cosmic-hub-v12',
-    service_worker_cache: 'cosmic-shell-v18'
+    service_worker_cache: 'cosmic-shell-v19'
   });
 }
 
@@ -8614,6 +8622,10 @@ function injectCosmicPageTools(html, pageUrl) {
   const url = new URL(pageUrl);
   if (/^\/(?:math|ban|calculus-study)(?:[/.]|$)/i.test(url.pathname)) return html;
   let tag = '';
+  if (/^\/(?:pages\/lessons\/[^/]+\/.*|ugs\/.+|ugs-(?:cdn|repo)\/.+|gfiles\/.+)$/i.test(url.pathname) &&
+      !html.includes('data-cosmic-game-audio-receiver')) {
+    tag += `<script data-cosmic-game-audio-receiver src="${url.origin}/scripts/cosmic-game-audio.js?v=1"></script>`;
+  }
   if (!html.includes('data-cosmic-quick-exit')) tag += `<script data-cosmic-quick-exit src="${url.origin}/scripts/cosmic-quick-exit.js?v=2"></script>`;
   if (!html.includes('data-cosmic-site-exit')) tag += `<script defer data-cosmic-site-exit src="${url.origin}/scripts/cosmic-site-exit.js?v=2"></script>`;
   if (!html.includes('data-cosmic-site-music')) tag += `<script defer data-cosmic-site-music src="${url.origin}/scripts/cosmic-music-popup.js?v=4"></script>`;
@@ -9245,6 +9257,7 @@ async function serveUgsCdn(request, env) {
   const headers = new Headers(response.headers);
   headers.set('Cache-Control','no-store, no-cache, must-revalidate');
   headers.set('CDN-Cache-Control','no-store');
+  headers.set('X-Cosmic-Pack-Source-Revision',stable.revision);
   headers.set('Pragma','no-cache');
   headers.set('Expires','0');
   return new Response(response.body,{status:response.status,statusText:response.statusText,headers});

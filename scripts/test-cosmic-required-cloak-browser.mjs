@@ -125,6 +125,19 @@ try{
  const blob=await expectedBlob;
  await blob.locator('#cosmic-entry-frame').waitFor();
  assert.match(blob.url(),/^blob:/);
+ // A signed-in account in a new Studio tab needs a fresh tab handoff.
+ const studio=await fresh.newPage();
+ const studioLink='/cosmic-studio.html?view=fixture#offline';
+ const studioOpened=studio.waitForEvent('popup');
+ await studio.goto(origin+studioLink);
+ const studioPopup=await studioOpened;
+ await studioPopup.locator('#cosmic-entry-frame').waitFor();
+ assert.match(studioPopup.url(),/^blob:/);
+ const studioFrame=await (await studioPopup.locator('#cosmic-entry-frame').elementHandle()).contentFrame();
+ await studioFrame.waitForURL(origin+studioLink);
+ await studioFrame.locator('#pack-search').waitFor();
+ await studioPopup.close();
+ await studio.close();
  await fresh.close();
 
  // An older disabled preference and skip flag can't bypass the launch even if

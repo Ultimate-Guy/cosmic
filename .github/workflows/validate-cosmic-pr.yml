@@ -23,6 +23,14 @@ on:
         description: "Run the non-deploying candidate Rook check with a real Cosmic test account"
         type: boolean
         default: false
+      rook_deployed:
+        description: "With rook_account, verify deployed Worker/login assets instead of checkout replacements"
+        type: boolean
+        default: false
+      ui_review:
+        description: "Check signed Entry UI against production with the checkout Studio handoff"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -105,7 +113,47 @@ jobs:
           COSMIC_PRXY_TEST_PASSWORD: ${{ secrets.COSMIC_PRXY_TEST_PASSWORD }}
           COSMIC_PRXY_TEST_DEVICE_ID: ${{ secrets.COSMIC_PRXY_TEST_DEVICE_ID }}
           COSMIC_PRXY_MANAGED_ACCOUNT: 'true'
+          COSMIC_ROOK_DEPLOYED: ${{ inputs.rook_deployed && 'true' || 'false' }}
         run: node scripts/test-cosmic-rook-account-live.mjs
+
+  entry-ui-review:
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.ui_review }}
+    name: Signed Entry UI review (${{ matrix.surface }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    strategy:
+      fail-fast: false
+      matrix:
+        surface: [catalog, platform, surfaces]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: npm install --no-save playwright-core@1.55.0
+      - name: Validate real Entry and rendered UI without deployment
+        env:
+          CHROME_PATH: /usr/bin/google-chrome
+          COSMIC_ENTRY_ACCESS_CODE: ${{ secrets.PASSWORD_FOR_GAMES_UNLOCK }}
+          COSMIC_ENTRY_OWNER_PASSWORD: ${{ secrets.COSMIC_ADMIN_PASSWORD }}
+          COSMIC_STUDIO_CANDIDATE: '1'
+          COSMIC_SURFACE_PROBE: ${{ matrix.surface }}
+        run: |
+          case "$COSMIC_SURFACE_PROBE" in
+            catalog) test=validate-cosmic-catalog-ui.mjs ;;
+            platform) test=validate-cosmic-platform-ui.mjs ;;
+            surfaces) test=validate-cosmic-surfaces.mjs ;;
+          esac
+          if output=$(node "scripts/$test" 2>&1); then
+            printf '%s\n' "$output"
+          else
+            printf '%s\n' "$output"
+            detail=$(printf '%s\n' "$output" | tail -40 | tr '\n' ' ' | cut -c1-1900)
+            printf '::error::%s failed: %s\n' "$test" "$detail"
+            exit 1
+          fi
 
   static-and-worker:
     name: Static integrity, JavaScript syntax, and Wrangler dry run

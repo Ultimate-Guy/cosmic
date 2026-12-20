@@ -1,11 +1,16 @@
 #!/usr/bin/env node
 import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
 import { chromium } from 'playwright-core';
 import { acquireLiveSessionCookie } from './cosmic-live-session.mjs';
 
 const ORIGIN = (process.env.COSMIC_UI_ORIGIN || 'https://cosmicv2.v75ultimate.workers.dev').replace(/\/+$/, '');
 // Live surfaces are Entry-session gated: acquire the signed cookie before browsing.
 const LIVE_SESSION = await acquireLiveSessionCookie(ORIGIN, process.env.COSMIC_ENTRY_ACCESS_CODE);
+const studioCandidate=process.env.COSMIC_STUDIO_CANDIDATE==='1'
+  ?(await readFile('cosmic-studio.html','utf8')).match(/<script data-cosmic-studio-entry>[\s\S]*?<\/script>/)?.[0]
+  :null;
+if(process.env.COSMIC_STUDIO_CANDIDATE==='1')assert.ok(studioCandidate,'Candidate Studio Entry script is missing');
 const CHROME_PATH = process.env.CHROME_PATH || '';
 assert.ok(CHROME_PATH, 'CHROME_PATH must point to Chromium');
 
@@ -200,6 +205,14 @@ try {
     const label = `${tc.path} [${tc.mode}, entryFirst=${tc.entryFirst}]`;
     const context = await browser.newContext({ viewport: { width: 1365, height: 768 }, serviceWorkers: 'block' });
     await context.addCookies([LIVE_SESSION]);
+    if(studioCandidate&&tc.path==='/cosmic-studio.html'){
+      await context.route(url=>url.origin===ORIGIN&&/^\/cosmic-studio(?:\.html)?$/.test(url.pathname),async route=>{
+        const response=await route.fetch({maxRedirects:0});
+        if(response.status()!==200)return route.fulfill({response});
+        const html=(await response.text()).replace(/<head\b[^>]*>/i,head=>head+studioCandidate);
+        await route.fulfill({response,body:html});
+      });
+    }
     await context.route('https://www.google.com/**', route => route.fulfill({
       status: 200,
       contentType: 'text/html',

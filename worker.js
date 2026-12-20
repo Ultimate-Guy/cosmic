@@ -11035,6 +11035,18 @@ const COSMIC_PRXY_STATUS_COOKIE='__Secure-cosmic_prxy_status';
 const COSMIC_PRXY_STATUS_AGE=30*24*60*60;
 const COSMIC_PRXY_STATUS_ID=/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/;
 
+// Only the reviewed launcher uses this binding; previous pins remain exact rollback paths.
+function cosmicPrxyWorkerUrl(env,origin) {
+  if (typeof env.COSMIC_PRXY_WORKER_URL!=='string') return null;
+  try {
+    const url=new URL(env.COSMIC_PRXY_WORKER_URL.trim());
+    if (url.protocol!=='https:' || url.username || url.password || url.hash || url.port ||
+        url.origin===origin || url.origin===COSMIC_PRXY_APP_ANCESTOR ||
+        url.origin===COSMIC_RETIRED_PRXY_ORIGIN || url.origin===COSMIC_PRXY_CDN_ANCESTOR) return null;
+    return url;
+  } catch (_) { return null; }
+}
+
 function cosmicDogeHubPages() {
   return [{origin:'https://ultimate-guy.github.io',repo:'dogehub-staticv2'}];
 }
@@ -11080,13 +11092,20 @@ async function hasCosmicPrxyStatusSession(request,env) {
 function cosmicDogeHubLauncher(request,env,frame) {
   // Only this one public launcher bypasses page injection and the outer Apps
   // gate. The DogeHub engine still asks Cosmic to verify account plus Entry.
+  const source=new URL(frame);
+  // The canonical launcher link stays stable. A configured wrapper must load
+  // the one reviewed @main DogeHub path (checked by the release browser probe).
+  const wrapperReturn=source.origin!==COSMIC_PRXY_CDN_ANCESTOR ? source.href : '';
+  const wrapperReturnKey='cosmicDogeHubWorkerReturnV1';
+  const returnSetup=wrapperReturn ? `sessionStorage.setItem('${wrapperReturnKey}',${JSON.stringify(wrapperReturn).replace(/</g,'\\u003c')});` : `sessionStorage.removeItem('${wrapperReturnKey}');`;
+  const frameAttribute=source.href.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const nonce=base64url(crypto.getRandomValues(new Uint8Array(18)));
   const headers={'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store','Referrer-Policy':'no-referrer','X-Content-Type-Options':'nosniff',
-    'Content-Security-Policy':`default-src 'none'; script-src 'nonce-${nonce}'; style-src 'nonce-${nonce}'; frame-src ${COSMIC_PRXY_CDN_ANCESTOR}; frame-ancestors 'self'; base-uri 'none'; form-action 'none'`};
+    'Content-Security-Policy':`default-src 'none'; script-src 'nonce-${nonce}'; style-src 'nonce-${nonce}'; frame-src ${source.origin}; frame-ancestors 'self'; base-uri 'none'; form-action 'none'`};
   if (/^[a-f0-9]{40}$/.test(COSMIC_DEPLOYMENT_COMMIT)) headers['X-Cosmic-Commit']=COSMIC_DEPLOYMENT_COMMIT;
   if (env.COSMIC_VERSION_METADATA?.id) headers['X-Cosmic-Worker-Version']=env.COSMIC_VERSION_METADATA.id;
   // Keep this inline control in sync with apps/app.html; the public shell cannot load Entry-gated scripts.
-  const page=`<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>DogeHub · Cosmic Pr-xy</title><style nonce="${nonce}">html,body{margin:0;height:100%;overflow:hidden;background:#050b11}iframe{position:fixed;inset:0;display:block;width:100%;height:100%;border:0}</style><style nonce="${nonce}" data-cosmic-games-button>.home{position:fixed;top:12px;left:12px;z-index:2147483647;padding:8px 14px;border:2px solid #2dccff;border-radius:10px;background:#0d1a21;color:#2dccff;font:700 14px system-ui,sans-serif;cursor:grab;user-select:none;touch-action:none;box-shadow:0 4px 16px rgba(0,0,0,.55)}.home:hover{background:#16303b}.home:active{cursor:grabbing}</style><script nonce="${nonce}" data-dogehub-return>try{sessionStorage.setItem('cosmicDogeHubLauncherReturnV1',location.href);}catch(_){}</script><button type="button" class="home" id="home" aria-label="Return to Cosmic Games">← g-mes</button><iframe id="appframe" title="DogeHub Pr-xy" src="${frame}" referrerpolicy="no-referrer" sandbox="allow-scripts allow-same-origin allow-top-navigation-by-user-activation"></iframe><script nonce="${nonce}" data-cosmic-games-button>
+  const page=`<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>DogeHub · Cosmic Pr-xy</title><style nonce="${nonce}">html,body{margin:0;height:100%;overflow:hidden;background:#050b11}iframe{position:fixed;inset:0;display:block;width:100%;height:100%;border:0}</style><style nonce="${nonce}" data-cosmic-games-button>.home{position:fixed;top:12px;left:12px;z-index:2147483647;padding:8px 14px;border:2px solid #2dccff;border-radius:10px;background:#0d1a21;color:#2dccff;font:700 14px system-ui,sans-serif;cursor:grab;user-select:none;touch-action:none;box-shadow:0 4px 16px rgba(0,0,0,.55)}.home:hover{background:#16303b}.home:active{cursor:grabbing}</style><script nonce="${nonce}" data-dogehub-return>try{sessionStorage.setItem('cosmicDogeHubLauncherReturnV1',location.href);${returnSetup}}catch(_){}</script><button type="button" class="home" id="home" aria-label="Return to Cosmic Games">← g-mes</button><iframe id="appframe" title="DogeHub Pr-xy" src="${frameAttribute}" referrerpolicy="no-referrer" sandbox="allow-scripts allow-same-origin allow-top-navigation-by-user-activation"></iframe><script nonce="${nonce}" data-cosmic-games-button>
 (() => {
   const home = document.getElementById('home');
   const frame = document.getElementById('appframe');
@@ -11150,7 +11169,8 @@ async function handleCosmicPrxyStatusPage(request,env) {
   const parents=[...new Set(cosmicDogeHubPages().map(page=>page.origin))];
   // CSP checks every ancestor, including the outer CDN page. It doesn't grant
   // jsDelivr permission to query the frame; only a configured Pages parent can.
-  const ancestors=parents.length?[...parents,COSMIC_PRXY_CDN_ANCESTOR,COSMIC_PRXY_APP_ANCESTOR].join(' '):"'none'";
+  const wrapper=cosmicPrxyWorkerUrl(env,new URL(request.url).origin);
+  const ancestors=parents.length?[...parents,COSMIC_PRXY_CDN_ANCESTOR,COSMIC_PRXY_APP_ANCESTOR,...(wrapper?[wrapper.origin]:[])].join(' '):"'none'";
   headers['Content-Security-Policy']=`default-src 'none'; script-src 'nonce-${nonce}'; base-uri 'none'; form-action 'none'; frame-ancestors ${ancestors}`;
   if (request.method==='HEAD') return new Response(null,{headers});
   const [signedIn,entry]=await Promise.all([hasCosmicPrxyStatusSession(request,env),hasValidEntrySession(request,env)]);
@@ -11254,7 +11274,10 @@ export default {
         // Cached catalogs and old Cosmic launcher URLs may still name the
         // retired companion. Render the fixed DogeHub frame, never that host.
         if (targets.length===1 && new URL(targets[0],url.origin).origin===COSMIC_RETIRED_PRXY_ORIGIN) return cosmicDogeHubLauncher(request,env,COSMIC_DOGEHUB_FRAME);
-        if (targets.length===1 && COSMIC_DOGEHUB_ALLOWED_FRAMES.has(targets[0])) return cosmicDogeHubLauncher(request,env,targets[0]);
+        if (targets.length===1 && COSMIC_DOGEHUB_ALLOWED_FRAMES.has(targets[0])) {
+          const frame=targets[0]===COSMIC_DOGEHUB_FRAME ? cosmicPrxyWorkerUrl(env,url.origin)?.href||targets[0] : targets[0];
+          return cosmicDogeHubLauncher(request,env,frame);
+        }
       } catch (_) {}
     }
     if (url.pathname===COSMIC_PRXY_CHECK_PATH) return handleCosmicPrxyStatusPage(request,env);

@@ -82,10 +82,14 @@ function check() {
     const prxy=registry.filter(app=>app.name==='Cosmic Pr-xy');
     const launcher='https://cdn.jsdelivr.net/gh/Ultimate-Guy/dogehub-staticv2@ed711ffd25eac12377e9b64b7a4d463291600981/index.svg';
     if(prxy.length!==1||prxy[0].path!==launcher||registry.some(app=>String(app.path).includes('cosmicpr0xy.p-5778.workers.dev')))throw new Error('Unexpected production Pr-xy launcher.');
+    let currentFrame=launcher;
+    try {
+      if(process.env.COSMIC_PRXY_WORKER_URL)currentFrame=new URL(process.env.COSMIC_PRXY_WORKER_URL).href.replaceAll('&','&amp;').replaceAll("'",'&#39;');
+    } catch { throw new Error('Invalid configured Pr-xy Worker address'); }
     for (const path of [launcher,'https://cosmicpr0xy.p-5778.workers.dev/']) {
       const launcherPath='/apps/app.html?url='+encodeURIComponent(path)+'&name=Cosmic+Pr-xy';
       const page=readSignedPage(launcherPath,cookie);
-      if(page.status!==200||!page.body.includes(`src="${launcher}"`)||page.body.includes('Page fallback:')||page.body.includes('cosmicpr0xy.p-5778.workers.dev'))
+      if(page.status!==200||!page.body.includes(`src="${path===launcher?currentFrame:launcher}"`)||page.body.includes('Page fallback:')||page.body.includes('cosmicpr0xy.p-5778.workers.dev'))
         throw new Error('Current or cached launcher link does not serve the fixed DogeHub iframe.');
     }
     const youtubePin='https://cdn.jsdelivr.net/gh/Ultimate-Guy/dogehub-staticv2@0b0da010966226a94147d6fcb54f6577d7a4c0eb/index.svg';

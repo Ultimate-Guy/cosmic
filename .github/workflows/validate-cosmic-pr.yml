@@ -7,6 +7,10 @@ on:
     # Do not path-skip: unknown required checks could otherwise stay pending.
   workflow_dispatch:
     inputs:
+      prxy_worker_probe:
+        description: "Read-only check of the configured Pr-xy Worker launch address"
+        type: boolean
+        default: false
       cloak_native:
         description: "Inspect favicon assignment in the full Chrome browser"
         type: boolean
@@ -21,6 +25,10 @@ on:
         default: false
       rook_account:
         description: "Run the non-deploying candidate Rook check with a real Cosmic test account"
+        type: boolean
+        default: false
+      rook_worker:
+        description: "With rook_account, run against the configured companion and exact DogeHub @main"
         type: boolean
         default: false
       rook_deployed:
@@ -46,6 +54,73 @@ env:
   PYTHONDONTWRITEBYTECODE: "1"
 
 jobs:
+  prxy-worker-probe:
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.prxy_worker_probe }}
+    name: Verify the configured Pr-xy Worker address (no deploy)
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Resolve and probe the exact configured HTTPS launch route
+        env:
+          COSMIC_PRXY_WORKER_URL: ${{ secrets.COSMIC_PRXY_WORKER_URL }}
+        run: |
+          node --input-type=module <<'JS'
+          import {lookup} from 'node:dns/promises';
+          function fail(message) {
+            console.error(`::error::${message}`);
+            process.exit(1);
+          }
+          const value = process.env.COSMIC_PRXY_WORKER_URL?.trim();
+          if (!value) fail('COSMIC_PRXY_WORKER_URL is not available to this workflow. Check the repository secret name and scope.');
+          let url;
+          try { url = new URL(value); } catch { fail('The configured launch address is not an absolute URL.'); }
+          if (url.protocol !== 'https:' || url.username || url.password || url.hash || url.port) {
+            fail('Use the exact HTTPS launch address without user info, a fragment, or a non-default port.');
+          }
+          try { await lookup(url.hostname); }
+          catch { fail('The exact configured host did not resolve. Verify the Cloudflare account, workers.dev subdomain, and enabled route.'); }
+          console.log('DNS resolved the exact configured host.');
+          const cosmic = 'https://cosmicv2.v75ultimate.workers.dev';
+          let response;
+          try {
+            response = await fetch(url, {redirect:'manual',signal:AbortSignal.timeout(12000),headers:{
+              'Accept':'text/html,application/xhtml+xml,*/*;q=0.8',
+              'Cache-Control':'no-cache', 'Referer':cosmic+'/',
+              'Sec-Fetch-Dest':'iframe', 'Sec-Fetch-Mode':'navigate', 'Sec-Fetch-Site':'same-site'
+            }});
+          } catch { fail('DNS resolved, but the exact route did not return an HTTPS response. Check the active deployment and route.'); }
+          const type = (response.headers.get('content-type') || '').split(';')[0].toLowerCase();
+          const cloudflare = !!response.headers.get('cf-ray');
+          const error = response.headers.get('cf-mitigated') === 'challenge';
+          if (!response.ok || error || !cloudflare || !['text/html','application/xhtml+xml'].includes(type)) {
+            fail(`Exact launch route returned HTTP ${response.status}; Cloudflare edge: ${cloudflare?'yes':'no'}; HTML: ${['text/html','application/xhtml+xml'].includes(type)?'yes':'no'}; challenge: ${error?'yes':'no'}. The probe did not follow redirects.`);
+          }
+          let text;
+          try { text = await response.text(); } catch { fail('The launch response body could not be read.'); }
+          if (!text.trim() || /there is no worker route|cloudflare ray id|just a moment\.\.\.|<title>\s*not found\b/i.test(text)) {
+            fail('The route returned an empty page or an edge error document, not a usable launch response.');
+          }
+          console.log(`::notice::Exact configured launch route responded with HTTP ${response.status} and an HTML document through Cloudflare. URL withheld.`);
+          const policy = response.headers.get('content-security-policy') || '';
+          const frameAncestors = [...policy.matchAll(/(?:^|[;,])\s*frame-ancestors\s+([^;,]+)/gi)];
+          const explicit = frameAncestors.length > 0 && frameAncestors.every(m=>m[1].trim().split(/\s+/).includes(cosmic));
+          const xfo = response.headers.get('x-frame-options');
+          console.log(`::notice::Enforced frame-ancestors: ${frameAncestors.length?'present':'not observed'}; explicitly lists Cosmic in every such directive: ${explicit?'yes':'no'}; X-Frame-Options: ${xfo?'present':'not observed'}. Nested browser ancestry is not verified by this request.`);
+          JS
+      - name: Install browser probe dependency
+        run: npm install --no-save playwright-core@1.55.0
+      - name: Verify the candidate frame under the candidate Cosmic launcher without signing in
+        env:
+          COSMIC_PRXY_WORKER_URL: ${{ secrets.COSMIC_PRXY_WORKER_URL }}
+          CHROME_PATH: /usr/bin/google-chrome
+        run: node scripts/probe-cosmic-prxy-worker-browser.mjs
+
   native-cloak-favicon:
     if: ${{ github.event_name == 'workflow_dispatch' && inputs.cloak_native }}
     name: Native Chrome favicon probe
@@ -114,6 +189,8 @@ jobs:
           COSMIC_PRXY_TEST_DEVICE_ID: ${{ secrets.COSMIC_PRXY_TEST_DEVICE_ID }}
           COSMIC_PRXY_MANAGED_ACCOUNT: 'true'
           COSMIC_ROOK_DEPLOYED: ${{ inputs.rook_deployed && 'true' || 'false' }}
+          COSMIC_ROOK_WORKER: ${{ inputs.rook_worker && 'true' || 'false' }}
+          COSMIC_PRXY_WORKER_URL: ${{ inputs.rook_worker && secrets.COSMIC_PRXY_WORKER_URL || '' }}
         run: node scripts/test-cosmic-rook-account-live.mjs
 
   entry-ui-review:
@@ -156,6 +233,7 @@ jobs:
           fi
 
   static-and-worker:
+    if: ${{ github.event_name != 'workflow_dispatch' || !inputs.prxy_worker_probe }}
     name: Static integrity, JavaScript syntax, and Wrangler dry run
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -417,7 +495,7 @@ jobs:
         run: npx --yes wrangler@4 deploy --dry-run --config wrangler.jsonc
 
   cloud-gaming-ui:
-    if: ${{ github.event_name == 'workflow_dispatch' || !github.event.pull_request.draft }}
+    if: ${{ (github.event_name == 'workflow_dispatch' && !inputs.prxy_worker_probe) || (github.event_name == 'pull_request' && !github.event.pull_request.draft) }}
     name: Local cloud gaming browser smoke
     runs-on: ubuntu-latest
     timeout-minutes: 8
@@ -471,6 +549,7 @@ jobs:
         timeout-minutes: 3
         run: |
           export CHROME_PATH="$(command -v google-chrome || command -v chromium || command -v chromium-browser)"
+          node scripts/test-cosmic-prxy-worker-config.mjs
           node scripts/test-cosmic-required-cloak-browser.mjs
       - name: Test tour button across Command Center rerenders
         run: |

@@ -12,18 +12,20 @@
   const dogeHub = 'https://cdn.jsdelivr.net/gh/Ultimate-Guy/dogehub-staticv2';
   const pages = 'https://ultimate-guy.github.io/dogehub-staticv2/';
   const pinnedCdn = `${dogeHub}@ed711ffd25eac12377e9b64b7a4d463291600981/index.svg`;
+  const mainCdn = `${dogeHub}@main/index.svg`;
   const allowedCdnReturns = new Set([
     pinnedCdn,
     `${dogeHub}@86a8d8fb2872460e0cc9f6d89c31833dbd783fbb/index.svg`,
     `${dogeHub}@c1709d73b3d13e352e222bac4e98dc0486dad839/index.svg`,
     `${dogeHub}@0b0da010966226a94147d6fcb54f6577d7a4c0eb/index.svg`,
-    `${dogeHub}@main/index.svg`,
+    mainCdn,
     `${dogeHub}@cca11018c097d5dc4aa0ea4a080262618c96e580/index.svg`,
   ]);
   const allowedReturns = new Set([
     ...allowedCdnReturns, pages, `${pages}index.html`, `${pages}index.svg`
   ]);
   const returnKey = 'cosmicDogeHubLauncherReturnV1';
+  const workerReturnKey = 'cosmicDogeHubWorkerReturnV1';
   const retryLauncher = '/apps/app.html?' + new URLSearchParams({url:pinnedCdn,name:'Cosmic Pr-xy'});
   function verifiedLauncher(raw, expectedTarget) {
     try {
@@ -44,10 +46,20 @@
       const candidate = new URL(returnValues[0]).href;
       let fromCdn = false;
       try { fromCdn = new URL(document.referrer).origin === new URL(pinnedCdn).origin; } catch (_) {}
-      if (allowedCdnReturns.has(candidate) && fromCdn) {
-        let remembered = null;
-        try { remembered = sessionStorage.getItem(returnKey); } catch (_) {}
-        destination = remembered ? verifiedLauncher(remembered, candidate) : candidate;
+      let remembered = null;
+      let expectedWorker = null;
+      try {
+        remembered = sessionStorage.getItem(returnKey);
+        expectedWorker = sessionStorage.getItem(workerReturnKey);
+      } catch (_) {}
+      // A server-rendered wrapper can receive either the exact @main URL or
+      // the wrapper's own exact URL from DogeHub's optional return hint. In
+      // both cases return only to the verified same-origin launcher, never
+      // directly to the Worker, and only when the link came from jsDelivr.
+      const wrapperLauncher = expectedWorker && verifiedLauncher(remembered, pinnedCdn);
+      const fromWrapper = fromCdn && wrapperLauncher && (candidate === mainCdn || candidate === expectedWorker);
+      if (fromWrapper || (allowedCdnReturns.has(candidate) && fromCdn)) {
+        destination = fromWrapper ? wrapperLauncher : remembered ? verifiedLauncher(remembered, candidate) : candidate;
         if (destination && destination !== candidate) {
           const loginUrl = new URL(location.href);
           loginUrl.searchParams.set('return', destination);
@@ -204,7 +216,7 @@
           return;
         }
         if (verifiedLauncher(destination)) {
-          try { sessionStorage.removeItem(returnKey); } catch (_) {}
+          try { sessionStorage.removeItem(returnKey); sessionStorage.removeItem(workerReturnKey); } catch (_) {}
         }
         location.replace(destination);
         return;

@@ -13,6 +13,7 @@ const prior=allowed.replace('@main','@0b0da010966226a94147d6fcb54f6577d7a4c0eb')
 const previous=allowed.replace('@main','@c1709d73b3d13e352e222bac4e98dc0486dad839');
 const rollback=allowed.replace('@main','@86a8d8fb2872460e0cc9f6d89c31833dbd783fbb');
 const current=allowed.replace('@main','@ed711ffd25eac12377e9b64b7a4d463291600981');
+const companion='https://cosmic-wrapper.test/';
 const username='Cosmic fixture', password='fixture-only-password', token='fixture-only-account-token';
 const statusId='cbcf1159-bcff-4269-9191-990102db68c1';
 let revoked=false;
@@ -71,13 +72,18 @@ const entryCookie=entryAuth.headers.get('set-cookie').match(/^study_session=([^;
 const browser=await chromium.launch({headless:true,executablePath:process.env.CHROME_PATH,args:['--no-sandbox']});
 try {
   let nonCosmicCredentialRequests=0;
-  async function open({entry=false,entryUnavailable=false,loginResponse,profileResponse}={}){
+  async function open({entry=false,entryUnavailable=false,loginResponse,profileResponse,companionReturn,withCompanion=false}={}){
     const page=await browser.newPage();
     if(entry) await page.context().addCookies([{url:origin,name:'study_session',value:entryCookie,httpOnly:true,secure:true,sameSite:'None'}]);
     await page.route('**/*',async route=>{
       const req=route.request(), url=new URL(req.url()), body=req.postData();
       if(url.origin!==origin){
         if(body?.includes(password) || (await req.allHeaders()).authorization) nonCosmicCredentialRequests++;
+        if(withCompanion && url.href===companion) return route.fulfill({contentType:'text/html',body:`<iframe src="${allowed}"></iframe>`});
+        if(withCompanion && url.href===allowed) {
+          const login=origin+loginPath+'?'+new URLSearchParams({return:companionReturn});
+          return route.fulfill({contentType:'text/html',body:`<a style="display:block;margin:100px" target="_top" href="${login}">Continue</a>`});
+        }
         if([allowed,pinned,prior,previous,current,rollback].includes(url.href)||url.href==='https://ultimate-guy.github.io/dogehub-staticv2/index.svg') return route.fulfill({contentType:'image/svg+xml',body:'<svg xmlns="http://www.w3.org/2000/svg"/>'});
         if(url.href===cdn+'/sandbox-test') return route.fulfill({contentType:'text/html',body:`<iframe sandbox="allow-top-navigation-by-user-activation" src="/button"></iframe>`});
         if(url.href===cdn+'/button') return route.fulfill({contentType:'text/html',body:`<a target="_top" href="${origin+loginPath}">Continue with Cosmic</a>`});
@@ -88,7 +94,7 @@ try {
       }
       if(profileResponse && url.pathname==='/api/cosmic-profile') return route.fulfill(profileResponse);
       if(entryUnavailable && url.pathname==='/api/entry-auth') return route.fulfill({status:503,body:''});
-      const result=await worker.fetch(new Request(req.url(),{method:req.method(),headers:await req.allHeaders(),...(body?{body}:{})}),env);
+      const result=await worker.fetch(new Request(req.url(),{method:req.method(),headers:await req.allHeaders(),...(body?{body}:{})}),withCompanion?{...env,COSMIC_PRXY_WORKER_URL:companion}:env);
       return route.fulfill({status:result.status,headers:Object.fromEntries([...result.headers].filter(([key])=>key!=='set-cookie').concat(result.headers.getSetCookie().length?[['set-cookie',result.headers.getSetCookie().join('\n')]]:[])),body:Buffer.from(await result.arrayBuffer())});
     });
     return page;
@@ -227,6 +233,27 @@ try {
   const exactLauncher=origin+'/apps/app.html?url='+allowed+'&name=Cosmic%20Pr-xy';
   const pinnedLauncher=origin+'/apps/app.html?'+new URLSearchParams({url:current,name:'Cosmic Pr-xy'});
   const rollbackLauncher=origin+'/apps/app.html?'+new URLSearchParams({url:rollback,name:'Cosmic Pr-xy'});
+  for(const [value,entry,accepted] of [
+    [allowed,true,true], [companion,true,true], [allowed,false,true],
+    [allowed+'?other=1',true,false], [companion+'other',true,false],
+    [companion.replace('.test/','.test.evil.invalid/'),true,false]
+  ]){
+    const page=await open({entry,withCompanion:true,companionReturn:value});
+    await page.goto(pinnedLauncher);
+    await page.frameLocator('#appframe').frameLocator('iframe').getByRole('link',{name:'Continue',exact:true}).click();
+    await page.getByLabel('Username').waitFor();
+    const expected=accepted?pinnedLauncher:value;
+    assert.equal(new URL(page.url()).searchParams.get('return'),expected);
+    await submit(page,username,password);
+    if(!entry) await page.getByRole('link',{name:'Open Cosmic Entry'}).waitFor();
+    else if(accepted) await page.waitForURL(pinnedLauncher);
+    else {
+      await page.getByRole('link',{name:'Retry DogeHub launcher'}).waitFor();
+      await page.locator('form').waitFor({state:'hidden'});
+    }
+    await page.close();
+  }
+
   for (const [value,want] of [[rollback,rollback],[rollbackLauncher,rollbackLauncher],[allowed,allowed],[pinned,pinned],[prior,prior],[previous,previous],[current,current],[pinnedLauncher,pinnedLauncher],[exactLauncher,exactLauncher],['https://example.com/',origin+appPath],[allowed.replace('@main','@'+'a'.repeat(40)),origin+appPath],['https://ultimate-guy.github.io/dogehub-staticv2/index.svg','https://ultimate-guy.github.io/dogehub-staticv2/index.svg'],
     ['https://cdn.jsdelivr.net/gh/Other/dogehub-staticv2@main/index.svg',origin+appPath],
     ['https://ultimate-guy.github.io/other/index.svg',origin+appPath],

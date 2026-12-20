@@ -15,7 +15,7 @@ const [entryCloak,lessons,commandCenter,gameShell,indexHtml,panicScript]=await P
 
 assert.ok(indexHtml.includes('scripts/cosmic-entry-cloak.js'));
 assert.ok(panicScript.includes("sessionStorage.removeItem('cosmicCloakSessionV1')"));
-assert.ok(lessons.includes('scripts/cosmic-entry-cloak.js?v=cosmic-entry-cloak-v9-after-sign-in'));
+assert.ok(lessons.includes('scripts/cosmic-entry-cloak.js?v=cosmic-entry-cloak-v10-current-url'));
 assert.ok(lessons.includes('if(window.CosmicAutoCloak?.start())return;showGames()'),
   'Games Entry cloaks after login, before revealing games or consuming a pending destination');
 assert.ok(entryCloak.includes("entryUrl.searchParams.set('cosmicCloakShell', '1')")&&entryCloak.includes('frame.src=target'));
@@ -44,13 +44,13 @@ for(const name of ['default',...iconNames.map(name=>name.slice(0,-4))]){
   assert.deepEqual(ico.subarray(22),readFileSync(`imgs/tab-icons/${name}.png`));
 }
 
-const shellStart=entryCloak.indexOf('function shellHtml() {');
+const shellStart=entryCloak.indexOf('function shellHtml(entryUrl) {');
 const shellEnd=entryCloak.indexOf('  function openCloaked(type) {',shellStart);
 assert.ok(shellStart>=0&&shellEnd>shellStart,'the generated Entry shell builder remains extractable');
 const buildShell=new Function('entryUrl','localStorage','window',entryCloak.slice(shellStart,shellEnd)+'; return shellHtml;')(
   new URL('https://cosmic.example/pages/lessons/lessons.html?cosmicCloakShell=1'),{getItem:()=> 'classroom'},{CosmicShellIcons:{classroom:'data:image/x-icon;base64,Y2xhc3M=',drive:'data:image/x-icon;base64,ZHJpdmU=',default:'data:image/x-icon;base64,ZGVmYXVsdA=='}}
 );
-const generatedShell=buildShell();
+const generatedShell=buildShell(new URL('https://cosmic.example/pages/lessons/lessons.html?cosmicCloakShell=1'));
 assert.match(generatedShell,/<head>.*rel="shortcut icon" type="image\/x-icon" href="data:image\/x-icon;base64,Y2xhc3M=".*<\/head>/s);
 const scriptStart=generatedShell.indexOf('<script>');
 const scriptEnd=generatedShell.indexOf('</script>',scriptStart);
@@ -72,7 +72,7 @@ const parentDocument={
   head:{appendChild(icon){icons.set(icon.id,icon);}}
 };
 const parentWindow={addEventListener(type,handler){if(type==='message')messageHandler=handler;}};
-vm.runInNewContext(parentScript,{window:parentWindow,document:parentDocument});
+vm.runInNewContext(parentScript,{window:parentWindow,document:parentDocument,location:{href:'about:blank'}});
 assert.equal(typeof messageHandler,'function','the generated Entry shell installs its message listener');
 assert.equal(typeof frameLoadHandler,'function','the Entry shell listens for the inner document load before requesting cloak state');
 frameLoadHandler();
@@ -115,6 +115,7 @@ for (const startUrl of ['https://cosmic.example/', 'https://cosmic.example/cosmi
   class ShellParser {
     parseFromString(html) {
       assert.match(html, /id="cosmic-entry-frame"/);
+      assert.match(html, /fixture=latest&cosmicCloakShell=1&cosmicCloakMode=blank#exact/);
       return {
         head: {childNodes: ['icon']}, body: {childNodes: ['frame']},
         querySelectorAll: () => [{textContent: 'bridge', remove() {}}, {textContent: 'loader', remove() {}}]
@@ -164,6 +165,10 @@ for (const startUrl of ['https://cosmic.example/', 'https://cosmic.example/cosmi
     sessionStorage: { getItem: k => sessMap.get(k) ?? null, setItem: (k, v) => sessMap.set(k, String(v)), removeItem: k => sessMap.delete(k) }
   });
   assert.deepEqual(opened,[],'loading the launcher does not open Cosmic before login');
+  const updated=new URL(startUrl);
+  updated.searchParams.set('fixture','latest');
+  updated.hash='exact';
+  loc.href=updated.href;
   win.__COSMIC_ACCOUNT_AUTHENTICATED__=true;
   assert.equal(win.CosmicAutoCloak.start(),true);
   assert.deepEqual(mounted, [['head','icon'],['body','frame'],['script','bridge'],['script','loader']], 'mount shell in the live document before executing its scripts');

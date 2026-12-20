@@ -4,6 +4,7 @@ import http from 'node:http';
 import {mkdtemp, readFile, rm} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {resolve} from 'node:path';
+import {runInNewContext} from 'node:vm';
 import {chromium} from 'playwright-core';
 import {attachLiveSession} from './cosmic-live-session.mjs';
 
@@ -18,9 +19,13 @@ if(!live)globalThis.fetch=async url=>{
  assert.ok(source.pathname.startsWith('/Ultimate-Guy/Geometry-Dash-Webport/'+revision+'/'));
  return new Response(await readFile(resolve(shell,source.pathname.split('/').pop())));
 };
-let games, clientScript, audioScript;
+let games, clientScript, audioScript, geometryLaunch;
 const studio=live?null:http.createServer(async(req,res)=>{
  const path=new URL(req.url,'http://localhost').pathname;
+ if(path==='/geometry-launch-fixture'){
+  const response=geometryLaunch({});
+  return res.writeHead(response.status,Object.fromEntries(response.headers)).end(await response.text());
+ }
  if(path.startsWith('/api/'))return res.writeHead(200,{'content-type':'application/json'}).end(JSON.stringify({ok:true,profile:{username:'TheDevilAngel'},notifications:[],global:{}}));
  try{
   const file=resolve('.'+path);
@@ -49,6 +54,13 @@ if(!live){
  ({default:games}=await import('data:text/javascript;base64,'+Buffer.from(source).toString('base64')));
  clientScript=(await readFile('scripts/cosmic-offline-packs.js','utf8')).replaceAll('https://cosmic-source-geometry-dash.v75ultimate.workers.dev',origin);
  audioScript=(await readFile('scripts/cosmic-game-audio.js','utf8')).replaceAll('https://cosmic-source-geometry-dash.v75ultimate.workers.dev',origin);
+ const workerSource=await readFile('worker.js','utf8');
+ const launchSource=workerSource.slice(workerSource.indexOf('function geometryCosmicShell('),workerSource.indexOf('// These game documents belong to their original hosts'));
+ // Use the exact production outer shell with the installed pinned assets as its
+ // local game source. Never send account data to the isolated origin.
+ geometryLaunch=runInNewContext(launchSource.replace('/play/v5','/play/v5?offline=1')+';geometryCosmicShell',{
+  Response,crypto,base64url:bytes=>Buffer.from(bytes).toString('base64url'),COSMIC_SOURCE_ORIGINS:{geometry:origin}
+ });
 }
 const profile=await mkdtemp(tmpdir()+'/cosmic-geometry-');
 let context;
@@ -156,6 +168,16 @@ try{
    });
    assert.deepEqual(installed,{revision:'fixture-v2',save:'retained',workerRelease:'fixture-v2'},'the automatic shell update retained the live pack and its saves');
    assert.equal(payloadRequests,beforeAdoption+1,'a shell-only update checks the manifest without redownloading the 79 saved payloads');
+   await probe.goto(studioOrigin+'/geometry-launch-fixture');
+   const speaker=probe.getByRole('button',{name:'Mute game sound',exact:true});
+   const innerSpeaker=probe.frameLocator('#geometry-frame').locator('#cosmic-gd-mute');
+   await speaker.click();
+   assert.equal(await speaker.getAttribute('aria-pressed'),'true');
+   const onlineGame=await (await probe.locator('#geometry-frame').elementHandle()).contentFrame();
+   await onlineGame.waitForFunction(()=>document.querySelector('#cosmic-gd-mute')?.getAttribute('aria-pressed')==='true',null,{timeout:10000});
+   assert.equal(await innerSpeaker.isVisible(),false,'online Geometry exposes one speaker in the Cosmic toolbar');
+   await speaker.click();
+   assert.equal(await speaker.getAttribute('aria-pressed'),'false');
    await probe.close();
   }
  }

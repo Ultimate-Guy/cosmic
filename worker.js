@@ -10449,11 +10449,13 @@ function geometryCosmicShell(headers) {
   const policy=`default-src 'none'; style-src 'nonce-${nonce}'; style-src-attr 'unsafe-inline'; img-src 'self'; script-src 'nonce-${nonce}'; frame-src ${source}; frame-ancestors 'self'; base-uri 'none'; form-action 'none'`;
   const html=`<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Real Geometry Dash · Cosmic</title>
   <style nonce="${nonce}">html,body{margin:0;height:100%;background:#050b11;color:#ebfaff;font:600 14px system-ui}body{display:grid;grid-template-rows:auto minmax(0,1fr)}nav{display:flex;align-items:center;gap:8px;padding:6px 10px}nav a,nav button{font:inherit;color:#dff9ff;background:#132732;border:1px solid #548296;border-radius:8px;padding:7px 12px;text-decoration:none;cursor:pointer}nav a:focus-visible,nav button:focus-visible{outline:2px solid white;outline-offset:2px}iframe{display:block;border:0;width:100%;height:100%}body:has(#cosmic-panic-decoy) iframe{visibility:hidden}</style>
-  <nav aria-label="Cosmic game controls"><a href="/pages/lessons/lessons.html">← Games</a><button id="geometry-panic" type="button" disabled>Panic</button></nav>
+  <nav aria-label="Cosmic game controls"><a href="/pages/lessons/lessons.html">← Games</a><button id="geometry-panic" type="button" disabled>Panic</button><button id="geometry-mute" type="button" hidden aria-label="Mute game sound">🔊</button></nav>
   <iframe id="geometry-frame" title="Real Geometry Dash" src="${source}/play/v5" allow="fullscreen; gamepad" allowfullscreen referrerpolicy="no-referrer"></iframe>
   <script nonce="${nonce}" src="/scripts/cosmic-panic.js?v=panic-v1"></script>
+  <script nonce="${nonce}" src="/scripts/cosmic-game-audio.js?v=1"></script>
   <script nonce="${nonce}">(()=>{
     const origin=${JSON.stringify(source)},frame=document.getElementById('geometry-frame'), button=document.getElementById('geometry-panic'), panic=window.CosmicPanic;
+    window.CosmicGameAudio?.setupButton(document.getElementById('geometry-mute'),frame);
     if(!panic)return;
     const sync=()=>{
       const {key,url,mode}=panic.getConfig();

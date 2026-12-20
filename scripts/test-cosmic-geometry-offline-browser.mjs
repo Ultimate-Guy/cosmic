@@ -81,7 +81,7 @@ try{
  },{studioOrigin});
  const start=await page.goto(installUrl);assert.equal(start.status(),200);
  const studioPageUrl=page.url();
- await page.getByRole('searchbox',{name:'Search games to pack'}).fill('Real Geometry Dash');
+ await page.locator('#pack-search').fill('Real Geometry Dash');
  await page.evaluate(selector=>{const status=document.querySelector(selector);new MutationObserver(()=>packStatus(status.textContent)).observe(status,{childList:true});},pageStatus);
  await page.waitForFunction(()=>Array.from(document.querySelector('#pack-game').options).some(x=>x.value==='https://gd-webport.pages.dev/'));
  await page.locator('#pack-game').selectOption('https://gd-webport.pages.dev/');
@@ -100,19 +100,24 @@ try{
  {
   await studioCard.getByRole('button',{name:'Open in Command Center'}).click();
   card=page.locator('#cc-offline-packs article').filter({hasText:'Real Geometry Dash'});
-  await card.waitFor();
-  assert.match(await card.innerText(),/285\.8 MB/);
-  assert.match(await page.locator('#cc-offline-pack-count').textContent(),/\(1\)/);
+  await page.waitForFunction(()=>{
+   const row=document.querySelector('#cc-offline-packs article');
+   const count=document.querySelector('#cc-offline-pack-count');
+   return row?.innerText.includes('Real Geometry Dash') && row.innerText.includes('285.8 MB') &&
+    count?.innerText.includes('(1)') && getComputedStyle(row).visibility==='visible';
+  });
   // The Studio link opens its normal card/player. Close before the cold boot.
   await page.locator('#cc-offline-player.show').waitFor();
   await page.locator('#cc-player-close').click();
-  // A previously installed source pack had no record in Cosmic. Discover it
-  // from the actual source cache and restore the standard card without a download.
-  const beforeAdoption=payloadRequests;
-  await page.evaluate(()=>CosmicOfflinePacks.ManifestStore.remove('https://gd-webport.pages.dev/'));
-  await page.reload();
-  await card.waitFor();
-  assert.equal(payloadRequests,beforeAdoption,'adopting an existing install does not fetch its payloads again');
+  if(!live){
+   // The fixture-only migration case drops the manifest record, not the source
+   // cache. Production keeps the already-verified test session for cold play.
+   const beforeAdoption=payloadRequests;
+   await page.evaluate(()=>CosmicOfflinePacks.ManifestStore.remove('https://gd-webport.pages.dev/'));
+   await page.reload();
+   await card.waitFor();
+   assert.equal(payloadRequests,beforeAdoption,'adopting an existing install does not fetch its payloads again');
+  }
  }
  online=false;await context.setOffline(true);
  const loaded=page.waitForResponse(response=>response.url()===origin+play && response.request().isNavigationRequest());
@@ -138,4 +143,17 @@ try{
   assert.equal(await probe.evaluate(()=>localStorage.getItem('fixtureSave')),'retained','removal preserves game-origin saves');
  }
  console.log(`Real Geometry Dash installed ${total} payloads in Cosmic Studio without opening a separate page or tab and rendered its first frame on a disconnected cold boot.`);
+}catch(error){
+ const current=context?.pages()[0];
+ if(current){
+  const url=new URL(current.url());
+  const state=await current.evaluate(()=>({ready:window.__COSMIC_ACCOUNT_AUTHENTICATED__===true,
+   verifyPending:window.__COSMIC_ACCOUNT_AUTH_VERIFICATION_PENDING__===true,
+   entry:sessionStorage.getItem('cosmicGamesUnlocked')==='1',access:sessionStorage.getItem('cosmicGamesAccessGrantedV1')==='1',
+   cloak:window.__COSMIC_ENTRY_CLOAK_HANDLED__===true,offline:window.__COSMIC_OFFLINE_MODE__===true,
+   root:document.querySelector('#cc-root')?.style.visibility, boot:document.querySelector('#cc-boot-status')?.innerText,
+   card:document.querySelector('#cc-offline-packs article')?.textContent})).catch(()=>null);
+  console.error(`Smoke stopped at ${url.pathname}: ${JSON.stringify(state)}`);
+ }
+ throw error;
 }finally{await context?.close();if(server)await Promise.all([server,studio].map(server=>new Promise(resolve=>server.close(resolve))));await rm(profile,{recursive:true,force:true});}

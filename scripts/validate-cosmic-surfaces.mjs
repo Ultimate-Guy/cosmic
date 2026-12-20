@@ -1,11 +1,16 @@
 #!/usr/bin/env node
 import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
 import { chromium } from 'playwright-core';
 import { acquireLiveSessionCookie } from './cosmic-live-session.mjs';
 
 const ORIGIN = (process.env.COSMIC_UI_ORIGIN || 'https://cosmicv2.v75ultimate.workers.dev').replace(/\/+$/, '');
 // Live surfaces are Entry-session gated: acquire the signed cookie before browsing.
 const LIVE_SESSION = await acquireLiveSessionCookie(ORIGIN, process.env.COSMIC_ENTRY_ACCESS_CODE);
+const studioCandidate=process.env.COSMIC_STUDIO_CANDIDATE==='1'
+  ?(await readFile('cosmic-studio.html','utf8')).match(/<script data-cosmic-studio-entry>[\s\S]*?<\/script>/)?.[0]
+  :null;
+if(process.env.COSMIC_STUDIO_CANDIDATE==='1')assert.ok(studioCandidate,'Candidate Studio Entry script is missing');
 const CHROME_PATH = process.env.CHROME_PATH || '';
 assert.ok(CHROME_PATH, 'CHROME_PATH must point to Chromium');
 
@@ -200,6 +205,14 @@ try {
     const label = `${tc.path} [${tc.mode}, entryFirst=${tc.entryFirst}]`;
     const context = await browser.newContext({ viewport: { width: 1365, height: 768 }, serviceWorkers: 'block' });
     await context.addCookies([LIVE_SESSION]);
+    if(studioCandidate&&tc.path==='/cosmic-studio.html'){
+      await context.route(url=>url.origin===ORIGIN&&/^\/cosmic-studio(?:\.html)?$/.test(url.pathname),async route=>{
+        const response=await route.fetch({maxRedirects:0});
+        if(response.status()!==200)return route.fulfill({response});
+        const html=(await response.text()).replace(/<head\b[^>]*>/i,head=>head+studioCandidate);
+        await route.fulfill({response,body:html});
+      });
+    }
     await context.route('https://www.google.com/**', route => route.fulfill({
       status: 200,
       contentType: 'text/html',
@@ -242,8 +255,11 @@ try {
       sessionStorage.setItem('cosmicAutoCloakSkipSessionV1', '1');
     });
 
-    const popupPromise = page.waitForEvent('popup', { timeout: 10000 }).catch(() => null);
-    await page.goto(ORIGIN + tc.path, { waitUntil: 'domcontentloaded', timeout: 25000 }).catch(() => {});
+    const popupPromise = page.waitForEvent('popup', { timeout: 20000 }).catch(() => null);
+    // Exercise the canonical Studio document directly: Playwright only routes
+    // the first request of a redirected navigation for the candidate override.
+    const probePath=tc.path==='/cosmic-studio.html'?'/cosmic-studio':tc.path;
+    await page.goto(ORIGIN + probePath, { waitUntil: 'domcontentloaded', timeout: 25000 }).catch(() => {});
     const popup = await popupPromise;
     if (!popup) {
       failures.push(`Auto Cloak did not open popup for ${label}`);
@@ -365,6 +381,15 @@ try {
         failures.push(`Auto Cloak inner frame rendered blank/white or stalled for ${label}: ${JSON.stringify(innerDiag)}`);
       } else if (innerDiag.bodyBg === 'rgb(255, 255, 255)' && !innerDiag.gateVisible && !innerDiag.acctVisible) {
         failures.push(`Auto Cloak inner frame stayed on white background for ${label}: ${JSON.stringify(innerDiag)}`);
+      }
+    }
+
+    if (tc.path==='/cosmic-studio.html' && entryFrame) {
+      try {
+        await entryFrame.waitForURL(url=>url.origin===ORIGIN && /^\/cosmic-studio(?:\.html)?$/.test(url.pathname),{timeout:15000});
+        await entryFrame.locator('#pack-search').waitFor({state:'visible',timeout:10000});
+      } catch (_) {
+        failures.push(`Auto Cloak did not restore the Studio destination for ${label}`);
       }
     }
 

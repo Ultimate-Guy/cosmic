@@ -89,26 +89,11 @@ try{
     failures.push('unexpected navigation:'+frame.url());
   });
   await page.goto(ORIGIN+'/pages/lessons/lessons.html?platformSmoke=1',{waitUntil:'domcontentloaded',timeout:30000});
-  await page.waitForFunction(()=>typeof window.finishEntry==='function'&&window.CosmicPlatform&&document.getElementById('cosmic-platform-launch'),{timeout:20000});
-  const before=await page.evaluate(()=>{
-    const b=document.getElementById('cosmic-platform-launch'),r=b.getBoundingClientRect();
-    return {hidden:b.hidden,display:getComputedStyle(b).display,entryAccepted:window.__COSMIC_ENTRY_ACCEPTED__===true,rect:{x:r.x,y:r.y,w:r.width,h:r.height}};
-  });
-  assert.equal(before.hidden,true,'Platform button must be hidden before successful Entry');
-  assert.equal(before.display,'none','hidden Platform button must not intercept clicks before Entry');
-  assert.equal(before.rect.w,0,'hidden Platform button must have no width before Entry');
-  assert.equal(before.rect.h,0,'hidden Platform button must have no height before Entry');
-
-  // Record the actual same-page events and state transitions before simulating the accepted
-  // Entry outcome, so a failed reveal tells us exactly which handler changed the state.
-  await page.evaluate(()=>{
-    window.__cosmicPlatformEvents=[];
-    for(const name of ['cosmic-entry-ready','cosmic-account-logged-out','cosmic-account-authenticated','cosmic-games-page-ready']){
-      window.addEventListener(name,()=>window.__cosmicPlatformEvents.push({name,time:Date.now(),entry:window.__COSMIC_ENTRY_ACCEPTED__===true,flag:(()=>{try{return sessionStorage.getItem('cosmicGamesUnlocked')}catch(_){return 'blocked'}})()}));
-    }
-  });
-  await page.evaluate(()=>window.finishEntry());
-  await page.waitForTimeout(650);
+  // The real signed Entry cookie auto-advances. Do not invoke finishEntry or
+  // assert a hidden state after the verified Worker handoff has already run.
+  await page.waitForFunction(()=>window.__COSMIC_ENTRY_ACCEPTED__===true &&
+    window.__COSMIC_ACCOUNT_AUTHENTICATED__===true,null,{timeout:20000});
+  await page.locator('#cosmic-platform-launch').waitFor({state:'visible'});
   const postEntry=await page.evaluate(()=>{
     const b=document.getElementById('cosmic-platform-launch');
     const r=b?.getBoundingClientRect(),s=b?getComputedStyle(b):null;
@@ -116,7 +101,7 @@ try{
     return {url:location.href,path:location.pathname,launcherExists:!!b,hidden:b?.hidden??null,display:s?.display??null,visibility:s?.visibility??null,rect:r?{x:r.x,y:r.y,width:r.width,height:r.height,right:r.right,bottom:r.bottom}:null,entryFlag,entryAccepted:window.__COSMIC_ENTRY_ACCEPTED__===true,platformInitialized:window.__COSMIC_PLATFORM__===true,platformApi:!!window.CosmicPlatform,accountAuthenticated:window.__COSMIC_ACCOUNT_AUTHENTICATED__===true,accountOverlay:!!document.getElementById('cosmic-required-account'),siteContentDisplay:getComputedStyle(document.getElementById('site-content')).display,events:window.__cosmicPlatformEvents||[]};
   });
   if(!postEntry.launcherExists||postEntry.hidden||postEntry.display==='none'||postEntry.visibility==='hidden'||!(postEntry.rect?.width>0)||!(postEntry.rect?.height>0)){
-    throw new Error('Cosmic Platform did not become visible after the real Entry-success function: '+JSON.stringify({postEntry,failures}));
+    throw new Error('Cosmic Platform did not become visible after the signed Entry/account handoff: '+JSON.stringify({postEntry,failures}));
   }
   const topElementId=await page.evaluate(()=>{
     const b=document.getElementById('cosmic-platform-launch'),r=b.getBoundingClientRect();
@@ -148,7 +133,7 @@ try{
 
   await page.goto(ORIGIN+'/pages/lessons/lessons.html?platformSmoke=1',{waitUntil:'domcontentloaded',timeout:30000});
   await page.waitForFunction(()=>typeof window.finishEntry==='function'&&window.CosmicPlatform&&document.getElementById('cosmic-platform-launch'),{timeout:20000});
-  await page.evaluate(()=>window.finishEntry());
+  await page.waitForFunction(()=>window.__COSMIC_ACCOUNT_AUTHENTICATED__===true,null,{timeout:15000});
   await page.waitForFunction(()=>!document.getElementById('cosmic-platform-launch')?.hidden,{timeout:15000});
   await page.evaluate(()=>window.CosmicPlatform.show());
   await page.waitForFunction(()=>!!document.getElementById('cosmic-platform-panel'),{timeout:15000});

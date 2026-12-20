@@ -66,18 +66,12 @@ async function main(){
     });
     const started=Date.now();
     await page.goto(ORIGIN+'/pages/lessons/lessons.html?catalogSmoke=1',{waitUntil:'domcontentloaded',timeout:30000});
-    await page.waitForFunction(()=>typeof window.finishEntry==='function'&&document.getElementById('cosmic-platform-launch')&&document.getElementById('game-load-more'),null,{timeout:20000});
-    const pre=await page.evaluate(()=>{
-      const b=document.getElementById('cosmic-platform-launch'),r=b.getBoundingClientRect();
-      return {hidden:b.hidden,width:r.width,height:r.height,path:location.pathname};
-    });
-    assert.equal(pre.hidden,true,'Platform launcher must remain hidden before accepted Entry');
-    assert.equal(pre.width,0,'hidden launcher must have no hitbox before Entry');
-    await page.evaluate(()=>window.finishEntry());
-    const accountFlowStartedAt=Date.now();
+    const accountFlowStartedAt=started;
+    await page.waitForFunction(()=>window.__COSMIC_ENTRY_ACCEPTED__===true &&
+      window.__COSMIC_ACCOUNT_AUTHENTICATED__===true,null,{timeout:20000});
     await page.waitForFunction(count=>{
       const label=document.getElementById('game-count')?.textContent||'';
-      const m=label.match(/([\d,]+)\s+games?/i);
+      const m=label.match(/([\d,]+)\s+g(?:a|-)mes?/i);
       return m&&Number(m[1].replace(/,/g,''))===count&&document.querySelectorAll('#gamesgrid .game-card').length===Math.min(80,count);
     },expectedCount,{timeout:15000});
     const initial=await page.evaluate(()=>{
@@ -122,7 +116,7 @@ async function main(){
     }));
     assert.equal(afterMore.rendered,Math.min(160,expectedCount),'Load more must append the next catalog batch');
     assert.ok(afterMore.ids.every(Boolean)&&new Set(afterMore.ids).size===afterMore.ids.length,'Load more must not duplicate cards');
-    report.checks={passed:true,preEntry:pre,afterEntryMs:Date.now()-accountFlowStartedAt,elapsedMs:Date.now()-started,
+    report.checks={passed:true,verifiedEntry:true,afterEntryMs:Date.now()-accountFlowStartedAt,elapsedMs:Date.now()-started,
       expectedCount,initialRenderedCards:initial.renderedCards,initialDomNodes:initial.domNodeCount,
       deepSearch:{...deepSearch,latencyMs:searchMs},afterLoadMore:afterMore.rendered,indexContentLength:indexBytes,
       launcherVisibleAfterEntry:initial.launcherVisible,lazyImages:initial.lazyImages,errors:report.errors};

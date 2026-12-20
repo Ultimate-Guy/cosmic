@@ -696,7 +696,16 @@ jobs:
           COSMIC_GEOMETRY_OFFLINE_LIVE: '1'
           COSMIC_ENTRY_ACCESS_CODE: ${{ secrets.PASSWORD_FOR_GAMES_UNLOCK }}
           COSMIC_ENTRY_OWNER_PASSWORD: ${{ secrets.COSMIC_ADMIN_PASSWORD }}
-        run: CHROME_PATH="$(command -v google-chrome || command -v chromium)" node scripts/test-cosmic-geometry-offline-browser.mjs
+        run: |
+          export CHROME_PATH="$(command -v google-chrome || command -v chromium)"
+          if output=$(node scripts/test-cosmic-geometry-offline-browser.mjs 2>&1); then
+            printf '%s\n' "$output"
+          else
+            printf '%s\n' "$output"
+            detail=$(printf '%s\n' "$output" | tail -34 | tr '\n' ' ' | cut -c1-1600)
+            printf '::error::Live Geometry Dash Studio smoke: %s\n' "$detail"
+            exit 1
+          fi
 
   github-pages:
     env:

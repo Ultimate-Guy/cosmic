@@ -8,6 +8,7 @@ import {join} from 'node:path';
 import {chromium} from 'playwright-core';
 import {acquireLiveSessionCookie} from './cosmic-live-session.mjs';
 
+const deployed=process.env.COSMIC_ROOK_DEPLOYED==='true';
 const origin='https://cosmicv2.v75ultimate.workers.dev';
 const originLogin=origin+'/apps/cosmic-pr-xy/login.html';
 const loginJs=origin+'/apps/cosmic-pr-xy/login.js';
@@ -22,9 +23,8 @@ const candidate=catalog.find(app=>app.name==='Cosmic Pr-xy')?.path;
 if(candidate!==cdnBase+'ed711ffd25eac12377e9b64b7a4d463291600981/index.svg')throw Error('Unexpected candidate pin');
 const rollback=cdnBase+'86a8d8fb2872460e0cc9f6d89c31833dbd783fbb/index.svg';
 const launcher=url=>origin+'/apps/app.html?'+new URLSearchParams({url,name:'Cosmic Pr-xy'});
-const source=await readFile('worker.js');
-const {default:worker}=await import('data:text/javascript;base64,'+source.toString('base64'));
-const candidateLogin=await readFile('apps/cosmic-pr-xy/login.js');
+const worker=deployed?null:(await import('data:text/javascript;base64,'+(await readFile('worker.js')).toString('base64'))).default;
+const candidateLogin=deployed?null:await readFile('apps/cosmic-pr-xy/login.js');
 const requireThat=(pass,message)=>{if(!pass)throw Error(message);};
 
 let username=process.env.COSMIC_PRXY_TEST_USERNAME?.trim();
@@ -80,6 +80,7 @@ const temp=await mkdtemp(join(tmpdir(),'cosmic-rook-account-'));
 const netLog=join(temp,'netlog.json');
 let browser, stage='obtain approved Entry and test account', failed=false, navigated=false;
 try{
+ console.log(deployed?'Checking deployed Worker and login assets without interception.':'Checking candidate Worker and login assets against live services.');
  const cookie=await acquireLiveSessionCookie(origin,process.env.COSMIC_ENTRY_ACCESS_CODE);
  await prepare();
  browser=await chromium.launch({executablePath:process.env.CHROME_PATH,headless:true,args:['--no-sandbox',`--log-net-log=${netLog}`]});
@@ -103,6 +104,7 @@ try{
    await context.addInitScript(({firstParty,id})=>{
     if(location.origin===firstParty&&window===window.top)localStorage.setItem('cosmicDeviceIdV1',id);
    },{firstParty:origin,id:device});
+   if(!deployed){
    for(const pin of [candidate,rollback]){
     const url=launcher(pin);
     const res=await worker.fetch(new Request(url),{});
@@ -112,8 +114,11 @@ try{
     await context.route(url,route=>route.fulfill({status:res.status,headers:Object.fromEntries(res.headers),body:html}));
    }
    await context.route(loginJs,route=>route.fulfill({contentType:'text/javascript',body:candidateLogin}));
+   }
    stage=`${label}: signed-out launcher and saved preference`;
-   await page.goto(launcher(candidate),{waitUntil:'domcontentloaded'});
+   const launch=await page.goto(launcher(candidate),{waitUntil:'domcontentloaded'});
+   requireThat(launch?.status()===200,'Exact launcher did not return HTTP 200');
+   requireThat(await page.locator('#appframe').getAttribute('src')===candidate,'Active wrapper did not serve the exact reviewed pin');
    let frame=await (await page.locator('#appframe').elementHandle()).contentFrame();
    const link=frame.locator('#cg-continue');
    await link.waitFor({state:'visible'});

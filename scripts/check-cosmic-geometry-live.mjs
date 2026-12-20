@@ -92,8 +92,11 @@ try {
   }
   stage='check game controls';
   await gamePage.locator('#canvas').waitFor({state:'visible',timeout:6000});
-  await gamePage.getByRole('button',{name:'Mute game',exact:true}).click({timeout:6000});
-  await gamePage.getByRole('button',{name:'Unmute game',exact:true}).click({timeout:6000});
+  const sound=gamePage.getByRole('button',{name:'Mute game sound',exact:true});
+  await sound.click({timeout:6000});
+  assert.equal(await sound.getAttribute('aria-pressed'),'true');
+  await sound.click({timeout:6000});
+  assert.equal(await sound.getAttribute('aria-pressed'),'false');
   for(const id of ['fsBtn','saveBtn','clearBtn'])await gamePage.locator('#'+id).waitFor({state:'visible',timeout:6000});
   stage='verify Cosmic Games and Panic toolbar';
   const games=page.getByRole('link',{name:'← Games',exact:true});

@@ -141,7 +141,7 @@ try{
  });
  const deepLink='/offline-packs.html?view=fixture#cc-music-packs';
  await legacyPage.goto(origin+deepLink);
- await legacyPage.waitForURL('**'+entryPath);
+ await legacyPage.waitForURL('**'+canonicalEntryPath);
  await signIn(legacyPage,'ExistingPlayer');
  const retry=legacyPage.getByRole('button',{name:'Open Cosmic',exact:true});
  await retry.waitFor();

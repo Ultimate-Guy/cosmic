@@ -138,4 +138,11 @@ try{
   assert.equal(await probe.evaluate(()=>localStorage.getItem('fixtureSave')),'retained','removal preserves game-origin saves');
  }
  console.log(`Real Geometry Dash installed ${total} payloads in Cosmic Studio without opening a separate page or tab and rendered its first frame on a disconnected cold boot.`);
+}catch(error){
+ const current=context?.pages()[0];
+ if(current){
+  const url=new URL(current.url());
+  console.error(`Smoke stopped at ${url.pathname}: ${await current.title().catch(()=>'no title')}`);
+ }
+ throw error;
 }finally{await context?.close();if(server)await Promise.all([server,studio].map(server=>new Promise(resolve=>server.close(resolve))));await rm(profile,{recursive:true,force:true});}

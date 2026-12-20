@@ -81,7 +81,7 @@ try{
  },{studioOrigin});
  const start=await page.goto(installUrl);assert.equal(start.status(),200);
  const studioPageUrl=page.url();
- await page.getByRole('searchbox',{name:'Search games to pack'}).fill('Real Geometry Dash');
+ await page.locator('#pack-search').fill('Real Geometry Dash');
  await page.evaluate(selector=>{const status=document.querySelector(selector);new MutationObserver(()=>packStatus(status.textContent)).observe(status,{childList:true});},pageStatus);
  await page.waitForFunction(()=>Array.from(document.querySelector('#pack-game').options).some(x=>x.value==='https://gd-webport.pages.dev/'));
  await page.locator('#pack-game').selectOption('https://gd-webport.pages.dev/');

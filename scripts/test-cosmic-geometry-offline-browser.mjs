@@ -100,9 +100,12 @@ try{
  {
   await studioCard.getByRole('button',{name:'Open in Command Center'}).click();
   card=page.locator('#cc-offline-packs article').filter({hasText:'Real Geometry Dash'});
-  await card.waitFor();
-  assert.match(await card.innerText(),/285\.8 MB/);
-  assert.match(await page.locator('#cc-offline-pack-count').textContent(),/\(1\)/);
+  await page.waitForFunction(()=>{
+   const row=document.querySelector('#cc-offline-packs article');
+   const count=document.querySelector('#cc-offline-pack-count');
+   return row?.innerText.includes('Real Geometry Dash') && row.innerText.includes('285.8 MB') &&
+    count?.innerText.includes('(1)') && getComputedStyle(row).visibility==='visible';
+  });
   // The Studio link opens its normal card/player. Close before the cold boot.
   await page.locator('#cc-offline-player.show').waitFor();
   await page.locator('#cc-player-close').click();

@@ -195,8 +195,10 @@ try{
   offlinePopup.once('dialog',dialog=>dialog.accept());
   await music.getByRole('button',{name:'Remove',exact:true}).click();
   await music.getByText('Music pack removed.',{exact:true}).waitFor();
-  await offline.evaluate(()=>location.reload());
+  await offline.goto(offline.url(),{waitUntil:'domcontentloaded'});
   await offline.getByText('No offline music packs saved yet.').waitFor();
+  // The music list and game manifest hydrate independently on a cold reload.
+  await offline.locator('[data-play-offline-pack="game-fixture.html"]').waitFor();
   assert.equal(await offline.locator('[data-play-offline-pack]').count(),1,'music removal does not delete installed games');
   await offlinePopup.close();
   await cold.close();

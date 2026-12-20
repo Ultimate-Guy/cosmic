@@ -9,7 +9,7 @@ import {join} from 'node:path';
 import {chromium} from 'playwright-core';
 
 const origin='https://cosmic-predeploy.example';
-const cdn='https://cdn.jsdelivr.net/gh/Ultimate-Guy/dogehub-staticv2@ed711ffd25eac12377e9b64b7a4d463291600981/index.svg';
+const cdn='https://cdn.jsdelivr.net/gh/Ultimate-Guy/dogehub-staticv2@main/index.svg';
 const pages='https://ultimate-guy.github.io/dogehub-staticv2/';
 const rook='wss://rook.hciledcloud.com/sync/';
 const probes={

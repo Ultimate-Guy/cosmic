@@ -27,7 +27,7 @@ const target='https://www.iana.org/domains/reserved';
 const cdnBase='https://cdn.jsdelivr.net/gh/Ultimate-Guy/dogehub-staticv2@';
 const catalog=JSON.parse(await readFile('apps/apps.json','utf8'));
 const candidate=catalog.find(app=>app.name==='Cosmic Pr-xy')?.path;
-if(candidate!==cdnBase+'ed711ffd25eac12377e9b64b7a4d463291600981/index.svg')throw Error('Unexpected candidate pin');
+if(candidate!==cdnBase+'main/index.svg')throw Error('Unexpected candidate launcher');
 const main=cdnBase+'main/index.svg';
 const isMain=raw=>{
  try{
@@ -140,7 +140,13 @@ try{
     await context.route(url,route=>route.fulfill({status:res.status,headers:Object.fromEntries(res.headers),body:html}));
    }
    await context.route(loginJs,route=>route.fulfill({contentType:'text/javascript',body:candidateLogin}));
-   if(useCompanion)await context.route(statusPath,async route=>{
+   if(useCompanion){
+   const configUrl=origin+'/api/cosmic-pr-xy/return-config';
+   await context.route(configUrl,async route=>{
+    const res=await worker.fetch(new Request(configUrl),{COSMIC_PRXY_WORKER_URL:companion.href});
+    return route.fulfill({status:res.status,headers:Object.fromEntries(res.headers),body:await res.text()});
+   });
+   await context.route(statusPath,async route=>{
     const response=await route.fetch({maxRedirects:0});
     const headers={...response.headers()};
     const policy=headers['content-security-policy']||'';
@@ -151,16 +157,19 @@ try{
     return route.fulfill({response,headers});
    });
    }
+   }
    stage=`${label}: signed-out launcher and saved preference`;
-   const launch=await page.goto(launcher(candidate),{waitUntil:'domcontentloaded'});
+   const direct=useCompanion&&custom!==undefined;
+   const launch=await page.goto(direct?companion.href:launcher(candidate),{waitUntil:'domcontentloaded'});
    requireThat(launch?.status()===200,'Exact launcher did not return HTTP 200');
-   requireThat(await page.locator('#appframe').getAttribute('src')===(useCompanion?companion.href:candidate),'Active wrapper did not serve the exact reviewed target');
+   if(!direct)requireThat(await page.locator('#appframe').getAttribute('src')===(useCompanion?companion.href:candidate),'Active wrapper did not serve the exact reviewed target');
    let frame=await findApp();
    const link=frame.locator('#cg-continue');
    await link.waitFor({state:'visible'});
    requireThat(await wispStorage(frame,custom)===undefined,'Signed-out launcher seeded a setting or profile not clean');
    stage=`${label}: real Cosmic login and exact launcher return`;
-   const expectedLogin=originLogin+'?'+new URLSearchParams({return:launcher(candidate)});
+   const expectedReturn=useCompanion?companion.href:launcher(candidate);
+   const expectedLogin=originLogin+'?'+new URLSearchParams({return:expectedReturn});
    const rawLogin=await link.getAttribute('href');
    const allowedTargets=useCompanion?[main,companion.href]:[candidate];
    requireThat(allowedTargets.some(url=>rawLogin===originLogin+'?'+new URLSearchParams({return:url})),'Candidate did not offer the exact first-party login link');
@@ -177,13 +186,13 @@ try{
    const login=await result;
    requireThat(login.status()===200,`Real account login HTTP ${login.status()}`);
    requireThat(await verify,'Real Cloud profile verification did not return HTTP 200');
-   await page.waitForURL(launcher(candidate),{waitUntil:'domcontentloaded'});
+   await page.waitForURL(expectedReturn,{waitUntil:'domcontentloaded'});
    frame=await findApp();
    const address=frame.getByPlaceholder('Search Google or type URL',{exact:true});
    await address.waitFor({state:'visible'});
    requireThat(statusChecks>=2,'Real embedded Cosmic status was not reached before and after sign-in');
    requireThat(await wispStorage(frame)=== (custom??rook),'Candidate changed the saved custom Wisp or did not seed Rook when empty');
-   console.log(`PASS ${label}: real Cosmic login HTTP 200, verified Cloud profile, exact wrapper, live embedded status, ${custom?'saved custom Wisp preserved':'fresh Rook default'}.`);
+   console.log(`PASS ${label}: real Cosmic login HTTP 200, verified Cloud profile, exact ${useCompanion?'Worker':'launcher'} return, live embedded status, ${custom?'saved custom Wisp preserved':'fresh Rook default'}.`);
    for(const route of custom?['q/r']:['q/r','k']){
     stage=`${label}: real Rook on ${route}`;
     const before=navs.length;
@@ -224,6 +233,11 @@ try{
    frame=await (await page.locator('#appframe').elementHandle()).contentFrame();
    requireThat(frame.url()===rollback||await frame.waitForURL(rollback,{waitUntil:'domcontentloaded'}).then(()=>true),'Wrong rollback pin');
    await frame.getByPlaceholder('Search Google or type URL',{exact:true}).waitFor({state:'visible'});
+   if(useCompanion){
+    await page.goto(companion.href,{waitUntil:'domcontentloaded'});
+    frame=await findApp();
+    await frame.getByPlaceholder('Search Google or type URL',{exact:true}).waitFor({state:'visible'});
+   }
    requireThat(await wispStorage(frame)===(custom??rook),'Rollback changed the active saved Wisp setting');
    console.log(`PASS ${stage}: old pin opened while signed in, ${custom?'custom Wisp':'Rook selection'} remained saved.`);
   }catch(err){

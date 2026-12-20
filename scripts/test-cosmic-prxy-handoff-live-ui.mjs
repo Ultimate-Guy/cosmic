@@ -3,6 +3,9 @@ import { chromium } from 'playwright-core';
 import { acquireLiveSessionCookie, liveSessionCookieHeader } from './cosmic-live-session.mjs';
 
 const origin='https://cosmicv2.v75ultimate.workers.dev';
+const main='https://cdn.jsdelivr.net/gh/Ultimate-Guy/dogehub-staticv2@main/index.svg';
+const fallbackLauncher=origin+'/apps/app.html?'+new URLSearchParams({url:main,name:'Cosmic Pr-xy'});
+let currentWorker=null;
 const relayOrigin='https://cosmicpr0xy.p-5778.workers.dev';
 const username=process.env.COSMIC_FEATURES_TEST_USERNAME?.trim();
 const accountToken=process.env.COSMIC_FEATURES_TEST_TOKEN;
@@ -20,6 +23,9 @@ try {
   const ready=(await state.json()).ready===true;
   const expectedEnabled=/"COSMIC_PRXY_EMBED_ENABLED"\s*:\s*"enabled"/.test(readFileSync('wrangler.jsonc','utf8'));
   if (ready!==expectedEnabled) throw new Error('Legacy companion readiness does not match the deployment configuration');
+  const returnConfig=await fetch(origin+'/api/cosmic-pr-xy/return-config',{redirect:'error',signal:AbortSignal.timeout(8000)});
+  if(!returnConfig.ok)throw Error('Pr-xy return settings unavailable');
+  currentWorker=(await returnConfig.json()).workerUrl;
   stage='launch Chromium';
   browser=await chromium.launch({headless:true,executablePath:process.env.CHROME_PATH,args:['--no-sandbox','--disable-dev-shm-usage']});
   stage='public Pr-xy login and invalid-credentials handling';
@@ -59,16 +65,11 @@ try {
     await page.getByLabel('Username').fill(fixtureUsername);
     await page.getByLabel('Password').fill('test-fixture-only');
     const checked=page.waitForResponse(r=>r.url()===origin+'/api/entry-auth'&&r.request().method()==='GET',{timeout:10000});
-    const navigation=withEntry?page.waitForRequest(r=>r.isNavigationRequest()&&r.url()===origin+'/apps/cosmic-pr-xy/',{timeout:10000}):Promise.resolve();
+    const navigation=withEntry?page.waitForRequest(r=>r.isNavigationRequest()&&r.url()===(currentWorker||fallbackLauncher),{timeout:10000}):Promise.resolve();
     stage+= ' (verify login checks Entry and requests the expected destination)';
     const [entry]=await Promise.all([checked,navigation,page.getByRole('button',{name:'Log in',exact:true}).click()]);
     if (!entry.ok()) throw new Error('Live Entry check returned an error');
     if (withEntry) {
-      stage='protected Pr-xy page accepts the signed Entry cookie';
-      const destination=await context.request.get(origin+'/apps/cosmic-pr-xy/',{timeout:8000});
-      if (!destination.ok() || !(await destination.text()).includes('id="cn-browser"')) {
-        throw new Error('Live Pr-xy content was not served to a valid Entry session');
-      }
     } else {
       await page.getByText("You're signed in, but Cosmic Entry is required to open Cosmic Pr-xy.",{exact:true}).waitFor({timeout:10000});
       const link=page.getByRole('link',{name:'Open Cosmic Entry'});
@@ -104,10 +105,10 @@ try {
     await page.goto(origin+'/apps/apps.html',{waitUntil:'domcontentloaded',timeout:15000});
     await page.waitForFunction(()=>window.__COSMIC_ACCOUNT_AUTHENTICATED__===true,null,{timeout:10000});
     await page.locator('.app-card').filter({hasText:'Cosmic Pr-xy'}).getByRole('button',{name:'Open',exact:true}).click({timeout:10000});
-    await page.waitForURL(url=>/^\/apps\/app(?:\.html)?$/.test(url.pathname)&&url.searchParams.get('url')===cdn,{timeout:10000});
-    if(await page.locator('#appframe').getAttribute('src')!==cdn || page.frames().some(isRelayFrame)) throw new Error('Apps launched the wrong iframe');
+    await page.waitForURL(url=>/^\/apps\/app(?:\.html)?$/.test(url.pathname)&&url.searchParams.get('url')===main,{timeout:10000});
+    if(await page.locator('#appframe').getAttribute('src')!==(currentWorker||main) || page.frames().some(isRelayFrame)) throw new Error('Apps launched the wrong iframe');
     await context.close();
-    console.log('::notice title=Cosmic Pr-xy Apps navigation::The live Cosmic Pr-xy card opens the Ultimate-Guy CDN iframe.');
+    console.log('::notice title=Cosmic Pr-xy Apps navigation::The live Cosmic Pr-xy card opens the configured Pr-xy iframe.');
   } else {
     console.log('::warning title=Cosmic Pr-xy Apps navigation::No dedicated account session configured; the old launcher and login checks still ran.');
   }

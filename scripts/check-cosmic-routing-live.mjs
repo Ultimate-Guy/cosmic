@@ -4,9 +4,10 @@ import {appendFileSync} from 'node:fs';
 const cosmic='https://cosmicv2.v75ultimate.workers.dev';
 const legacy='https://cosmicpr0xy.p-5778.workers.dev';
 const cdn='https://cdn.jsdelivr.net/gh/Ultimate-Guy/dogehub-staticv2@ed711ffd25eac12377e9b64b7a4d463291600981/index.svg';
+const main='https://cdn.jsdelivr.net/gh/Ultimate-Guy/dogehub-staticv2@main/index.svg';
 const pages='https://ultimate-guy.github.io/dogehub-staticv2/';
 const configured=process.env.COSMIC_PRXY_WORKER_URL;
-let expectedFrame=cdn;
+let expectedFrame=main;
 if(configured){
   try { expectedFrame=new URL(configured).href.replaceAll('&','&amp;').replaceAll("'",'&#39;'); }
   catch { throw new Error('Invalid configured Pr-xy Worker address'); }
@@ -64,12 +65,12 @@ async function inventory(){
     if(!zone?.id){
       note('Cloudflare cache purge',zones.ok?'Not available: workers.dev is not a zone in this account. Re-fetching with cache bypass.':`Could not enumerate the workers.dev zone (HTTP ${zones.status}). Re-fetching with cache bypass.`);
     } else {
-      const result=await cloud(`/zones/${encodeURIComponent(zone.id)}/purge_cache`,{files:[cosmic+'/',cosmic+'/apps/apps.json',launcher(cdn),launcher(legacy+'/')]});
+      const result=await cloud(`/zones/${encodeURIComponent(zone.id)}/purge_cache`,{files:[cosmic+'/',cosmic+'/apps/apps.json',launcher(main),launcher(cdn),launcher(legacy+'/')]});
       note('Cloudflare cache purge',result.ok?'Targeted URL purge succeeded.':`Targeted URL purge denied or unavailable (HTTP ${result.status}); using cache bypass.`);
     }
   }
 }
-const urls=['/apps/app.html','/apps/app'].flatMap(path=>[cdn,legacy+'/'].map(target=>launcher(target).replace('/apps/app.html?',path+'?')));
+const urls=['/apps/app.html','/apps/app'].flatMap(path=>[main,cdn,legacy+'/'].map(target=>launcher(target).replace('/apps/app.html?',path+'?')));
 async function verifyLiveRoutes() {
   const [marker,root,...embeds]=await Promise.all([
     get(cosmic+'/api/deployment-status'),publicProbe(cosmic+'/'),...urls.map(get)
@@ -78,7 +79,7 @@ async function verifyLiveRoutes() {
   const checks=await Promise.all(embeds.map(async r=>{
     const html=await r.text();
     return {url:r.url,status:r.status,ok:r.ok,commit:r.headers.get('x-cosmic-commit'),
-      version:r.headers.get('x-cosmic-worker-version'),correctFrame:html.includes(`src="${new URL(r.url).searchParams.get('url')===cdn?expectedFrame:cdn}"`),
+      version:r.headers.get('x-cosmic-worker-version'),correctFrame:html.includes(`src="${new URL(r.url).searchParams.get('url')===legacy+'/'?cdn:configured?expectedFrame:new URL(r.url).searchParams.get('url')}"`),
       fallback:hasFallback(html),containsLegacyHost:html.includes(legacy)};
   }));
   const valid=marker.ok&&release.service==='cosmicv2'&&/^[a-f0-9]{40}$/.test(release.source_commit)&&

@@ -293,7 +293,7 @@ jobs:
           # handled by script_pat below. Version it explicitly on each deploy.
           index_page=site/'index.html'
           index_html=index_page.read_text(encoding='utf-8')
-          index_cc_old='scripts/cosmic-command-center.js?build=cc-cloak-v14-after-sign-in'
+          index_cc_old='scripts/cosmic-command-center.js?build=cc-v15-unified-game-packs'
           if index_html.count(index_cc_old)!=1: raise SystemExit('Root Command Center script tag is missing or duplicated')
           index_html=index_html.replace(index_cc_old, f'scripts/cosmic-command-center.js?build={build_tag}', 1)
 
@@ -694,6 +694,8 @@ jobs:
         if: ${{ inputs.geometry_offline }}
         env:
           COSMIC_GEOMETRY_OFFLINE_LIVE: '1'
+          COSMIC_ENTRY_ACCESS_CODE: ${{ secrets.PASSWORD_FOR_GAMES_UNLOCK }}
+          COSMIC_ENTRY_OWNER_PASSWORD: ${{ secrets.COSMIC_ADMIN_PASSWORD }}
         run: CHROME_PATH="$(command -v google-chrome || command -v chromium)" node scripts/test-cosmic-geometry-offline-browser.mjs
 
   github-pages:

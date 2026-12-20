@@ -153,6 +153,7 @@ const offline=prepareGeometryServiceWorker(offlineFixture);
 assert.match(offline,/const CORE = \['\/play\/v5'\];/);
 assert.match(offline,/res\.headers\.get\('X-Cosmic-GD-Playback'\) === '5'/);
 assert.doesNotMatch(offline,/caches\.match\(/,'do not recover an old unguarded shell from other caches');
+assert.match(offline,/gd-cosmic-pack-bridge-v1/,'cache the manager separately so a disconnected user can remove the pack');
 const install=await call('/offline-install',{},'geometry-dash');
 assert.equal(install.status,200);
 const installerHtml=await install.text();

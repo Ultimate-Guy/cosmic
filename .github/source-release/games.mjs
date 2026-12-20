@@ -21,6 +21,7 @@ const geometryPlaybackVersion='5';
 const geometryStudioOrigin='https://cosmicv2.v75ultimate.workers.dev';
 const geometryOffline = {
   install:'/offline-install',
+  bridgeCache:'gd-cosmic-pack-bridge-v1',
   play:'/play/v5?offline=1',
   manifest:'/__cosmic_gd_offline_manifest',
   cache:'gdwasm-assets',
@@ -34,7 +35,7 @@ const geometryOffline = {
 };
 
 // Runs on the game's isolated storage origin, either from a legacy bookmark
-// or in a background Studio frame. The bridge only reports installation state.
+// or in a background Studio frame. The bridge manages the download without exposing its storage to Cosmic.
 function geometryInstall(config, studioOrigin) {
   const button=document.querySelector('#install'), progress=document.querySelector('progress');
   const status=document.querySelector('#status'), play=document.querySelector('#play');
@@ -63,10 +64,12 @@ function geometryInstall(config, studioOrigin) {
     const manifest=await (await cache.match(config.manifest))?.json();
     if(await valid(cache,manifest)){
       play.hidden=false;progress.value=100;status.textContent='Installed. You can disconnect and play.';
+      return {files:79,bytes:[manifest.loader,manifest.wasm,...manifest.data.chunks].reduce((sum,e)=>sum+e.compressedSize,0)};
     }
+    return null;
   };
-  const notify=(state,message,percent)=>{
-    if(studioOrigin)parent.postMessage({type:'cosmic-geometry-install',state,message,percent},studioOrigin);
+  const notify=(state,message,percent,pack)=>{
+    if(studioOrigin)parent.postMessage({type:'cosmic-geometry-install',state,message,percent,pack},studioOrigin);
   };
   const update=(state,message,percent)=>{
     status.textContent=message;
@@ -114,7 +117,7 @@ function geometryInstall(config, studioOrigin) {
       const shell=await fetch(config.play+'&download=1',{cache:'no-store',signal:AbortSignal.timeout(15000)});
       if(!shell.ok || shell.headers.get('X-Cosmic-GD-Offline')!==config.build)throw new Error('The offline game shell is not available.');
       await (await caches.open(config.shell)).put(config.play,shell);
-      const registration=await navigator.serviceWorker.register('/sw.js?offline='+config.build,{updateViaCache:'none'});
+      const registration=await navigator.serviceWorker.register('/sw.js?offline='+config.build+'&bridge=1',{updateViaCache:'none'});
       const worker=registration.installing||registration.waiting||registration.active;
       if(!worker)throw new Error('Offline worker unavailable.');
       if(worker.state!=='activated')await new Promise((resolve,reject)=>{
@@ -124,9 +127,16 @@ function geometryInstall(config, studioOrigin) {
         if(worker.state==='activated')resolve();
       });
       await cache.put(config.manifest,Response.json(manifest));
-      await check();
-      if(play.hidden)throw new Error('Browser storage did not retain all the files.');
-      notify('installed','Real Geometry Dash is installed. Local levels can be played offline.',100);
+      if(studioOrigin){
+        try{
+          const bridge=config.install+'?studio=1';
+          const response=await fetch(bridge,{cache:'no-store',signal:AbortSignal.timeout(8000)});
+          if(response.ok)await (await caches.open(config.bridgeCache)).put(bridge,response);
+        }catch(_){}
+      }
+      const pack=await check();
+      if(!pack)throw new Error('Browser storage did not retain all the files.');
+      notify('installed','Real Geometry Dash is installed. Local levels can be played offline.',100,pack);
     }catch(error){
       update('error','Installation incomplete. '+(error.name==='QuotaExceededError'?'Free device storage and try again.':error.message+' Retry to resume.'));
     }finally{button.disabled=false;}
@@ -134,9 +144,28 @@ function geometryInstall(config, studioOrigin) {
   button.onclick=install;
   if(studioOrigin && parent!==window){
     function start(event){
-      if(event.origin!==studioOrigin || event.source!==parent || event.data?.type!=='cosmic-geometry-install-start')return;
+      if(event.origin!==studioOrigin || event.source!==parent)return;
+      const type=event.data?.type;
+      if(!['cosmic-geometry-install-start','cosmic-geometry-pack-status','cosmic-geometry-pack-remove'].includes(type))return;
       removeEventListener('message',start);
-      void install();
+      if(type==='cosmic-geometry-install-start'){void install();return;}
+      void (async()=>{
+        try{
+          if(type==='cosmic-geometry-pack-status'){
+            notify('status',undefined,undefined,await check());
+            return;
+          }
+          const cache=await caches.open(config.cache);
+          const manifest=await (await cache.match(config.manifest))?.json();
+          // Remove only this pack's shell and recorded payloads, never game saves.
+          for(const entry of [manifest?.loader,manifest?.wasm,...(manifest?.data?.chunks||[])]){
+            if(typeof entry?.url==='string' && entry.url.startsWith(cdn+'payload/'))await cache.delete(entry.url);
+          }
+          await cache.delete(config.manifest);
+          await (await caches.open(config.shell)).delete(config.play);
+          notify('removed');
+        }catch(error){notify('error',error.message);}
+      })();
     }
     addEventListener('message',start);
     notify('ready');
@@ -289,7 +318,7 @@ export function prepareGeometryServiceWorker(html) {
   const replacements=[
     ["const VERSION = 'v1';",`const VERSION = 'cosmic-v${geometryPlaybackVersion}';`],
     ["const CORE = ['/', '/index.html'];",`const CORE = ['${geometryPlayPath}'];`],
-    ["if (url.pathname !== '/' && url.pathname !== '/index.html') return;","if (!CORE.includes(url.pathname) && url.pathname !== '/' && url.pathname !== '/index.html') return;"],
+    ["if (url.pathname !== '/' && url.pathname !== '/index.html') return;",`if (!CORE.includes(url.pathname) && url.pathname !== '/' && url.pathname !== '/index.html' && !(url.pathname === ${JSON.stringify(geometryOffline.install)} && url.search === '?studio=1' && req.mode === 'navigate')) return;`],
     ["return (await caches.match('/')) ||\n    (await caches.match('/index.html')) ||", "return (await (await caches.open(CACHE)).match(CORE[0])) ||"],
     ["if (res && res.ok)",`if (res?.ok && res.headers.get('X-Cosmic-GD-Playback') === '${geometryPlaybackVersion}')`],
     ["cache.put('/', res.clone())", "cache.put(CORE[0], res.clone())"],
@@ -302,7 +331,20 @@ export function prepareGeometryServiceWorker(html) {
   }
   const branch="  if (req.mode === 'navigate') {";
   if(!html.includes(branch))throw new Error('Webport shell has no navigation handler');
-  return html.replace(branch,`  if (req.mode === 'navigate' && url.pathname === ${JSON.stringify(geometryPlayPath)} && url.searchParams.get('offline') === '1' && url.searchParams.get('download') !== '1') {
+  return html.replace(branch,`  if (req.mode === 'navigate' && url.pathname === ${JSON.stringify(geometryOffline.install)} && url.search === '?studio=1') {
+    event.respondWith((async()=>{
+      const cache = await caches.open(${JSON.stringify(geometryOffline.bridgeCache)});
+      try {
+        const response = await fetch(req, {signal:AbortSignal.timeout(6000)});
+        if(response.ok) await cache.put(req, response.clone()).catch(()=>{});
+        return response;
+      } catch (_) {
+        return (await cache.match(req)) || Response.error();
+      }
+    })());
+    return;
+  }
+  if (req.mode === 'navigate' && url.pathname === ${JSON.stringify(geometryPlayPath)} && url.searchParams.get('offline') === '1' && url.searchParams.get('download') !== '1') {
     event.respondWith((async()=>{
       const saved = await (await caches.open(CACHE)).match(${JSON.stringify(geometryOffline.play)});
       const manifest = await (await caches.open(${JSON.stringify(geometryOffline.cache)})).match(${JSON.stringify(geometryOffline.manifest)});

@@ -443,9 +443,31 @@ function closeOfflinePlayer(){
   }
   render();
 }
+function mountOfflinePackPlayback(pack, player, frame, frameSrc){
+  const offline=isOfflineMode();
+  const item={name:pack.name,kind:'game',category:pack.category||'Offline Pack',path:pack.path};
+  record(item);
+  if(offline)window.CosmicCloudProfile?.markOfflineProgressDirty?.();
+  frame.src=frameSrc;
+  player.classList.add('show');
+  window.dispatchEvent(new Event('cosmic-offline-game-opened'));
+  if(activeOfflinePlayTimer)clearInterval(activeOfflinePlayTimer);
+  activeOfflinePlayTimer=setInterval(()=>flushActiveOfflineSession(),15000);
+}
 async function openOfflinePack(pack){
   if(!pack)return;
   try{
+    const hosted=window.CosmicOfflinePacks?.GEOMETRY_OFFLINE;
+    if(hosted && pack.path===hosted.catalog){
+      const player=ensureOfflinePlayerContainer();
+      if(activeOfflinePlayer)closeOfflinePlayer();
+      const frame=player.querySelector('#cc-player-frame');
+      player.querySelector('#cc-player-title').textContent=pack.name;
+      player.querySelector('#cc-player-status').textContent='Offline Pack • Local levels only';
+      activeOfflinePlayer={...pack,startedAt:Date.now(),lastTickAt:Date.now()};
+      mountOfflinePackPlayback(pack,player,frame,hosted.play);
+      return;
+    }
     const launchUrl=resolveOfflinePackLaunchUrl(pack);
     if(!launchUrl){toast('Offline pack URL could not be resolved.');return;}
     // Older ULTRAKILL packs may have captured an unavailable upstream branch.
@@ -573,14 +595,7 @@ async function openOfflinePack(pack){
       activeOfflineBlobUrl=URL.createObjectURL(offlinePacks?.offlinePlaybackBlob?await offlinePacks.offlinePlaybackBlob(blob):blob);
       frameSrc=activeOfflineBlobUrl;
     }
-    const item={name:pack.name,kind:'game',category:pack.category||'Offline Pack',path:pack.path};
-    record(item);
-    if(offline) window.CosmicCloudProfile?.markOfflineProgressDirty?.();
-    frame.src=frameSrc;
-    player.classList.add('show');
-    window.dispatchEvent(new Event('cosmic-offline-game-opened'));
-    if(activeOfflinePlayTimer)clearInterval(activeOfflinePlayTimer);
-    activeOfflinePlayTimer=setInterval(()=>flushActiveOfflineSession(),15000);
+    mountOfflinePackPlayback(pack,player,frame,frameSrc);
   }catch(err){
     toast('Failed to open offline pack: '+(err?.message||'unknown error'));
   }
@@ -589,6 +604,8 @@ async function removeInstalledOfflinePack(path){
   try{
     const store=offlineManifestStore();
     const target=store?store.findSync({path}):readInstalledOfflinePacks().find(x=>x.path===path);
+    const packs=window.CosmicOfflinePacks;
+    if(target&&packs&&target.path===packs.GEOMETRY_OFFLINE.catalog)await packs.removeGeometryOfflinePack();
     const remaining=store?(await store.remove(path),store.getAllSync()):readInstalledOfflinePacks().filter(x=>x.path!==path);
     const cache=await getOfflinePackCache();
     if(cache&&target){
@@ -606,7 +623,7 @@ async function removeInstalledOfflinePack(path){
     toast('Removed '+String(target?.name||'pack')+' from offline packs.');
     refreshOfflinePacksPanel();
   }catch(e){
-    toast('Could not remove offline pack.');
+    toast(e?.message||'Could not remove offline pack.');
   }
 }
 
@@ -888,9 +905,7 @@ function refreshOfflinePacksPanel(){
 }
 function gamePacksPanel(offline){
  const installedPacks=readInstalledOfflinePacks();
- const geometry=window.CosmicOfflinePacks?.GEOMETRY_OFFLINE;
- const geometryLinks=geometry?'<div class="cc-item"><strong>Real Geometry Dash</strong><small>Install in Cosmic Studio. Local levels work offline.</small><div class="cc-item-actions">'+(offline?'':'<a class="cc-btn" href="'+BASE+'cosmic-studio.html?pack=geometry-dash#offline">Install Geometry Dash</a>')+'<a class="cc-btn primary" href="'+safe(geometry.play)+'" target="_blank" rel="noopener">Play installed Geometry Dash</a></div></div>':'';
- return '<section class="cc-panel" id="cc-offline-packs"><div class="cc-head" style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap"><span id="cc-offline-pack-count">⬇ Installed Offline Game Packs ('+installedPacks.length+')</span>'+'<a class="cc-btn" id="cc-offline-studio" '+(offline?'hidden ':'')+'href="'+BASE+'cosmic-studio.html#offline" style="font-size:.66rem;padding:5px 10px">+ Manage in Studio</a>'+'</div><div class="cc-body" id="cc-offline-packs-body">'+offlinePacksBodyMarkup(offline)+'</div>'+geometryLinks+'</section>';
+ return '<section class="cc-panel" id="cc-offline-packs"><div class="cc-head" style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap"><span id="cc-offline-pack-count">⬇ Installed Offline Game Packs ('+installedPacks.length+')</span>'+'<a class="cc-btn" id="cc-offline-studio" '+(offline?'hidden ':'')+'href="'+BASE+'cosmic-studio.html#offline" style="font-size:.66rem;padding:5px 10px">+ Manage in Studio</a>'+'</div><div class="cc-body" id="cc-offline-packs-body">'+offlinePacksBodyMarkup(offline)+'</div></section>';
 }
 function bindOfflinePacksPanel(){
 const offlinePanelEl=document.getElementById('cc-offline-packs');
@@ -1047,6 +1062,7 @@ async function boot(){
  render();
  if(!isOfflinePacksPage)void refreshOwnerCloudGaming();
  offlineManifestStore()?.hydrate?.().then(()=>refreshOfflinePacksPanel()).catch(()=>{});
+ if(isOfflinePacksPage && !isOfflineMode())void window.CosmicOfflinePacks?.discoverGeometryOfflinePack?.().then(refreshOfflinePacksPanel).catch(()=>{});
  resetInitialCommandCenterScroll(true);
  window.addEventListener('resize',()=>fitNewsViewport(document.querySelector('.cc-news')),{passive:true});
  setInterval(()=>{if(document.visibilityState==='visible'&&items.length>1){featured++;updateFeaturedCard()}},45000);

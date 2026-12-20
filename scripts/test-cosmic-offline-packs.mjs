@@ -33,7 +33,8 @@ assert.ok(catalog.some(g=>g.name==='Real Geometry Dash'&&g.path===offlinePacks.G
 assert.equal(isOfflinePackSupported({name:'Real Geometry Dash',path:offlinePacks.GEOMETRY_OFFLINE.catalog+'?arbitrary=1'}),false);
 assert.match(studioHtml,/await CosmicOfflinePacks\.installGeometryOfflinePack\(/);
 assert.doesNotMatch(studioHtml,/location\.assign\(CosmicOfflinePacks\.GEOMETRY_OFFLINE\.install\)/);
-assert.match(ccJs,/Play installed Geometry Dash/);
+assert.doesNotMatch(ccJs,/Play installed Geometry Dash|Install Geometry Dash|geometryLinks/);
+assert.doesNotMatch(studioHtml,/geometry-offline-ready/);
 assert.ok(!catalog.some(g=>g.source==='GN-Math'), 'Third-party GN-Math repository entries are excluded');
 for (const path of ['https://poki.com/en/g/drive-mad','pages/lessons/poki-shell.html?slug=drive-mad','https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@568ef84b81470690711481f1ed8e3379f4cc21ad/45-fix2.html','https://cdn.jsdelivr.net/gh/other/game@568ef84b81470690711481f1ed8e3379f4cc21ad/index.html']) assert.equal(isOfflinePackSupported({name:'Game',path}),false,path+' must not enter the offline catalog');
 assert.ok(!buildOfflinePackCatalog([{name:'Poki',path:'https://poki.com/en/g/drive-mad'}],[{name:'Third party',path:'https://cdn.jsdelivr.net/gh/other/game@568ef84b81470690711481f1ed8e3379f4cc21ad/index.html'}]).length);

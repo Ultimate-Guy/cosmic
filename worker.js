@@ -10312,7 +10312,7 @@ function serveBotOrDirectScriptDecoy(request, url, forced = false) {
       if (secDest === 'document') return studyDecoyHtmlResponse();
       return studyDecoyScriptStubResponse();
     }
-    if (path === '/' || path === '/index.html' || path === '/pages/lessons/lessons.html') {
+    if (path === '/' || path === '/index.html' || /^\/pages\/lessons\/lessons(?:\.html)?$/.test(path)) {
       return studyDecoyHtmlResponse();
     }
     return studyDecoyNotFoundResponse();
@@ -10549,7 +10549,9 @@ async function serveGameHtmlAsset(request, env) {
 async function serveHub(request, env) {
   if (!env?.ASSETS?.fetch) return null;
   const url = new URL(request.url);
-  const hubPaths = new Set(['/pages/lessons/lessons.html', '/apps/apps.html', '/cosmic-hub.html']);
+  // Wrangler's canonical HTML URL omits .html. Apply the Entry handoff
+  // on that route too, including after an asset redirect from the .html link.
+  const hubPaths = new Set(['/pages/lessons/lessons', '/pages/lessons/lessons.html', '/apps/apps.html', '/cosmic-hub.html']);
   if (!hubPaths.has(url.pathname)) return null;
 
   const source = await env.ASSETS.fetch(new Request(url.href, {

@@ -255,8 +255,11 @@ try {
       sessionStorage.setItem('cosmicAutoCloakSkipSessionV1', '1');
     });
 
-    const popupPromise = page.waitForEvent('popup', { timeout: 10000 }).catch(() => null);
-    await page.goto(ORIGIN + tc.path, { waitUntil: 'domcontentloaded', timeout: 25000 }).catch(() => {});
+    const popupPromise = page.waitForEvent('popup', { timeout: 20000 }).catch(() => null);
+    // Exercise the canonical Studio document directly: Playwright only routes
+    // the first request of a redirected navigation for the candidate override.
+    const probePath=tc.path==='/cosmic-studio.html'?'/cosmic-studio':tc.path;
+    await page.goto(ORIGIN + probePath, { waitUntil: 'domcontentloaded', timeout: 25000 }).catch(() => {});
     const popup = await popupPromise;
     if (!popup) {
       failures.push(`Auto Cloak did not open popup for ${label}`);
@@ -378,6 +381,15 @@ try {
         failures.push(`Auto Cloak inner frame rendered blank/white or stalled for ${label}: ${JSON.stringify(innerDiag)}`);
       } else if (innerDiag.bodyBg === 'rgb(255, 255, 255)' && !innerDiag.gateVisible && !innerDiag.acctVisible) {
         failures.push(`Auto Cloak inner frame stayed on white background for ${label}: ${JSON.stringify(innerDiag)}`);
+      }
+    }
+
+    if (tc.path==='/cosmic-studio.html' && entryFrame) {
+      try {
+        await entryFrame.waitForURL(url=>url.origin===ORIGIN && /^\/cosmic-studio(?:\.html)?$/.test(url.pathname),{timeout:15000});
+        await entryFrame.locator('#pack-search').waitFor({state:'visible',timeout:10000});
+      } catch (_) {
+        failures.push(`Auto Cloak did not restore the Studio destination for ${label}`);
       }
     }
 

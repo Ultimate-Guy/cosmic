@@ -93,7 +93,8 @@ try {
   stage='wait for the visible game canvas';
   await gamePage.locator('#canvas').waitFor({state:'visible',timeout:6000});
   stage='mute the running game';
-  const sound=gamePage.getByRole('button',{name:'Mute game sound',exact:true});
+  const sound=gamePage.locator('#cosmic-gd-mute');
+  assert.equal(await sound.getAttribute('aria-label'),'Mute game sound');
   await sound.click({timeout:6000});
   assert.equal(await sound.getAttribute('aria-pressed'),'true');
   stage='unmute the running game';
@@ -139,7 +140,7 @@ try {
   console.log(`::notice title=Geometry Dash live boot::Signed launcher opened the Cosmic Worker at source ${response.headers()['x-cosmic-source-commit']}; the real WASM and data loaded (${transfers.size} asset URLs), the in-game buttons were visible, mute/unmute worked, Panic ran from the toolbar and a real keystroke inside the game, and Games returned to the catalog.${forceManifestFallback?' The CDN manifest was deliberately stalled; the app timed out and loaded it from the upstream mirror.':''}${denyGamepads?' The browser’s native controller call threw SecurityError in the iframe; Cosmic returned an empty controller list, and the game still booted.':''}`);
 } catch (error) {
   const reason=String(error?.message||error?.name).replace(/[\r\n%]/g,' ').slice(0,300);
-  const state=await gamePage.evaluate(()=>({phase:document.querySelector('#gdLoadPhase')?.innerText,error:document.querySelector('#errOverlay')?.innerText,wasm:document.querySelector('#wasmPct')?.innerText,data:document.querySelector('#dataPct')?.innerText,jspi:typeof WebAssembly.Suspending==='function',sound:document.querySelector('#cosmic-gd-mute')?.outerHTML})).catch(()=>null);
+  const state=await gamePage.evaluate(()=>({phase:document.querySelector('#gdLoadPhase')?.innerText,error:document.querySelector('#errOverlay')?.innerText,wasm:document.querySelector('#wasmPct')?.innerText,data:document.querySelector('#dataPct')?.innerText,jspi:typeof WebAssembly.Suspending==='function',sound:(()=>{const el=document.querySelector('#cosmic-gd-mute');return el?{html:el.outerHTML,display:getComputedStyle(el).display,visibility:getComputedStyle(el).visibility,opacity:getComputedStyle(el).opacity,rect:el.getBoundingClientRect().toJSON(),ancestors:[el.parentElement?.tagName,el.parentElement?.id,document.body.className]}:null;})()})).catch(()=>null);
   const details=JSON.stringify({state,transfers:transfers.size,failures:[...failures].slice(0,8)}).replace(/[\r\n%]/g,' ').slice(0,1200);
   console.error(`::error title=Geometry Dash live boot::${stage}; ${reason}; ${details}`);
   process.exitCode=1;

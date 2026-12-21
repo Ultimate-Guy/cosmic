@@ -299,6 +299,7 @@ try {
         popupUrl: location.href,
         hasFrame: !!frame,
         frameSrc: frame?.src || '',
+        cloakSession: sessionStorage.getItem('cosmicCloakSessionV1')==='1',
         frameWidth: rect?.width || 0,
         frameHeight: rect?.height || 0,
         bodyBg,
@@ -312,7 +313,9 @@ try {
     if (!shellDiag || !shellDiag.hasFrame || shellDiag.frameWidth < 300 || shellDiag.frameHeight < 200) {
       failures.push(`Auto Cloak shell rendered blank/missing frame for ${label}: ${JSON.stringify(shellDiag)}`);
     } else {
-      if (!shellDiag.frameSrc.includes('cosmicCloakShell=1') || (!shellDiag.frameSrc.includes(expectedPath) && !shellDiag.frameSrc.includes(tc.path))) {
+      const frameUrl=new URL(shellDiag.frameSrc,ORIGIN);
+      const pathMatches=[expectedPath,tc.path,tc.path.replace(/\.html$/i,'')].includes(frameUrl.pathname);
+      if (frameUrl.origin!==ORIGIN || !pathMatches || (frameUrl.searchParams.get('cosmicCloakShell')!=='1' && !shellDiag.cloakSession)) {
         failures.push(`Auto Cloak popup for ${label} pointed iframe to unexpected target: "${shellDiag.frameSrc}"`);
       }
       if (shellDiag.bodyBg === 'rgb(255, 255, 255)' || shellDiag.bodyBg === 'rgba(0, 0, 0, 0)') {

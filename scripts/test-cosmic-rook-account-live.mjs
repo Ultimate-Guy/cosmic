@@ -98,12 +98,13 @@ async function clickSignedInTile(context,page,setStage){
  const entryPath=/^\/pages\/lessons\/lessons(?:\.html)?$/;
  const appsPath=/^\/apps\/apps(?:\.html)?$/;
  const button=frame=>frame.getByRole('button',{name:'Apps',exact:true});
- setStage('signed-in Apps: Games Entry');
+ setStage('signed-in Apps: Games accepts the server-issued Entry cookie');
  await page.goto(origin+'/pages/lessons/lessons.html',{waitUntil:'domcontentloaded'});
- await page.locator('#pass-field').fill(process.env.COSMIC_ENTRY_ACCESS_CODE);
- await page.locator('#entry-submit').click();
+ // Games restores Entry from the server-confirmed cookie and re-verifies
+ // the stored account. A fresh password submission would race that UI.
+ setStage('signed-in Apps: wait for Games or its Auto Cloak shell');
  let entry, clickedRetry=false;
- for(let i=0;i<100&&!entry;i++){
+ for(let i=0;i<140&&!entry;i++){
   for(const p of context.pages())for(const f of p.frames()){
    try{
     const url=new URL(f.url());
@@ -311,7 +312,7 @@ try{
     await page.goto(launcher(retired),{waitUntil:'domcontentloaded'});
     const migrated=await page.locator('#appframe').getAttribute('src')===companion.href;
     console.log(`::notice title=Retired tile link::Configured Worker selected: ${migrated}.`);
-    if(!deployed)requireThat(migrated,'Retired tile link did not load the configured iframe');
+    requireThat(migrated,'Retired tile link did not load the configured iframe');
     await clickSignedInTile(context,page,value=>{stage=value;});
    }
   }catch(err){

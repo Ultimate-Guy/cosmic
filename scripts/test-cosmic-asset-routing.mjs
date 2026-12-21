@@ -95,7 +95,7 @@ try{
   r=await get('/apps/app.html?url='+encodeURIComponent('https://cosmicpr0xy.p-5778.workers.dev/')+'&name=Cosmic+Pr-xy');
   assert.equal(r.status,200);
   const oldLaunch=await r.text();
-  assert.ok(oldLaunch.includes(`src="${fixedDogeHub}"`));
+  assert.ok(oldLaunch.includes(`src="${fixedDogeHub.replace(/@[^/]+/,'@main')}"`));
   assert.deepEqual(gamesControl(oldLaunch),expectedControl);
   assert.doesNotMatch(oldLaunch,/cosmicpr0xy\.p-5778|Page fallback/);
   r=await get('/apps/apps.html');assert.doesNotMatch(await r.text(),/id="appsgrid"/,'ordinary Apps must remain Entry gated');

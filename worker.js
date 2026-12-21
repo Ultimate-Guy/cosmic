@@ -11269,15 +11269,25 @@ export default {
     if ((request.method==='GET' || request.method==='HEAD') && /^\/apps\/app(?:\.html)?$/.test(url.pathname)) {
       const targets=url.searchParams.getAll('url');
       try {
-        // Cached catalogs and old Cosmic launcher URLs may still name the
-        // retired companion. Render the fixed DogeHub frame, never that host.
-        if (targets.length===1 && new URL(targets[0],url.origin).origin===COSMIC_RETIRED_PRXY_ORIGIN) return cosmicDogeHubLauncher(request,env,COSMIC_DOGEHUB_FRAME);
-        if (targets.length===1 && COSMIC_DOGEHUB_ALLOWED_FRAMES.has(targets[0])) {
-          const current=targets[0]===COSMIC_DOGEHUB_MAIN || targets[0]===COSMIC_DOGEHUB_FRAME;
+        if (targets.length===1) {
+          const [target]=targets;
           const names=url.searchParams.getAll('name');
-          const frame=current && names.length===1 && names[0]==='Cosmic Pr-xy' && url.searchParams.size===2
-            ? cosmicPrxyWorkerUrl(env,url.origin)?.href||targets[0] : targets[0];
-          return cosmicDogeHubLauncher(request,env,frame);
+          const tileLink=names.length===1 && names[0]==='Cosmic Pr-xy' && url.searchParams.size===2;
+          // An exact saved link from the retired tile should use the current
+          // launch path, not silently downgrade to an older DogeHub pin.
+          if (tileLink && target===COSMIC_RETIRED_PRXY_ORIGIN+'/') {
+            return cosmicDogeHubLauncher(request,env,cosmicPrxyWorkerUrl(env,url.origin)?.href||COSMIC_DOGEHUB_MAIN);
+          }
+          // Never embed the retired origin; keep other legacy forms and
+          // explicitly reviewed rollback pins on their existing routes.
+          if (new URL(target,url.origin).origin===COSMIC_RETIRED_PRXY_ORIGIN) {
+            return cosmicDogeHubLauncher(request,env,COSMIC_DOGEHUB_FRAME);
+          }
+          if (COSMIC_DOGEHUB_ALLOWED_FRAMES.has(target)) {
+            const current=target===COSMIC_DOGEHUB_MAIN || target===COSMIC_DOGEHUB_FRAME;
+            const frame=current && tileLink ? cosmicPrxyWorkerUrl(env,url.origin)?.href||target : target;
+            return cosmicDogeHubLauncher(request,env,frame);
+          }
         }
       } catch (_) {}
     }

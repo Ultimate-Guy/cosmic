@@ -61,6 +61,15 @@ try{
   });
   return context;
  }
+ function traceInnerDocuments(context){
+  const navigations=[];
+  context.on('request',request=>{
+   const url=new URL(request.url());
+   if(url.origin!==origin||!request.isNavigationRequest())return;
+   try{if(request.frame().parentFrame())navigations.push(url.pathname+url.search);}catch(_){}
+  });
+  return navigations;
+ }
  async function signIn(page,username){
   await page.locator('#pass-field').fill('test-entry-code');
   await page.locator('#entry-submit').click();
@@ -71,6 +80,7 @@ try{
   await form.locator('button[type=submit]').click();
  }
  const fresh=await fixture('NewPlayer');
+ const freshNavigations=traceInnerDocuments(fresh);
  const apiHeaders={'Access-Control-Allow-Origin':origin,'Access-Control-Allow-Credentials':'true'};
  await fresh.route('**/api/usernames/reserve',route=>route.fulfill({status:202,headers:apiHeaders,
   json:{ok:true,pending:true,username:'NewPlayer',request_id:'fixture-id',request_token:'fixture-request'}}));
@@ -123,6 +133,7 @@ try{
  assert.equal(popup.url(),'about:blank');
  const dashboard=popup.frameLocator('#cosmic-entry-frame');
  await dashboard.locator('#cc-root .cc-feature').waitFor();
+ assert.deepEqual(freshNavigations,['/'],'Home renders from the first cloak document: no repeated Entry navigation');
  assert.equal(await dashboard.locator('.cc-no-cloak, #cc-auto-none, #cosmic-entry-cloak').count(),0);
  // Settings can change future launches to Blob but cannot disable cloak.
  const settings=await fresh.newPage();
@@ -143,6 +154,7 @@ try{
  assert.match(blob.url(),/^blob:/);
  // A signed-in account in a new Studio tab needs a fresh tab handoff.
  const studio=await fresh.newPage();
+ freshNavigations.length=0;
  const studioLink='/cosmic-studio.html?view=fixture#offline';
  const studioOpened=studio.waitForEvent('popup');
  await studio.goto(origin+studioLink);
@@ -152,6 +164,8 @@ try{
  const studioFrame=await (await studioPopup.locator('#cosmic-entry-frame').elementHandle()).contentFrame();
  await studioFrame.waitForURL(origin+studioLink);
  await studioFrame.locator('#pack-search').waitFor();
+ assert.deepEqual(freshNavigations,['/cosmic-studio.html?view=fixture'],'Studio renders from the first cloak document');
+ assert.equal(await studioFrame.evaluate(()=>sessionStorage.getItem('cosmicPendingProtectedDestinationV1')),null);
  await studioPopup.close();
  await studio.close();
  await fresh.close();
@@ -181,6 +195,7 @@ try{
  // An older disabled preference and skip flag can't bypass the launch even if
  // this browser blocks the automatic attempt. Retry opens the default cloak.
  const legacy=await fixture('ExistingPlayer');
+ const legacyNavigations=traceInnerDocuments(legacy);
  const legacyPage=await legacy.newPage();
  await legacyPage.addInitScript(()=>{
   if(window.top!==window.self)return;
@@ -207,6 +222,7 @@ try{
  const deepFrame=await (await retried.locator('#cosmic-entry-frame').elementHandle()).contentFrame();
  await deepFrame.waitForURL(origin+deepLink);
  await deepFrame.getByRole('heading',{name:'Offline Packs',exact:true}).waitFor();
+ assert.deepEqual(legacyNavigations,['/offline-packs.html?view=fixture'],'Offline Packs opens without an extra Entry document');
  assert.equal(await deepFrame.locator('#cosmic-required-account').count(),0);
  await legacy.close();
 

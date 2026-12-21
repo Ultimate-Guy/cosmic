@@ -15,7 +15,7 @@ const [entryCloak,lessons,commandCenter,gameShell,indexHtml,panicScript]=await P
 
 assert.ok(indexHtml.includes('scripts/cosmic-entry-cloak.js'));
 assert.ok(panicScript.includes("sessionStorage.removeItem('cosmicCloakSessionV1')"));
-assert.ok(lessons.includes('scripts/cosmic-entry-cloak.js?v=cosmic-entry-cloak-v11-login-activation'));
+assert.ok(lessons.includes('scripts/cosmic-entry-cloak.js?v=cosmic-entry-cloak-v12-direct-destination'));
 assert.ok(lessons.includes('if(window.CosmicAutoCloak?.start())return;showGames()'),
   'Games Entry cloaks after login, before revealing games or consuming a pending destination');
 assert.ok(entryCloak.includes("entryUrl.searchParams.set('cosmicCloakShell', '1')")&&entryCloak.includes('frame.src=target'));
@@ -44,7 +44,7 @@ for(const name of ['default',...iconNames.map(name=>name.slice(0,-4))]){
   assert.deepEqual(ico.subarray(22),readFileSync(`imgs/tab-icons/${name}.png`));
 }
 
-const shellStart=entryCloak.indexOf('function shellHtml(entryUrl) {');
+const shellStart=entryCloak.indexOf('function shellHtml(entryUrl, direct = false) {');
 const shellEnd=entryCloak.indexOf('  function openCloaked(type) {',shellStart);
 assert.ok(shellStart>=0&&shellEnd>shellStart,'the generated Entry shell builder remains extractable');
 const buildShell=new Function('entryUrl','localStorage','window',entryCloak.slice(shellStart,shellEnd)+'; return shellHtml;')(
@@ -99,6 +99,28 @@ assert.equal(parentDocument.title,'Cosmic','selecting None restores the outer Co
 assert.equal(parentDocument.getElementById('cosmic-entry-shell-cloak-icon').href,'data:image/x-icon;base64,ZGVmYXVsdA==');
 messageHandler({source:frame.contentWindow,origin:'https://cosmic.example',data:{type:'cosmic-dashboard'}});
 assert.equal(frame.src,'https://cosmic.example/pages/lessons/lessons.html?cosmicCloakShell=1','the existing Dashboard handoff still works');
+
+// The shortened path is only available from Entry after verified account
+// authentication, and never starts an unreviewed or cross-origin frame.
+const directStart=entryCloak.indexOf('  function fastEntryDestination(');
+const directEnd=entryCloak.indexOf('  let activePopup',directStart);
+assert.ok(directStart>=0&&directEnd>directStart);
+for (const [auth,from,to,fast] of [
+  [true,'/pages/lessons/lessons','/offline-packs.html?view=a%20b#chapter',true],
+  [true,'/pages/lessons/lessons.html','/cosmic-studio?view=mine#offline',true],
+  [true,'/pages/lessons/lessons','/',true],
+  [true,'/pages/lessons/lessons','https://other.example/',false],
+  [true,'/pages/lessons/lessons','/apps/app.html',false],
+  [true,'/','/offline-packs.html',false],
+  [false,'/pages/lessons/lessons','/offline-packs.html',false],
+]) {
+  const root='https://cosmic.example';
+  const candidate=new URL(to,root).href;
+  const fastTarget=new Function('window','sessionStorage','PENDING_DESTINATION_KEY',
+    entryCloak.slice(directStart,directEnd)+'; return fastEntryDestination;')(
+    {__COSMIC_ACCOUNT_AUTHENTICATED__:auth},{getItem:()=>candidate},'cosmicPendingProtectedDestinationV1');
+  assert.equal(fastTarget(new URL(from,root))?.href,fast?candidate:undefined);
+}
 
 // Verify Auto Cloak still launches on any Cosmic page even if a stale cosmicCloakSessionV1
 // or cosmicAutoCloakSkipSessionV1 survived a panic-key navigation in the same tab.

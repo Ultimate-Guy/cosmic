@@ -37,6 +37,7 @@ const isMain=raw=>{
  }catch(_){return false;}
 };
 const rollback=cdnBase+'86a8d8fb2872460e0cc9f6d89c31833dbd783fbb/index.svg';
+const retired='https://cosmicpr0xy.p-5778.workers.dev/';
 const launcher=url=>origin+'/apps/app.html?'+new URLSearchParams({url,name:'Cosmic Pr-xy'});
 const worker=deployed?null:(await import('data:text/javascript;base64,'+(await readFile('worker.js')).toString('base64'))).default;
 const candidateLogin=deployed?null:await readFile('apps/cosmic-pr-xy/login.js');
@@ -91,6 +92,76 @@ async function wispStorage(frame,custom){
  },custom);
 }
 
+// Use the real Games Entry UI, Apps catalog and tile. Follow the default
+// Auto Cloak popup if it opens; do not preseed account or Entry UI flags.
+async function clickSignedInTile(context,page,setStage){
+ const entryPath=/^\/pages\/lessons\/lessons(?:\.html)?$/;
+ const appsPath=/^\/apps\/apps(?:\.html)?$/;
+ const button=frame=>frame.getByRole('button',{name:'Apps',exact:true});
+ setStage('signed-in Apps: Games accepts the server-issued Entry cookie');
+ await page.goto(origin+'/pages/lessons/lessons.html',{waitUntil:'domcontentloaded'});
+ // Games restores Entry from the server-confirmed cookie and re-verifies
+ // the stored account. A fresh password submission would race that UI.
+ setStage('signed-in Apps: wait for Games or its Auto Cloak shell');
+ let entry, clickedRetry=false;
+ for(let i=0;i<140&&!entry;i++){
+  for(const p of context.pages())for(const f of p.frames()){
+   try{
+    const url=new URL(f.url());
+    if(url.origin===origin&&entryPath.test(url.pathname)&&await button(f).isVisible())entry=f;
+   }catch(_){}
+  }
+  if(!entry&&!clickedRetry&&!page.isClosed()){
+   const retry=page.getByRole('button',{name:'Open Cosmic',exact:true});
+   if(await retry.isVisible()){
+    await retry.click({timeout:4000});
+    clickedRetry=true;
+   }
+  }
+  if(!entry)await new Promise(resolve=>setTimeout(resolve,200));
+ }
+ requireThat(entry,'Games Entry did not reveal the Apps control');
+ setStage('signed-in Apps: verify the real Games account');
+ await entry.waitForFunction(()=>window.__COSMIC_ACCOUNT_AUTHENTICATED__===true);
+ // Open the real catalog in a normal Cosmic tab, matching the reported
+ // address-bar case. Reuse the tab so the verified Entry UI state is intact.
+ setStage('signed-in Apps: live catalog with the same verified session');
+ const catalogPage=entry.page();
+ await catalogPage.goto(origin+'/apps/apps.html',{waitUntil:'domcontentloaded'});
+ entry=catalogPage.mainFrame();
+ await entry.waitForURL(url=>url.origin===origin&&appsPath.test(url.pathname));
+ setStage('signed-in Apps: verify the account on the catalog itself');
+ await entry.waitForFunction(()=>window.__COSMIC_ACCOUNT_AUTHENTICATED__===true);
+ const tile=entry.locator('.app-card').filter({has:entry.getByText('Cosmic Pr-xy',{exact:true})});
+ setStage('signed-in Apps: actual tile click and exact nested iframe');
+ const [svg]=await Promise.all([
+  entry.page().waitForResponse(r=>r.request().isNavigationRequest()&&isMain(r.url())),
+  tile.getByRole('button',{name:'Open',exact:true}).click(),
+ ]);
+ await entry.waitForURL(url=>url.origin===origin && /^\/apps\/app(?:\.html)?$/.test(url.pathname) &&
+   url.searchParams.getAll('url').length===1 && url.searchParams.get('url')===main &&
+   url.searchParams.get('name')==='Cosmic Pr-xy' && url.searchParams.size===2);
+ requireThat(await entry.locator('#appframe').getAttribute('src')===companion.href,'Tile did not assign the configured Worker');
+ const app=svg.request().frame();
+ requireThat(svg.status()===200 && app.parentFrame()?.parentFrame()===entry &&
+   app.parentFrame()?.url()===companion.href,'Tile did not load the exact SVG inside the configured Worker');
+ const cache=(svg.headers()['x-cache']||'').match(/^(HIT|MISS)(?:[, ]|$)/)?.[1]||'not reported';
+ const age=svg.headers().age;
+ console.log(`::notice title=Signed-in tile frames::Cosmic /apps/app → configured Worker → exact @main/index.svg; HTTP 200; cache=${cache}; age=${/^\d{1,9}$/.test(age||'')?age:'not reported'}; service worker=${svg.fromServiceWorker()}.`);
+ setStage('signed-in Apps: final SVG branding');
+ await app.getByPlaceholder('Search Google or type URL',{exact:true}).waitFor({state:'visible'});
+ await app.waitForFunction(()=>window.__COSMIC_LOOK_RAN__===true&&!!document.getElementById('cosmic-theme-style')&&
+   document.title==='Cosmic Pr-xy'&&Array.from(document.images).some(img=>img.alt==='Cosmic Pr-xy'));
+ const shown=await app.evaluate(()=>{
+  const hiddenLabels=new Set(['games','discord','bookmarks','support us','disable ads','about:blank']);
+  return Array.from(document.querySelectorAll('a,button,span,h1,h2,h3')).some(el=>
+    hiddenLabels.has(el.textContent.trim().replace(/\s+/g,' ').toLowerCase())&&
+    el.getClientRects().length>0&&getComputedStyle(el).visibility==='visible');
+ });
+ requireThat(!shown,'A DogeHub Games or footer control remained visible');
+ console.log('::notice title=Signed-in tile appearance::Theme script and style ran inside the real signed-in tile. Cosmic logo and title displayed; DogeHub Games and footer controls were hidden.');
+}
+
 const temp=await mkdtemp(join(tmpdir(),'cosmic-rook-account-'));
 const netLog=join(temp,'netlog.json');
 let browser, stage='obtain approved Entry and test account', failed=false, navigated=false;
@@ -130,12 +201,12 @@ try{
     if(location.origin===firstParty&&window===window.top)localStorage.setItem('cosmicDeviceIdV1',id);
    },{firstParty:origin,id:device});
    if(!deployed){
-   for(const pin of [candidate,rollback]){
+   for(const pin of useCompanion?[candidate,rollback,retired]:[candidate,rollback]){
     const url=launcher(pin);
-    const res=await worker.fetch(new Request(url),useCompanion?{COSMIC_PRXY_WORKER_URL:companion.href}:{});
+     const res=await worker.fetch(new Request(url),useCompanion?{COSMIC_PRXY_WORKER_URL:companion.href}:{});
     requireThat(res.status===200&&res.headers.has('Content-Security-Policy'),'Candidate Worker did not allow the exact launcher');
     const html=await res.text();
-    const expected=useCompanion&&pin===candidate?companion.href.replaceAll('&','&amp;'):pin;
+    const expected=useCompanion&&pin!==rollback?companion.href.replaceAll('&','&amp;'):pin;
     requireThat(html.includes(`src="${expected}"`),'Candidate Worker emitted an unexpected iframe');
     await context.route(url,route=>route.fulfill({status:res.status,headers:Object.fromEntries(res.headers),body:html}));
    }
@@ -240,6 +311,14 @@ try{
    }
    requireThat(await wispStorage(frame)===(custom??rook),'Rollback changed the active saved Wisp setting');
    console.log(`PASS ${stage}: old pin opened while signed in, ${custom?'custom Wisp':'Rook selection'} remained saved.`);
+   if(useCompanion&&!custom){
+    stage='retired saved tile link: exact current Worker';
+    await page.goto(launcher(retired),{waitUntil:'domcontentloaded'});
+    const migrated=await page.locator('#appframe').getAttribute('src')===companion.href;
+    console.log(`::notice title=Retired tile link::Configured Worker selected: ${migrated}.`);
+    requireThat(migrated,'Retired tile link did not load the configured iframe');
+    await clickSignedInTile(context,page,value=>{stage=value;});
+   }
   }catch(err){
    failed=true;
    const detail=/^(?:Configured Worker did not iframe the exact DogeHub @main URL|Candidate did not offer the exact first-party login link|Login loaded, but the candidate return was not rewritten to the remembered wrapper|Candidate link did not reach the exact first-party login URL|Real account login HTTP \d+|Real Cloud profile verification did not return HTTP 200|Real embedded Cosmic status was not reached before and after sign-in|Candidate changed the saved custom Wisp or did not seed Rook when empty|Rollback changed the active saved Wisp setting)$/.test(err.message)?err.message:'Browser check did not reach the expected state';

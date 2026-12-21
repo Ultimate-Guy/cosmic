@@ -121,12 +121,16 @@ async function clickSignedInTile(context,page,setStage){
   if(!entry)await new Promise(resolve=>setTimeout(resolve,200));
  }
  requireThat(entry,'Games Entry did not reveal the Apps control');
- setStage('signed-in Apps: verified account and live catalog');
+ setStage('signed-in Apps: verify the real Games account');
  await entry.waitForFunction(()=>window.__COSMIC_ACCOUNT_AUTHENTICATED__===true);
- const dismiss=entry.getByRole('button',{name:'Not now',exact:true});
- if(await dismiss.isVisible())await dismiss.click();
- await button(entry).click();
+ // Open the real catalog in a normal Cosmic tab, matching the reported
+ // address-bar case. Reuse the tab so the verified Entry UI state is intact.
+ setStage('signed-in Apps: live catalog with the same verified session');
+ const catalogPage=entry.page();
+ await catalogPage.goto(origin+'/apps/apps.html',{waitUntil:'domcontentloaded'});
+ entry=catalogPage.mainFrame();
  await entry.waitForURL(url=>url.origin===origin&&appsPath.test(url.pathname));
+ setStage('signed-in Apps: verify the account on the catalog itself');
  await entry.waitForFunction(()=>window.__COSMIC_ACCOUNT_AUTHENTICATED__===true);
  const tile=entry.locator('.app-card').filter({has:entry.getByText('Cosmic Pr-xy',{exact:true})});
  setStage('signed-in Apps: actual tile click and exact nested iframe');
@@ -143,7 +147,7 @@ async function clickSignedInTile(context,page,setStage){
    app.parentFrame()?.url()===companion.href,'Tile did not load the exact SVG inside the configured Worker');
  const cache=(svg.headers()['x-cache']||'').match(/^(HIT|MISS)(?:[, ]|$)/)?.[1]||'not reported';
  const age=svg.headers().age;
- console.log(`::notice title=Signed-in tile frames::Cosmic /apps/app → configured Worker → exact @main/index.svg; HTTP 200; cache=${cache}; age=${/^\d{1,9}$/.test(age||'')?age:'not reported'}; service worker=${svg.fromServiceWorker()}; cloaked=${entry!==entry.page().mainFrame()}.`);
+ console.log(`::notice title=Signed-in tile frames::Cosmic /apps/app → configured Worker → exact @main/index.svg; HTTP 200; cache=${cache}; age=${/^\d{1,9}$/.test(age||'')?age:'not reported'}; service worker=${svg.fromServiceWorker()}.`);
  setStage('signed-in Apps: final SVG branding');
  await app.getByPlaceholder('Search Google or type URL',{exact:true}).waitFor({state:'visible'});
  await app.waitForFunction(()=>window.__COSMIC_LOOK_RAN__===true&&!!document.getElementById('cosmic-theme-style')&&

@@ -28,7 +28,7 @@ assert.ok(repair.includes('const checks=[]')&&repair.includes('cosmic-safe-diagn
 assert.ok(repairPage.includes('scripts/cosmic-cloud-profile.js')&&repairPage.includes('scripts/cosmic-repair.js'),
   'Repair Center loads the cloud profile adapter and repair diagnostics');
 assert.ok(cloudProfile.includes("const API="),'Cloud profile adapter has a defined Worker API origin');
-assert.ok(worker.includes('async function fetchAsset(request, env)')&&worker.includes('env.ASSETS.fetch(request)'),
+assert.ok(/async function fetchAsset\(request, env(?:, [^)]*)?\)/.test(worker)&&worker.includes('env.ASSETS.fetch(request)'),
   'Worker exposes ordinary static assets through the configured Assets binding');
 assert.ok(workflow.includes("'scripts/cosmic-chat.js'")&&workflow.includes("'scripts/cosmic-cloud-profile.js'")&&workflow.includes("'scripts/cosmic-spaces.js'"),
   'deployment staging requires all three core scripts to exist');

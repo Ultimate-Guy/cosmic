@@ -1,7 +1,7 @@
 // Manual, non-deploying test. Only candidate wrapper and login.js bytes are
 // served from the checkout. Accounts, Entry, Pages status, CDN and Rook are live.
 // Never emit raw browser network data, API bodies, credentials or tokens.
-import {randomBytes} from 'node:crypto';
+import {createHash,randomBytes} from 'node:crypto';
 import {mkdtemp,readFile,rm} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
@@ -9,13 +9,10 @@ import {chromium} from 'playwright-core';
 import {acquireLiveSessionCookie} from './cosmic-live-session.mjs';
 
 const deployed=process.env.COSMIC_ROOK_DEPLOYED==='true';
-const useCompanion=process.env.COSMIC_ROOK_WORKER==='true';
 let companion;
-if(useCompanion){
- try{companion=new URL(process.env.COSMIC_PRXY_WORKER_URL);}
- catch(_){throw Error('Missing or invalid configured Pr-xy Worker address');}
- if(companion.protocol!=='https:'||companion.username||companion.password||companion.hash)throw Error('Invalid configured Pr-xy Worker address');
-}
+try{companion=new URL(process.env.COSMIC_PRXY_WORKER_URL);}
+catch(_){throw Error('Missing or invalid configured Pr-xy Worker address');}
+if(companion.protocol!=='https:'||companion.username||companion.password||companion.hash)throw Error('Invalid configured Pr-xy Worker address');
 const origin='https://cosmicv2.v75ultimate.workers.dev';
 const originLogin=origin+'/apps/cosmic-pr-xy/login.html';
 const loginJs=origin+'/apps/cosmic-pr-xy/login.js';
@@ -38,7 +35,25 @@ const isMain=raw=>{
 };
 const rollback=cdnBase+'86a8d8fb2872460e0cc9f6d89c31833dbd783fbb/index.svg';
 const retired='https://cosmicpr0xy.p-5778.workers.dev/';
-const launcher=url=>origin+'/apps/app.html?'+new URLSearchParams({url,name:'Cosmic Pr-xy'});
+const launcher=(url,name='Cosmic Pr-xy')=>origin+'/apps/app.html?'+new URLSearchParams({url,name});
+const savedLaunchers=new Map([
+ [launcher(retired),'retired root'], [launcher(retired+'legacy','DogeHub'),'retired path with old label'],
+ [launcher(main,'DogeHub'),'stable target with old label'], [launcher(main)+'&saved=1','stable target with extra fields'],
+ [launcher(main).split('&name=')[0],'stable target without a label'],
+ [launcher(cdnBase+'ed711ffd25eac12377e9b64b7a4d463291600981/index.svg','DogeHub'),'former Apps pin']
+]);
+const base=new URL('.',main).href;
+const routes=['sj2-route','q/r','k'];
+const proxyRoute=url=>routes.find(route=>url.startsWith(`${base}${route}/`));
+const runtimeFiles=['index.svg','chunks/DBPK3IxI.js','sj2/adapter.js'];
+async function stableRuntimeTree(){
+ const res=await fetch('https://api.github.com/repos/Ultimate-Guy/dogehub-staticv2/git/trees/main?recursive=1',{
+  redirect:'error',signal:AbortSignal.timeout(10000)
+ });
+ if(!res.ok)throw Error('Could not verify upstream main');
+ const tree=await res.json();
+ return new Map(tree.tree.filter(item=>item.type==='blob'&&runtimeFiles.includes(item.path)).map(item=>[item.path,item.sha]));
+}
 const worker=deployed?null:(await import('data:text/javascript;base64,'+(await readFile('worker.js')).toString('base64'))).default;
 const candidateLogin=deployed?null:await readFile('apps/cosmic-pr-xy/login.js');
 const requireThat=(pass,message)=>{if(!pass)throw Error(message);};
@@ -133,6 +148,14 @@ async function clickSignedInTile(context,page,setStage){
  setStage('signed-in Apps: verify the account on the catalog itself');
  await entry.waitForFunction(()=>window.__COSMIC_ACCOUNT_AUTHENTICATED__===true);
  const tile=entry.locator('.app-card').filter({has:entry.getByText('Cosmic Pr-xy',{exact:true})});
+ const tab=entry.page();
+ const assets=new Map();
+ let companionResponse;
+ tab.on('response',r=>{
+  if(r.url()===companion.href&&r.request().isNavigationRequest())companionResponse=r;
+  const path=r.url().startsWith(base)?r.url().slice(base.length).split(/[?#]/,1)[0]:null;
+  if(runtimeFiles.includes(path))assets.set(path,r);
+ });
  setStage('signed-in Apps: actual tile click and exact nested iframe');
  const [svg]=await Promise.all([
   entry.page().waitForResponse(r=>r.request().isNavigationRequest()&&isMain(r.url())),
@@ -145,6 +168,8 @@ async function clickSignedInTile(context,page,setStage){
  const app=svg.request().frame();
  requireThat(svg.status()===200 && app.parentFrame()?.parentFrame()===entry &&
    app.parentFrame()?.url()===companion.href,'Tile did not load the exact SVG inside the configured Worker');
+ requireThat(companionResponse?.status()===200 && !companionResponse.request().redirectedFrom() &&
+   !svg.request().redirectedFrom() && !svg.fromServiceWorker(),'The live tile shell redirected or was served by a service worker');
  const cache=(svg.headers()['x-cache']||'').match(/^(HIT|MISS)(?:[, ]|$)/)?.[1]||'not reported';
  const age=svg.headers().age;
  console.log(`::notice title=Signed-in tile frames::Cosmic /apps/app → configured Worker → exact @main/index.svg; HTTP 200; cache=${cache}; age=${/^\d{1,9}$/.test(age||'')?age:'not reported'}; service worker=${svg.fromServiceWorker()}.`);
@@ -160,6 +185,23 @@ async function clickSignedInTile(context,page,setStage){
  });
  requireThat(!shown,'A DogeHub Games or footer control remained visible');
  console.log('::notice title=Signed-in tile appearance::Theme script and style ran inside the real signed-in tile. Cosmic logo and title displayed; DogeHub Games and footer controls were hidden.');
+ setStage('signed-in Apps: latest DogeHub asset bytes and Scram-jet runtime');
+ const shownPage=tab.waitForResponse(r=>proxyRoute(r.url())==='sj2-route'&&r.request().isNavigationRequest()&&r.fromServiceWorker()&&r.status()===200);
+ const address=app.getByPlaceholder('Search Google or type URL',{exact:true});
+ await address.fill(target);
+ await Promise.all([shownPage,address.press('Enter')]);
+ await app.waitForFunction(()=>window.$scramjet?.versionInfo?.version==='2.1.0');
+ const stable=await stableRuntimeTree();
+ for(const name of runtimeFiles){
+  const response=assets.get(name);
+  requireThat(response?.status()===200 && stable.has(name),'Missing reviewed DogeHub asset');
+  const bytes=await response.body();
+  // Git blob IDs identify the exact upstream bytes, not merely the @main URL.
+  const sha=createHash('sha1').update(`blob ${bytes.length}\0`).update(bytes).digest('hex');
+  requireThat(sha===stable.get(name),'Served DogeHub asset was not the current upstream blob');
+ }
+ console.log('::notice title=Signed-in tile version::Actual SVG, launcher chunk, and Scram-jet adapter matched DogeHub main. Scram-jet 2.1.0 handled the public navigation through its scoped service worker.');
+
 }
 
 const temp=await mkdtemp(join(tmpdir(),'cosmic-rook-account-'));
@@ -174,9 +216,7 @@ try{
   const context=await browser.newContext({serviceWorkers:'allow'});
   const page=await context.newPage();
   page.setDefaultTimeout(22000);
-  const base=new URL('.',useCompanion?main:candidate).href;
   const findApp=async()=>{
-   if(!useCompanion)return (await page.locator('#appframe').elementHandle()).contentFrame();
    const deadline=Date.now()+22000;
    while(Date.now()<deadline){
     const found=page.frames().find(frame=>isMain(frame.url()));
@@ -190,8 +230,9 @@ try{
   page.on('response',response=>{
    const url=response.url();
    if(url===statusPath&&response.status()===200)statusChecks++;
-   if(url.startsWith(base)&&/^(?:q\/r\/|k\/)/.test(url.slice(base.length))&&response.request().isNavigationRequest())
-    navs.push({status:response.status(),worker:response.fromServiceWorker(),path:url.slice(base.length).split('?')[0].startsWith('k/')?'k':'q/r'});
+   const path=proxyRoute(url);
+   if(path&&response.request().isNavigationRequest())
+    navs.push({status:response.status(),worker:response.fromServiceWorker(),path});
   });
   try{
    await context.addCookies([{...cookie,httpOnly:true,secure:true,sameSite:'None'}]);
@@ -201,17 +242,15 @@ try{
     if(location.origin===firstParty&&window===window.top)localStorage.setItem('cosmicDeviceIdV1',id);
    },{firstParty:origin,id:device});
    if(!deployed){
-   for(const pin of useCompanion?[candidate,rollback,retired]:[candidate,rollback]){
-    const url=launcher(pin);
-     const res=await worker.fetch(new Request(url),useCompanion?{COSMIC_PRXY_WORKER_URL:companion.href}:{});
+   for(const url of [launcher(candidate),launcher(rollback),...savedLaunchers.keys()]){
+     const res=await worker.fetch(new Request(url),{COSMIC_PRXY_WORKER_URL:companion.href});
     requireThat(res.status===200&&res.headers.has('Content-Security-Policy'),'Candidate Worker did not allow the exact launcher');
     const html=await res.text();
-    const expected=useCompanion&&pin!==rollback?companion.href.replaceAll('&','&amp;'):pin;
+    const expected=url===launcher(rollback)?rollback:companion.href.replaceAll('&','&amp;');
     requireThat(html.includes(`src="${expected}"`),'Candidate Worker emitted an unexpected iframe');
     await context.route(url,route=>route.fulfill({status:res.status,headers:Object.fromEntries(res.headers),body:html}));
    }
    await context.route(loginJs,route=>route.fulfill({contentType:'text/javascript',body:candidateLogin}));
-   if(useCompanion){
    const configUrl=origin+'/api/cosmic-pr-xy/return-config';
    await context.route(configUrl,async route=>{
     const res=await worker.fetch(new Request(configUrl),{COSMIC_PRXY_WORKER_URL:companion.href});
@@ -228,21 +267,20 @@ try{
     return route.fulfill({response,headers});
    });
    }
-   }
    stage=`${label}: signed-out launcher and saved preference`;
-   const direct=useCompanion&&custom!==undefined;
+   const direct=custom!==undefined;
    const launch=await page.goto(direct?companion.href:launcher(candidate),{waitUntil:'domcontentloaded'});
    requireThat(launch?.status()===200,'Exact launcher did not return HTTP 200');
-   if(!direct)requireThat(await page.locator('#appframe').getAttribute('src')===(useCompanion?companion.href:candidate),'Active wrapper did not serve the exact reviewed target');
+   if(!direct)requireThat(await page.locator('#appframe').getAttribute('src')===companion.href,'Active wrapper did not serve the exact reviewed target');
    let frame=await findApp();
    const link=frame.locator('#cg-continue');
    await link.waitFor({state:'visible'});
    requireThat(await wispStorage(frame,custom)===undefined,'Signed-out launcher seeded a setting or profile not clean');
    stage=`${label}: real Cosmic login and exact launcher return`;
-   const expectedReturn=useCompanion?companion.href:launcher(candidate);
+   const expectedReturn=companion.href;
    const expectedLogin=originLogin+'?'+new URLSearchParams({return:expectedReturn});
    const rawLogin=await link.getAttribute('href');
-   const allowedTargets=useCompanion?[main,companion.href]:[candidate];
+   const allowedTargets=[main,companion.href];
    requireThat(allowedTargets.some(url=>rawLogin===originLogin+'?'+new URLSearchParams({return:url})),'Candidate did not offer the exact first-party login link');
    await Promise.all([link.click(),page.waitForURL(expectedLogin,{waitUntil:'domcontentloaded'})]).catch(()=>{
     const current=new URL(page.url());
@@ -263,12 +301,12 @@ try{
    await address.waitFor({state:'visible'});
    requireThat(statusChecks>=2,'Real embedded Cosmic status was not reached before and after sign-in');
    requireThat(await wispStorage(frame)=== (custom??rook),'Candidate changed the saved custom Wisp or did not seed Rook when empty');
-   console.log(`PASS ${label}: real Cosmic login HTTP 200, verified Cloud profile, exact ${useCompanion?'Worker':'launcher'} return, live embedded status, ${custom?'saved custom Wisp preserved':'fresh Rook default'}.`);
-   for(const route of custom?['q/r']:['q/r','k']){
+   console.log(`PASS ${label}: real Cosmic login HTTP 200, verified Cloud profile, exact Worker return, live embedded status, ${custom?'saved custom Wisp preserved':'fresh Rook default'}.`);
+   for(const route of custom?['default']:['default','k']){
     stage=`${label}: real Rook on ${route}`;
     const before=navs.length;
     try{
-     if(route==='q/r'){
+     if(route==='default'){
       await address.fill(target);await address.press('Enter');
      }else{
       // Exercise the same bundled existing controller as the local legacy
@@ -281,10 +319,11 @@ try{
        document.body.append(view.frame);view.go(url);
       },target);
      }
+     const matching=path=>route==='default'?['sj2-route','q/r'].includes(path):path===route;
      const deadline=Date.now()+28000;
      let rendered=false;
      while(Date.now()<deadline&&!rendered){
-      for(const child of page.frames())if(child.url().startsWith(base+route+'/')){
+      for(const child of page.frames())if(matching(proxyRoute(child.url()))){
        try{
         rendered=await child.getByRole('heading',{name:'IANA-managed Reserved Domains',exact:true}).isVisible() &&
           await child.getByText(/example\.com/i).first().isVisible();
@@ -292,7 +331,7 @@ try{
       }
       if(!rendered)await new Promise(r=>setTimeout(r,180));
      }
-     const observed=navs.slice(before).filter(n=>n.path===route);
+     const observed=navs.slice(before).filter(n=>matching(n.path));
      requireThat(rendered&&observed.some(n=>n.status===200&&n.worker)&&!observed.some(n=>n.status>=500),
       `Missing visible page/clean service-worker navigation; HTTP ${observed.map(n=>n.status).join(',')||'none'}`);
      navigated=true;
@@ -304,24 +343,25 @@ try{
    frame=await (await page.locator('#appframe').elementHandle()).contentFrame();
    requireThat(frame.url()===rollback||await frame.waitForURL(rollback,{waitUntil:'domcontentloaded'}).then(()=>true),'Wrong rollback pin');
    await frame.getByPlaceholder('Search Google or type URL',{exact:true}).waitFor({state:'visible'});
-   if(useCompanion){
-    await page.goto(companion.href,{waitUntil:'domcontentloaded'});
-    frame=await findApp();
-    await frame.getByPlaceholder('Search Google or type URL',{exact:true}).waitFor({state:'visible'});
-   }
+   await page.goto(companion.href,{waitUntil:'domcontentloaded'});
+   frame=await findApp();
+   await frame.getByPlaceholder('Search Google or type URL',{exact:true}).waitFor({state:'visible'});
    requireThat(await wispStorage(frame)===(custom??rook),'Rollback changed the active saved Wisp setting');
    console.log(`PASS ${stage}: old pin opened while signed in, ${custom?'custom Wisp':'Rook selection'} remained saved.`);
-   if(useCompanion&&!custom){
-    stage='retired saved tile link: exact current Worker';
-    await page.goto(launcher(retired),{waitUntil:'domcontentloaded'});
-    const migrated=await page.locator('#appframe').getAttribute('src')===companion.href;
-    console.log(`::notice title=Retired tile link::Configured Worker selected: ${migrated}.`);
-    requireThat(migrated,'Retired tile link did not load the configured iframe');
+   if(!custom){
+    for(const [url,label] of savedLaunchers){
+     stage=`saved launcher: ${label}`;
+     const res=await page.goto(url,{waitUntil:'domcontentloaded'});
+     requireThat(res?.status()===200&&await page.locator('#appframe').getAttribute('src')===companion.href,
+       'Saved launcher did not load the configured iframe');
+     await findApp();
+    }
+    console.log('::notice title=Saved and retired launchers::All reviewed variants selected the configured Worker and nested exact @main SVG.');
     await clickSignedInTile(context,page,value=>{stage=value;});
    }
   }catch(err){
    failed=true;
-   const detail=/^(?:Configured Worker did not iframe the exact DogeHub @main URL|Candidate did not offer the exact first-party login link|Login loaded, but the candidate return was not rewritten to the remembered wrapper|Candidate link did not reach the exact first-party login URL|Real account login HTTP \d+|Real Cloud profile verification did not return HTTP 200|Real embedded Cosmic status was not reached before and after sign-in|Candidate changed the saved custom Wisp or did not seed Rook when empty|Rollback changed the active saved Wisp setting)$/.test(err.message)?err.message:'Browser check did not reach the expected state';
+   const detail=/^(?:Configured Worker did not iframe the exact DogeHub @main URL|Candidate did not offer the exact first-party login link|Login loaded, but the candidate return was not rewritten to the remembered wrapper|Candidate link did not reach the exact first-party login URL|Real account login HTTP \d+|Real Cloud profile verification did not return HTTP 200|Real embedded Cosmic status was not reached before and after sign-in|Candidate changed the saved custom Wisp or did not seed Rook when empty|Rollback changed the active saved Wisp setting|Could not verify upstream main|Missing reviewed DogeHub asset|Served DogeHub asset was not the current upstream blob|Saved launcher did not load the configured iframe|The live tile shell redirected or was served by a service worker)$/.test(err.message)?err.message:'Browser check did not reach the expected state';
    console.error(`::error title=Real account Rook check::${stage}: ${detail}`);
   }finally{await context.close();}
  }

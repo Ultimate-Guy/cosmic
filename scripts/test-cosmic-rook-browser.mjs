@@ -9,6 +9,7 @@ import {join} from 'node:path';
 import {chromium} from 'playwright-core';
 
 const origin='https://cosmic-predeploy.example';
+const companion='https://cosmic-companion.example/';
 const cdn='https://cdn.jsdelivr.net/gh/Ultimate-Guy/dogehub-staticv2@main/index.svg';
 const pages='https://ultimate-guy.github.io/dogehub-staticv2/';
 const rook='wss://rook.hciledcloud.com/sync/';
@@ -23,7 +24,7 @@ assert.equal(apps.find(app=>app.name==='Cosmic Pr-xy')?.path,cdn);
 const wrapper=origin+'/apps/app.html?'+new URLSearchParams({url:cdn,name:'Cosmic Pr-xy'});
 const source=await readFile('worker.js');
 const {default:worker}=await import('data:text/javascript;base64,'+source.toString('base64'));
-const response=await worker.fetch(new Request(wrapper),{});
+const response=await worker.fetch(new Request(wrapper),{COSMIC_PRXY_WORKER_URL:companion});
 assert.equal(response.status,200);
 const html=await response.text();
 const temp=await mkdtemp(join(tmpdir(),'cosmic-rook-'));
@@ -31,7 +32,7 @@ const log=join(temp,'network.json');
 const browser=await chromium.launch({executablePath:process.env.CHROME_PATH,headless:true,args:['--no-sandbox',`--log-net-log=${log}`]});
 let stage='load actual pinned CDN inside candidate wrapper';
 const pinnedBase=new URL('.',cdn).href;
-const proxyRoute=url=>url.startsWith(pinnedBase) && /^(?:q\/r\/|k\/)/.test(url.slice(pinnedBase.length));
+const proxyRoute=url=>url.startsWith(pinnedBase) && /^(?:q\/r\/|k\/|sj2-route\/)/.test(url.slice(pinnedBase.length));
 const proxyResponses=new Set();
 let rendered=false, attemptedProxyFrame=false, serviceWorkers=0, errors=0;
 let probeError;
@@ -39,6 +40,7 @@ const pageSignals=new Set();
 try {
   const context=await browser.newContext({serviceWorkers:'allow'});
   await context.route(wrapper,route=>route.fulfill({status:200,headers:Object.fromEntries(response.headers),body:html}));
+  await context.route(companion,route=>route.fulfill({contentType:'text/html',body:`<iframe style="position:fixed;inset:0;width:100%;height:100%;border:0" src="${cdn}"></iframe>`}));
   await context.route(pages,route=>route.fulfill({contentType:'text/html',body:`<!doctype html><script>
     addEventListener('message',event=>{
       if(event.source===parent && event.origin==='https://cdn.jsdelivr.net' && event.data?.type==='dogehub-cosmic-check-request') {
@@ -58,7 +60,7 @@ try {
   else assert.ok(await page.getByRole('heading',{name:probe.heading,exact:true}).isVisible());
   assert.ok(await page.getByText(probe.text).first().isVisible(),'direct page matches the probe');
   await page.goto(wrapper,{waitUntil:'domcontentloaded',timeout:20000});
-  const embed=await (await page.locator('#appframe').elementHandle()).contentFrame();
+  const embed=await (await page.frameLocator('#appframe').locator('iframe').elementHandle()).contentFrame();
   await embed.waitForURL(cdn,{waitUntil:'domcontentloaded',timeout:15000});
   const address=embed.getByPlaceholder('Search Google or type URL',{exact:true});
   await address.waitFor({state:'visible',timeout:20000});

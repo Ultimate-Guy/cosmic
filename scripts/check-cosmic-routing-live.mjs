@@ -72,8 +72,10 @@ async function inventory(){
   }
 }
 const launches=['/apps/app.html','/apps/app'].flatMap(path=>[
-  [main,expectedFrame], [cdn,configured?expectedFrame:cdn], [legacy+'/',expectedFrame], [rollback,rollback]
+  [main,expectedFrame], [cdn,expectedFrame], [legacy+'/',expectedFrame], [rollback,rollback]
 ].map(([target,frame])=>({url:launcher(target).replace('/apps/app.html?',path+'?'),frame})));
+launches.push({url:launcher(main).replace(/name=.*/, 'name=DogeHub'),frame:expectedFrame},
+  {url:launcher(legacy+'/legacy').replace(/&name=.*/,''),frame:expectedFrame});
 async function verifyLiveRoutes() {
   const [marker,root,...embeds]=await Promise.all([
     get(cosmic+'/api/deployment-status'),publicProbe(cosmic+'/'),...launches.map(({url})=>get(url))

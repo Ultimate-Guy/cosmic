@@ -21,10 +21,12 @@ for(const path of ['/apps/app','/apps/app.html']){
     assert.match(res.headers.get('content-security-policy'),/; frame-src https:\/\/wrapper\.test; frame-ancestors 'self';/);
     assert.equal((await get(launch(path,target),env,'HEAD')).body,null);
   }
-  for(const legacy of [launch(path,retired+'other'),launch(path,retired)+'&extra=1',launch(path,retired)+'&name=Cosmic+Pr-xy']){
-    const prior=await get(legacy);
-    assert.ok((await prior.text()).includes(`src="${pin}"`));
-    assert.doesNotMatch(prior.headers.get('content-security-policy'),/frame-src https:\/\/wrapper\.test/);
+  for(const saved of [launch(path,retired+'other'),launch(path,retired)+'&extra=1',
+    launch(path,main)+'&name=DogeHub',origin+path+'?'+new URLSearchParams({url:main}),
+    origin+path+'?'+new URLSearchParams({url:pin,name:'DogeHub'})]){
+    const res=await get(saved);
+    assert.equal(res.status,200);
+    assert.ok((await res.text()).includes('src="https://wrapper.test/launch?one=a&amp;two=b"'));
   }
   const prior=await get(launch(path,rollback));
   assert.ok((await prior.text()).includes(`src="${rollback}"`));
@@ -36,12 +38,16 @@ const body=await status.text();
 assert.ok(body.includes('["https://ultimate-guy.github.io"].includes(event.origin)'));
 assert.match(body,/signedIn:false, entry:false/);
 for(const setting of [undefined,origin,'http://wrapper.test/','https://user:password@wrapper.test/','https://wrapper.test/#hash','https://wrapper.test:5000/','https://cdn.jsdelivr.net/foo','https://cosmicpr0xy.p-5778.workers.dev/']){
-  const res=await get(launch('/apps/app.html',pin),{COSMIC_PRXY_WORKER_URL:setting});
-  assert.ok((await res.text()).includes(`src="${pin}"`));
-  const fallback=await get(launch('/apps/app.html',retired),{COSMIC_PRXY_WORKER_URL:setting});
-  assert.ok((await fallback.text()).includes(`src="${main}"`));
+  for(const target of [main,pin,retired]){
+    const res=await get(launch('/apps/app.html',target),{COSMIC_PRXY_WORKER_URL:setting});
+    assert.equal(res.status,503);
+    assert.equal(res.headers.get('cache-control'),'no-store');
+    assert.doesNotMatch(await res.text(),/iframe|https:/);
+  }
 }
-for(const invalid of [launch('/apps/app.html',url),launch('/apps/app.html',pin+'?other=1'),launch('/apps/app.html',pin)+'&url='+encodeURIComponent(rollback)]){
+const ambiguous=await get(launch('/apps/app.html',pin)+'&url='+encodeURIComponent(rollback));
+assert.equal(ambiguous.status,400);
+for(const invalid of [launch('/apps/app.html',url),launch('/apps/app.html',pin+'?other=1')]){
   const response=await get(invalid);
   assert.doesNotMatch(response.headers.get('content-security-policy')||'',/frame-src https:\/\/wrapper\.test/);
 }

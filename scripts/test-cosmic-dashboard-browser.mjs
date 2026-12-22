@@ -53,7 +53,7 @@ try{
   await page.goto(base+'/',{waitUntil:'domcontentloaded'});
   await page.locator('#cc-'+mode).waitFor({state:'visible',timeout:15000});
   const [popup]=await Promise.all([page.waitForEvent('popup'),page.locator('#cc-'+mode).click()]);
-  assert.match(popup.url(),mode==='blank'?/^about:blank$/:/^blob:/);
+  await popup.waitForURL(mode==='blank'?/^about:blank$/:/^blob:/,{timeout:10000});
   const inner=popup.frameLocator('#cosmic-frame');
   await inner.locator('#cc-dashboard').waitFor({state:'visible',timeout:15000});
   await popup.waitForFunction(()=>document.title==='Home'&&!!document.querySelector('link[rel~="icon"]'),null,{timeout:10000});

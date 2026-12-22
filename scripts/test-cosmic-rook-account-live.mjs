@@ -110,20 +110,28 @@ async function wispStorage(frame,custom){
 // Use the real Games Entry UI, Apps catalog and tile. Follow the default
 // Auto Cloak popup if it opens; do not preseed account or Entry UI flags.
 async function clickSignedInTile(context,page,setStage){
- const entryPath=/^\/pages\/lessons\/lessons(?:\.html)?$/;
+ const entryPath=/^\/(?:index\.html|pages\/lessons\/lessons(?:\.html)?)?$/;
  const appsPath=/^\/apps\/apps(?:\.html)?$/;
  const button=frame=>frame.getByRole('button',{name:'Apps',exact:true});
- setStage('signed-in Apps: Games accepts the server-issued Entry cookie');
- await page.goto(origin+'/pages/lessons/lessons.html',{waitUntil:'domcontentloaded'});
- // Games restores Entry from the server-confirmed cookie and re-verifies
- // the stored account. A fresh password submission would race that UI.
- setStage('signed-in Apps: wait for Games or its Auto Cloak shell');
+ const homeHops=[];
+ const traceHome=r=>{
+  if(!r.isNavigationRequest())return;
+  const url=new URL(r.url());
+  if(url.origin===origin)homeHops.push(url.pathname);
+ };
+ if(deployed)context.on('request',traceHome);
+ setStage('signed-in Apps: workspace accepts the server-issued Entry cookie');
+ await page.goto(deployed?origin+'/':origin+'/pages/lessons/lessons.html',{waitUntil:'domcontentloaded'});
+ // The workspace restores Entry from the server-confirmed cookie and
+ // re-verifies the stored account without a password form or injected flags.
+ setStage('signed-in Apps: wait for the workspace or its Auto Cloak shell');
  let entry, clickedRetry=false;
  for(let i=0;i<140&&!entry;i++){
   for(const p of context.pages())for(const f of p.frames()){
    try{
     const url=new URL(f.url());
-    if(url.origin===origin&&entryPath.test(url.pathname)&&await button(f).isVisible())entry=f;
+    if(url.origin===origin&&entryPath.test(url.pathname)&&
+       (await button(f).isVisible()||await f.locator('#cc-root .cc-feature').first().isVisible()))entry=f;
    }catch(_){}
   }
   if(!entry&&!clickedRetry&&!page.isClosed()){
@@ -135,9 +143,15 @@ async function clickSignedInTile(context,page,setStage){
   }
   if(!entry)await new Promise(resolve=>setTimeout(resolve,200));
  }
- requireThat(entry,'Games Entry did not reveal the Apps control');
- setStage('signed-in Apps: verify the real Games account');
+ requireThat(entry,'Workspace did not reveal an authenticated app launch surface');
+ setStage('signed-in Apps: verify the real workspace account');
  await entry.waitForFunction(()=>window.__COSMIC_ACCOUNT_AUTHENTICATED__===true);
+ if(deployed){
+  context.off('request',traceHome);
+  requireThat(entry.url().startsWith(origin+'/?') && !homeHops.some(path=>path.startsWith('/pages/lessons/lessons')),
+    'Signed Home went through Games instead of cloaking Command Center directly');
+  console.log('::notice title=Real Home Auto Cloak::Returning account reached Command Center in the cloak; no Games or Entry documents were requested.');
+ }
  // Open the real catalog in a normal Cosmic tab, matching the reported
  // address-bar case. Reuse the tab so the verified Entry UI state is intact.
  setStage('signed-in Apps: live catalog with the same verified session');
@@ -361,7 +375,7 @@ try{
    }
   }catch(err){
    failed=true;
-   const detail=/^(?:Configured Worker did not iframe the exact DogeHub @main URL|Candidate did not offer the exact first-party login link|Login loaded, but the candidate return was not rewritten to the remembered wrapper|Candidate link did not reach the exact first-party login URL|Real account login HTTP \d+|Real Cloud profile verification did not return HTTP 200|Real embedded Cosmic status was not reached before and after sign-in|Candidate changed the saved custom Wisp or did not seed Rook when empty|Rollback changed the active saved Wisp setting|Could not verify upstream main|Missing reviewed DogeHub asset|Served DogeHub asset was not the current upstream blob|Saved launcher did not load the configured iframe|The live tile shell redirected or was served by a service worker)$/.test(err.message)?err.message:'Browser check did not reach the expected state';
+   const detail=/^(?:Configured Worker did not iframe the exact DogeHub @main URL|Candidate did not offer the exact first-party login link|Login loaded, but the candidate return was not rewritten to the remembered wrapper|Candidate link did not reach the exact first-party login URL|Real account login HTTP \d+|Real Cloud profile verification did not return HTTP 200|Real embedded Cosmic status was not reached before and after sign-in|Candidate changed the saved custom Wisp or did not seed Rook when empty|Rollback changed the active saved Wisp setting|Could not verify upstream main|Missing reviewed DogeHub asset|Served DogeHub asset was not the current upstream blob|Signed Home went through Games instead of cloaking Command Center directly|Saved launcher did not load the configured iframe|The live tile shell redirected or was served by a service worker)$/.test(err.message)?err.message:'Browser check did not reach the expected state';
    console.error(`::error title=Real account Rook check::${stage}: ${detail}`);
   }finally{await context.close();}
  }

@@ -28,7 +28,7 @@ const server=http.createServer(async(req,res)=>{
   const url=new URL(req.url,origin);
   const form=req.method==='POST'&&url.pathname==='/api/entry-auth';
   let response;
-  if(form||url.searchParams.has('mathFixture')||([entryPath,canonicalEntryPath].includes(url.pathname)&&req.headers.cookie?.includes('study_session='))){
+  if(form||url.searchParams.has('mathFixture')||([entryPath,canonicalEntryPath,'/','/index.html'].includes(url.pathname)&&req.headers.cookie?.includes('study_session='))){
    const chunks=[];
    if(form)for await(const chunk of req)chunks.push(chunk);
    response=await worker.fetch(new Request(url,{method:req.method,headers:req.headers,body:form?Buffer.concat(chunks):undefined}),env);
@@ -107,6 +107,8 @@ try{
   await new Promise(resolve=>setTimeout(resolve,350));
   return route.fallback();
  });
+ const homeHops=[];
+ fresh.on('request',request=>{if(request.isNavigationRequest()&&new URL(request.url()).origin===origin)homeHops.push(new URL(request.url()).pathname);});
  const original=await fresh.newPage();
  await original.goto(origin+'/?mathFixture=1');
  const mathForm=original.locator('#study-signin form');
@@ -114,7 +116,7 @@ try{
  await mathForm.locator('[name=admin_password]').fill('test-owner-approval');
  assert.equal(fresh.pages().length,1,'no cloak launches on the math page');
  await mathForm.getByRole('button',{name:'Enter',exact:true}).click();
- await original.waitForURL('**'+canonicalEntryPath);
+ await original.waitForURL(origin+'/');
  const signup=original.locator('#cosmic-required-account');
  await signup.locator('[name=username]').fill('NewPlayer');
  await signup.locator('[name=password]').fill('fixture-password');
@@ -133,7 +135,8 @@ try{
  assert.equal(popup.url(),'about:blank');
  const dashboard=popup.frameLocator('#cosmic-entry-frame');
  await dashboard.locator('#cc-root .cc-feature').waitFor();
- assert.deepEqual(freshNavigations,['/'],'Home renders from the first cloak document: no repeated Entry navigation');
+ assert.deepEqual(freshNavigations,['/?cosmicCloakShell=1&cosmicCloakMode=blank'],'Home renders from the first cloak document');
+ assert.deepEqual(homeHops,['/','/api/entry-auth','/','/'],'Signed Home never requests Games before or inside the cloak');
  assert.equal(await dashboard.locator('.cc-no-cloak, #cc-auto-none, #cosmic-entry-cloak').count(),0);
  // Settings can change future launches to Blob but cannot disable cloak.
  const settings=await fresh.newPage();
@@ -148,10 +151,29 @@ try{
  const returning=await fresh.newPage();
  // A new top-level tab shares signed Entry/account storage, but not sessionStorage.
  const expectedBlob=returning.waitForEvent('popup');
- await returning.goto(origin+entryPath);
+ await returning.goto(origin+'/');
  const blob=await expectedBlob;
  await blob.locator('#cosmic-entry-frame').waitFor();
  assert.match(blob.url(),/^blob:/);
+ await blob.frameLocator('#cosmic-entry-frame').locator('#cc-root .cc-feature').waitFor();
+ // A browser that blocks automatic windows still retries straight to Home.
+ const blockedHome=await fresh.newPage();
+ await blockedHome.addInitScript(()=>{
+  if(window!==window.top)return;
+  const open=window.open;
+  window.open=(...args)=>navigator.userActivation.isActive?open.apply(window,args):null;
+ });
+ await blockedHome.goto(origin+'/');
+ const retryHome=blockedHome.getByRole('button',{name:'Open Cosmic',exact:true});
+ await retryHome.waitFor();
+ assert.equal(new URL(blockedHome.url()).pathname,'/');
+ assert.equal(await blockedHome.locator('#cc-root').isVisible(),false);
+ const reopened=blockedHome.waitForEvent('popup');
+ await retryHome.click();
+ const retriedHome=await reopened;
+ await retriedHome.frameLocator('#cosmic-entry-frame').locator('#cc-root .cc-feature').waitFor();
+ assert.equal(await retriedHome.frameLocator('#cosmic-entry-frame').locator('#site-content').count(),0);
+ await retriedHome.close();
  // A signed-in account in a new Studio tab needs a fresh tab handoff.
  const studio=await fresh.newPage();
  freshNavigations.length=0;
@@ -189,7 +211,7 @@ try{
  await signIn(blobLoginPage,'BlobPlayer');
  const blobCloak=await reserved;
  await blobCloak.waitForURL(/^blob:/);
- await blobCloak.frameLocator('#cosmic-entry-frame').locator('#site-content').waitFor();
+ await blobCloak.frameLocator('#cosmic-entry-frame').locator('#cc-root .cc-feature').waitFor();
  await blobLogin.close();
 
  // An older disabled preference and skip flag can't bypass the launch even if

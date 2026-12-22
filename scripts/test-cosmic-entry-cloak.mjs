@@ -15,7 +15,7 @@ const [entryCloak,lessons,commandCenter,gameShell,indexHtml,panicScript]=await P
 
 assert.ok(indexHtml.includes('scripts/cosmic-entry-cloak.js'));
 assert.ok(panicScript.includes("sessionStorage.removeItem('cosmicCloakSessionV1')"));
-assert.ok(lessons.includes('scripts/cosmic-entry-cloak.js?v=cosmic-entry-cloak-v12-direct-destination'));
+assert.ok(lessons.includes('scripts/cosmic-entry-cloak.js?v=cosmic-entry-cloak-v13-command-center'));
 assert.ok(lessons.includes('if(window.CosmicAutoCloak?.start())return;showGames()'),
   'Games Entry cloaks after login, before revealing games or consuming a pending destination');
 assert.ok(entryCloak.includes("entryUrl.searchParams.set('cosmicCloakShell', '1')")&&entryCloak.includes('frame.src=target'));
@@ -63,7 +63,7 @@ assert.ok(parentScript.includes('cosmic-request-tab-cloak')&&parentScript.includ
 
 let messageHandler=null;
 let frameLoadHandler=null;const postedCloakRequests=[];
-const frame={contentWindow:{postMessage(message,targetOrigin){postedCloakRequests.push({message,targetOrigin});}},src:'',addEventListener(type,handler){if(type==='load')frameLoadHandler=handler;}};
+const frame={contentWindow:{location:{origin:'https://cosmic.example'},postMessage(message,targetOrigin){postedCloakRequests.push({message,targetOrigin});}},src:'',addEventListener(type,handler){if(type==='load')frameLoadHandler=handler;}};
 const icons=new Map();
 const parentDocument={
   title:'Cosmic',
@@ -98,7 +98,7 @@ messageHandler({source:frame.contentWindow,origin:'https://cosmic.example',data:
 assert.equal(parentDocument.title,'Cosmic','selecting None restores the outer Cosmic title');
 assert.equal(parentDocument.getElementById('cosmic-entry-shell-cloak-icon').href,'data:image/x-icon;base64,ZGVmYXVsdA==');
 messageHandler({source:frame.contentWindow,origin:'https://cosmic.example',data:{type:'cosmic-dashboard'}});
-assert.equal(frame.src,'https://cosmic.example/pages/lessons/lessons.html?cosmicCloakShell=1','the existing Dashboard handoff still works');
+assert.equal(frame.src,'https://cosmic.example/','Dashboard always targets Command Center');
 
 // The shortened path is only available from Entry after verified account
 // authentication, and never starts an unreviewed or cross-origin frame.
@@ -109,17 +109,19 @@ for (const [auth,from,to,fast] of [
   [true,'/pages/lessons/lessons','/offline-packs.html?view=a%20b#chapter',true],
   [true,'/pages/lessons/lessons.html','/cosmic-studio?view=mine#offline',true],
   [true,'/pages/lessons/lessons','/',true],
-  [true,'/pages/lessons/lessons','https://other.example/',false],
+  [true,'/pages/lessons/lessons','https://other.example/','/'],
+  [true,'/pages/lessons/lessons',null,'/'],
+  [true,'/pages/lessons/lessons?cosmicPlatformTour=1',null,false],
   [true,'/pages/lessons/lessons','/apps/app.html',false],
   [true,'/','/offline-packs.html',false],
   [false,'/pages/lessons/lessons','/offline-packs.html',false],
 ]) {
   const root='https://cosmic.example';
-  const candidate=new URL(to,root).href;
+  const candidate=to===null?null:new URL(to,root).href;
   const fastTarget=new Function('window','sessionStorage','PENDING_DESTINATION_KEY',
     entryCloak.slice(directStart,directEnd)+'; return fastEntryDestination;')(
     {__COSMIC_ACCOUNT_AUTHENTICATED__:auth},{getItem:()=>candidate},'cosmicPendingProtectedDestinationV1');
-  assert.equal(fastTarget(new URL(from,root))?.href,fast?candidate:undefined);
+  assert.equal(fastTarget(new URL(from,root))?.href,typeof fast==='string'?new URL(fast,root).href:fast?candidate:undefined);
 }
 
 // Verify Auto Cloak still launches on any Cosmic page even if a stale cosmicCloakSessionV1
@@ -137,7 +139,8 @@ for (const startUrl of ['https://cosmic.example/', 'https://cosmic.example/cosmi
   class ShellParser {
     parseFromString(html) {
       assert.match(html, /id="cosmic-entry-frame"/);
-      assert.match(html, /fixture=latest&cosmicCloakShell=1&cosmicCloakMode=blank#exact/);
+      if (startUrl.includes('/pages/lessons/')) assert.match(html, /var target="https:\/\/cosmic\.example\/"/);
+      else assert.match(html, /fixture=latest&cosmicCloakShell=1&cosmicCloakMode=blank#exact/);
       return {
         head: {childNodes: ['icon']}, body: {childNodes: ['frame']},
         querySelectorAll: () => [{textContent: 'bridge', remove() {}}, {textContent: 'loader', remove() {}}]
@@ -320,8 +323,9 @@ assert.ok(requiredAccount.includes('if (window.__COSMIC_ENTRY_CLOAK_LAUNCHED__) 
   'cosmic-required-account.js must not hijack the opener tab with sendToEntry while Auto Cloak is launching');
 assert.ok(generatedShell.includes('cosmic-cloak-shell-ready'),
   'Entry cloak shell HTML must send cosmic-cloak-shell-ready to its opener');
-assert.ok(generatedShell.includes('setTimeout(notifyOpenerReady,0)') && generatedShell.includes('bootShellScripts();'),
-  'Entry cloak shell HTML must boot scripts immediately and schedule fast next-tick opener redirect');
+assert.ok(!generatedShell.includes('setTimeout(notifyOpenerReady,0)') && generatedShell.includes('bootShellScripts();') &&
+  generatedShell.includes('frameLoaded=true;requestCloak();injectFromFrame();notifyOpenerReady();'),
+  'Entry cloak loads in parallel, but only releases the opener after a real frame load');
 assert.ok(!generatedShell.includes('setTimeout(bootShellScripts,25)') && !generatedShell.includes('setTimeout(notifyOpenerReady,1600)'),
   'Entry cloak shell HTML must not reintroduce 25ms/1600ms redirect stalls');
 const ccJs = await read('./cosmic-command-center.js');

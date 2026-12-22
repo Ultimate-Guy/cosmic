@@ -26,6 +26,7 @@ __pycache__/
 /scripts/measure-*.mjs
 /scripts/cosmic-live-session.mjs
 /scripts/cosmic-native-favicon-observer.mjs
+/scripts/cosmic-prxy-reviewed-cdn.mjs
 /scripts/cosmic-game-health-evidence.mjs
 /scripts/cosmic-iframe-validation-utils.cjs
 

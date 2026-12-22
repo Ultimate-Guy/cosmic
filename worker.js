@@ -11133,9 +11133,7 @@ function cosmicDogeHubLauncher(request,env,frame,{fromApps=false}={}) {
   let suppressClick = false;
   function place(left, top) {
     const {width, height} = home.getBoundingClientRect();
-    home.style.right = 'auto';
-    home.style.bottom = 'auto';
-    home.style.left = Math.max(0, Math.min(innerWidth - width, left)) + 'px';
+${fromApps?"    home.style.right = 'auto';\n    home.style.bottom = 'auto';\n":''}    home.style.left = Math.max(0, Math.min(innerWidth - width, left)) + 'px';
     home.style.top = Math.max(0, Math.min(innerHeight - height, top)) + 'px';
   }
   home.addEventListener('click', event => {

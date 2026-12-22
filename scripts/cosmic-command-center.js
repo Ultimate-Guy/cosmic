@@ -721,7 +721,7 @@ function warp(){
     sessionStorage.removeItem('cosmicGamesAccessGrantedV1');
     sessionStorage.removeItem('cosmicGuestModeV1');
   }catch(_){}
-  location.href=dashboardTarget();
+  location.href=new URL(BASE+'pages/lessons/lessons.html',location.href).href;
 }
 function performWarp(){
   if(!items.length){toast('No Warp targets are available yet.');return;}
@@ -734,7 +734,7 @@ function missions(){const defs=[['3 Quick Games',['2048','3Dash','Among Us']],['
 function profileModal(){const p=profile();const m=modal('<h2>Local Cosmic Profile</h2><p>Stored only on this device. No account is required.</p><label>Name<input id="cc-name" value="'+safe(p.localName||user())+'" maxlength="28" style="width:100%;padding:9px;background:#02080d;color:white;border:1px solid #2dccff;border-radius:8px"></label><br><button class="cc-btn primary" id="cc-save">Save</button>');m.querySelector('#cc-save').onclick=()=>{const q=profile();q.localName=m.querySelector('#cc-name').value.trim()||user();write(q);m.classList.remove('show');render()}}
 function performanceModal(){const current=load('cosmicPerformanceModeV1','Balanced');const m=modal('<h2>Adaptive Performance</h2><p>Low reduces animation and effects. Balanced keeps the normal Cosmic experience. Full keeps visual effects enabled.</p>'+['Low','Balanced','Full'].map(x=>'<button class="cc-btn '+(x===current?'primary':'')+'" data-mode="'+x+'" style="width:100%;margin:4px 0;text-align:left">'+x+'</button>').join(''));m.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{save('cosmicPerformanceModeV1',b.dataset.mode);document.documentElement.style.scrollBehavior=b.dataset.mode==='Low'?'auto':'smooth';m.classList.remove('show');toast('Performance mode: '+b.dataset.mode)})}
 function quick(){const m=modal('<h2>Quick Actions</h2><div class="cc-grid">'+[['games','Open Games'],['apps','Open Apps'],['warp','Warp Me Somewhere'],['missions','Missions'],['profile','Local Profile'],['performance','Performance'],['settings','Settings']].map(x=>'<button class="cc-quick" data-q="'+x[0]+'">'+x[1]+'</button>').join('')+'</div>');m.querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>{m.classList.remove('show');action(b.dataset.q)})}
-function dashboardTarget(){return new URL(BASE+'pages/lessons/lessons.html',location.href).href}
+function dashboardTarget(){return new URL(BASE,location.origin).href}
 function showPopupBlockedNotice(type){
   const mode=type==='blank'?'About:Blank':'Blob';
   const m=modal('', '<h2>Popups are blocked</h2><p>Cosmic Auto Cloak needs popups to open its cloaked window.</p><p><b>Allow popups for Cosmic</b> in your browser, then press <b>Try Again</b>.</p><p style="color:#8199a5;font-size:.78rem">In Chrome, use the pop-up blocked icon in the address bar or Site settings and allow pop-ups for this site.</p><div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px"><button class="cc-btn" id="cc-popup-cancel">Not now</button><button class="cc-btn primary" id="cc-popup-retry">Try Again</button></div>');

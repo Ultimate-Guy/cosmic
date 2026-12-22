@@ -10374,7 +10374,7 @@ function assetResponse(response) {
   return new Response(response.body, { status: response.status, statusText: response.statusText, headers });
 }
 
-async function fetchAsset(request, env) {
+async function fetchAsset(request, env, entrySessionOk = false) {
   if (!env?.ASSETS?.fetch) {
     return new Response('Cosmic static asset binding is unavailable.', {
       status: 503,
@@ -10385,8 +10385,13 @@ async function fetchAsset(request, env) {
   const contentType = source.headers.get('Content-Type') || '';
   if (request.method === 'GET' && source.ok && /text\/html/i.test(contentType)) {
     const url = new URL(request.url);
-    const html = injectCosmicPageTools(injectCosmicNotificationToasts(await source.text(), url.href), url.href);
+    let html = injectCosmicPageTools(injectCosmicNotificationToasts(await source.text(), url.href), url.href);
     const headers = new Headers(source.headers);
+    if (entrySessionOk && (url.pathname==='/' || url.pathname==='/index.html')) {
+      html=html.replace(/<head\b[^>]*>/i, head=>head+'\n<script>window.__COSMIC_HOME_ENTRY_VERIFIED__=true;</script>');
+      headers.set('Cache-Control','private, no-store');
+      headers.set('CDN-Cache-Control','no-store');
+    }
     headers.set('Content-Type', 'text/html; charset=UTF-8');
     headers.delete('Content-Length');
     headers.delete('Content-Encoding');
@@ -11617,7 +11622,7 @@ export default {
       if (hub) return cosmicWithDeviceCookie(hub,request);
       const gameHtml = await serveGameHtmlAsset(request, env);
       if (gameHtml) return cosmicWithDeviceCookie(gameHtml,request);
-      return cosmicWithDeviceCookie(await fetchAsset(request, env),request);
+      return cosmicWithDeviceCookie(await fetchAsset(request, env, entrySessionOk),request);
     }
     return cosmicWithDeviceCookie(await fetchAsset(request, env),request);
   }

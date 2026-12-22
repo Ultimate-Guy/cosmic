@@ -312,7 +312,12 @@ try {
   const formCookie = cookieFrom(formGood);
   const formHolderRoot = await worker.fetch(browser('/', { Cookie: formCookie }), env);
   assert.equal(formHolderRoot.status, 200);
-  assert.ok((await formHolderRoot.text()).includes('cc-root'), 'form-minted session releases the real root shell');
+  const signedHome=await formHolderRoot.text();
+  assert.ok(signedHome.includes('cc-root'), 'form-minted session releases the real root shell');
+  assert.match(signedHome,/__COSMIC_HOME_ENTRY_VERIFIED__=true/, 'Home may restore Entry only after server verification');
+  assert.match(formHolderRoot.headers.get('cache-control'),/no-store/);
+  const unsignedHome=await worker.fetch(browser('/'),env);
+  assert.doesNotMatch(await unsignedHome.text(),/__COSMIC_HOME_ENTRY_VERIFIED__/, 'public root never carries the signed Home marker');
 
   const approvedForm = await worker.fetch(new Request(ORIGIN + '/api/entry-auth', {
     method:'POST', headers:{Cookie:formCookie}, body:new URLSearchParams({code: ENTRY_CODE})

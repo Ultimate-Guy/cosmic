@@ -110,7 +110,7 @@ assert.ok(lessons.includes("document.documentElement.style.overflowY='auto'")&&l
 assert.ok(deployWorkflow.includes("'cosmic-required-account.js':build_tag")&&
   deployWorkflow.includes("'scripts/cosmic-required-account.js?build='"),
   'the deploy workflow cache-busts the shared account gate and verifies the built login popup asset');
-assert.ok(lessons.includes("scripts/cosmic-required-account.js?v=cosmic-entry-account-gate-v5-cloak-reservation")&&
+assert.ok(lessons.includes("scripts/cosmic-required-account.js?v=cosmic-entry-account-gate-v6-home")&&
   /scripts\/cosmic-hub\.js\?build=[^"']+/.test(lessons),
   'Games page requests the current account gate and a versioned Hub script (the deploy workflow may rewrite its build tag)');
 assert.ok(hub.includes("#cosmic-account{position:fixed;left:12px;top:82px;right:auto;") &&
@@ -129,13 +129,13 @@ assert.ok(requiredAccount.includes("request('/site-ban-appeals'")&&requiredAccou
 assert.ok(appShell.includes("sessionStorage.getItem('cosmicGamesAccessGrantedV1')==='1'")&&appShell.includes("location.replace('../pages/lessons/lessons.html')"), 'direct app-wrapper URLs must return to Entry before setting iframe src');
 assert.ok(appsPage.includes("sessionStorage.getItem('cosmicGamesAccessGrantedV1')==='1'")&&appsPage.includes("location.replace('../pages/lessons/lessons.html')"), 'direct Apps catalog access must return to Entry');
 assert.ok(commandCenter.includes('function resolveLaunchTarget(x)')&&commandCenter.includes("u.searchParams.set('shell','cosmic-loader-v11-recovery-rearm')"), 'Command Center recent/pinned launches must use the guarded shell and handle absolute imported-game URLs');
-assert.ok(rootPage.includes('cosmic-required-account.js?v=cosmic-entry-account-gate-v5-cloak-reservation')&&
+assert.ok(rootPage.includes('cosmic-required-account.js?v=cosmic-entry-account-gate-v6-home')&&
   rootPage.includes("sessionStorage.getItem('cosmicGamesUnlocked') === '1'")&&
   rootPage.includes("location.replace(entryUrl.href)"),
   'direct Cosmic Dashboard navigation must return to Entry and load the verified account gate before rendering');
 assert.ok(commandCenter.includes("sessionStorage.setItem('cosmicWarpRequireAdminV1','1')")&&
   commandCenter.includes("sessionStorage.removeItem('cosmicGamesUnlocked')")&&
-  commandCenter.includes("location.href=dashboardTarget()")&&commandCenter.includes("params.get('cosmicWarp')==='resume'"),
+  commandCenter.includes("location.href=new URL(BASE+'pages/lessons/lessons.html',location.href).href")&&commandCenter.includes("params.get('cosmicWarp')==='resume'"),
   'Warp must clear old Entry access, require fresh admin verification, and resume only after account authentication');
 assert.ok(commandCenter.includes('function hasVerifiedEntryAccess()')&&commandCenter.includes("sessionStorage.getItem('cosmicGamesAccessGrantedV1')==='1'"),
   'game launches must require both the current Entry session and a verified Cloud account session');

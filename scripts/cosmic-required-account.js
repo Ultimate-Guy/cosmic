@@ -237,6 +237,11 @@
     return current?.username === verifiedAccount.username && savedAccountToken(current) === verifiedAccount.token
       ? verifiedAccount.username : '';
   }
+  function grantNonEntryAccess() {
+    if (!isEntryPage && hasEntry()) {
+      try { sessionStorage.setItem('cosmicGamesAccessGrantedV1','1'); } catch (_) {}
+    }
+  }
   function activateVerifiedAccount(account) {
     verifiedAccount = {username: account.username, token: savedAccountToken(account)};
     window.__COSMIC_ACCOUNT_AUTH_VERIFICATION_PENDING__ = false;
@@ -601,6 +606,7 @@
     const finishAuthenticatedLogin=async(account)=>{
       if(!account?.account_token||!(await verify(account)))throw new Error('account-verification-failed');
       activateVerifiedAccount(account);
+      grantNonEntryAccess();
       dismissOverlay(overlay);
       window.__COSMIC_ACCOUNT_AUTHENTICATED__=true;
       try{window.dispatchEvent(new Event('cosmic-account-authenticated'));}catch(_){}
@@ -1004,9 +1010,7 @@
     if (verified && sameStoredAccount) {
       const activeAccount={...existing,account_token:existingToken};
       activateVerifiedAccount(activeAccount);
-      if (!isEntryPage && hasEntry()) {
-        try { sessionStorage.setItem('cosmicGamesAccessGrantedV1','1'); } catch (_) {}
-      }
+      grantNonEntryAccess();
       dismissOverlay();
       window.__COSMIC_ACCOUNT_AUTHENTICATED__ = true;
       try { window.dispatchEvent(new Event('cosmic-account-authenticated')); } catch (_) {}

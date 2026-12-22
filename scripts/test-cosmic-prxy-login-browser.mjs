@@ -256,14 +256,14 @@ try {
     await page.close();
   }
 
-  for(const value of [null,allowed,companion,canonical]){
+  for(const value of [null,allowed,companion,canonical,canonical.replace(/name=.*/,'name=DogeHub')]){
     const page=await open({entry:true,withCompanion:true,companionReturn:allowed});
     await page.goto(origin+loginPath+(value?'?'+new URLSearchParams({return:value}):''));
     await submit(page,username,password);
     await page.waitForURL(companion);
     await page.close();
   }
-  for (const [value,want] of [[rollback,rollback],[rollbackLauncher,rollbackLauncher],[allowed,canonical],[pinned,pinned],[prior,prior],[previous,previous],[current,current],[pinnedLauncher,pinnedLauncher],[exactLauncher,exactLauncher],['https://example.com/',origin+appPath],[allowed.replace('@main','@'+'a'.repeat(40)),origin+appPath],['https://ultimate-guy.github.io/dogehub-staticv2/index.svg','https://ultimate-guy.github.io/dogehub-staticv2/index.svg'],
+  for (const [value,want] of [[rollback,rollback],[rollbackLauncher,rollbackLauncher],[allowed,canonical],[pinned,pinned],[prior,prior],[previous,previous],[current,current],[pinnedLauncher,canonical],[exactLauncher,canonical],['https://example.com/',origin+appPath],[allowed.replace('@main','@'+'a'.repeat(40)),origin+appPath],['https://ultimate-guy.github.io/dogehub-staticv2/index.svg','https://ultimate-guy.github.io/dogehub-staticv2/index.svg'],
     ['https://cdn.jsdelivr.net/gh/Other/dogehub-staticv2@main/index.svg',origin+appPath],
     ['https://ultimate-guy.github.io/other/index.svg',origin+appPath],
     ['https://cdn.jsdelivr.net/gh/Ultimate-Guy/dogehub-staticv2@main/index.svg?next=https://evil.test',origin+appPath],

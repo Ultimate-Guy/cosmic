@@ -87,6 +87,9 @@ function check() {
     try {
       if(process.env.COSMIC_PRXY_WORKER_URL)currentFrame=new URL(process.env.COSMIC_PRXY_WORKER_URL).href.replaceAll('&','&amp;').replaceAll("'",'&#39;');
     } catch { throw new Error('Invalid configured Pr-xy Worker address'); }
+    const tile=readSignedPage('/apps/cosmic-pr-xy/launch',cookie);
+    if(tile.status!==200||!tile.body.includes(`src="${currentFrame}"`))
+      throw new Error('Dedicated Apps tile did not serve the configured iframe.');
     for (const path of [launcher,previous,'https://cosmicpr0xy.p-5778.workers.dev/']) {
       const launcherPath='/apps/app.html?url='+encodeURIComponent(path)+'&name=Cosmic+Pr-xy';
       const page=readSignedPage(launcherPath,cookie);

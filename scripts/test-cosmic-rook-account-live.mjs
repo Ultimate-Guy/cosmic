@@ -36,6 +36,7 @@ const isMain=raw=>{
 const rollback=cdnBase+'86a8d8fb2872460e0cc9f6d89c31833dbd783fbb/index.svg';
 const retired='https://cosmicpr0xy.p-5778.workers.dev/';
 const launcher=(url,name='Cosmic Pr-xy')=>origin+'/apps/app.html?'+new URLSearchParams({url,name});
+const tileLauncher=origin+'/apps/cosmic-pr-xy/launch';
 const savedLaunchers=new Map([
  [launcher(retired),'retired root'], [launcher(retired+'legacy','DogeHub'),'retired path with old label'],
  [launcher(main,'DogeHub'),'stable target with old label'], [launcher(main)+'&saved=1','stable target with extra fields'],
@@ -107,6 +108,117 @@ async function wispStorage(frame,custom){
  },custom);
 }
 
+const bareAddress=raw=>{
+ try{
+  const url=new URL(raw);
+  if(url.href===tileLauncher||url.href===launcher(main)||url.href===companion.href||url.href===main)return url.href;
+  if(url.href===origin+'/apps/apps.json')return url.href;
+  if(isMain(url.href))return `${main}?cosmic_wrapper_return=<configured Worker root>`;
+  if(url.origin===origin&&/^\/apps\/(?:apps|app)(?:\.html)?$/.test(url.pathname))return url.origin+url.pathname;
+  if(url.href==='about:blank')return url.href;
+ }catch(_){}
+ return '<other URL withheld>';
+};
+function watchPrxy(page){
+ const responses=new Map();
+ const navigations=[];
+ const onResponse=r=>{
+  const url=r.url();
+  const file=url.startsWith(base)?url.slice(base.length).split(/[?#]/,1)[0]:null;
+  if(runtimeFiles.includes(file))responses.set(file,r);
+  if(url===companion.href)responses.set('worker',r);
+  if(r.request().isNavigationRequest()||url===origin+'/apps/apps.json'){
+   const chain=[];
+   for(let req=r.request();req;req=req.redirectedFrom())chain.unshift(bareAddress(req.url()));
+   const responseHeaders=r.headers();
+   const cache=responseHeaders['x-cache']?.match(/^(HIT|MISS)(?:[, ]|$)/)?.[1];
+   const age=/^\d{1,9}$/.test(responseHeaders.age||'')?responseHeaders.age:undefined;
+   navigations.push({chain,status:r.status(),sw:r.fromServiceWorker(),cache,age,
+    noStore:/\bno-store\b/i.test(responseHeaders['cache-control']||''),
+    commit:/^[a-f0-9]{40}$/.test(responseHeaders['x-cosmic-commit']||'')?responseHeaders['x-cosmic-commit']:undefined});
+  }
+ };
+ page.on('response',onResponse);
+ return {responses,navigations,stop:()=>page.off('response',onResponse)};
+}
+async function reportPrxy(label,page,frame,trace){
+ // Let the live engine finish its first render, without requiring the Cosmic
+ // theme to be present: a missing theme is itself a diagnostic result.
+ await frame.waitForFunction(()=>document.readyState==='complete'&&
+   Array.from(document.images).some(img=>img.complete&&img.naturalWidth>0),null,{timeout:4000}).catch(()=>{});
+ const stack=[];
+ for(let child=frame;child;child=child.parentFrame()){
+  const parent=child.parentFrame();
+  stack.unshift({document:bareAddress(child.url()),src:parent?bareAddress(await (await child.frameElement()).getAttribute('src')):undefined});
+ }
+ const render=await frame.evaluate(()=>{
+  const stamp=document.getElementById('cosmic-theme-style');
+  const logo=Array.from(document.images).find(img=>img.alt==='Cosmic Pr-xy');
+  const search=document.querySelector('input[placeholder="Search Google or type URL"]');
+  const hiddenLabels=new Set(['games','discord','bookmarks','support us','disable ads','about:blank']);
+  const legacyControls=Array.from(document.querySelectorAll('a,button,span,h1,h2,h3')).some(el=>
+    hiddenLabels.has(el.textContent.trim().replace(/\s+/g,' ').toLowerCase())&&
+    el.getClientRects().length>0&&getComputedStyle(el).visibility==='visible');
+  return {theme:window.__COSMIC_LOOK_RAN__===true&&!!stamp,css:stamp?.textContent||'',
+   brandedTitle:document.title==='Cosmic Pr-xy',logo:!!logo&&logo.complete&&logo.naturalWidth>0,
+   legacyControls,background:getComputedStyle(document.body).backgroundColor,
+   searchColor:search?getComputedStyle(search).color:null,controller:!!navigator.serviceWorker?.controller};
+ });
+ const {css,controller,...appearance}=render;
+ appearance.cssSha=createHash('sha256').update(css).digest('hex');
+ const bytes={};
+ for(const [key,response] of trace.responses){
+  if(response.status()===200){
+   const headers=response.headers();
+   bytes[key]={sha:createHash('sha256').update(await response.body()).digest('hex'),sw:response.fromServiceWorker(),
+    noStore:/\bno-store\b/i.test(headers['cache-control']||''),
+    edgeCache:headers['x-cache']?.match(/^(HIT|MISS)(?:[, ]|$)/)?.[1],
+    age:/^\d{1,9}$/.test(headers.age||'')?headers.age:undefined};
+  }
+ }
+ const localWorker=await page.evaluate(()=>!!navigator.serviceWorker?.controller).catch(()=>null);
+ console.log(`::notice title=Pr-xy ${label} routing::${JSON.stringify({stack,navigations:trace.navigations,localWorker,svgController:controller})}`);
+ console.log(`::notice title=Pr-xy ${label} render and bytes::${JSON.stringify({appearance,bytes})}`);
+ return {appearance,bytes};
+}
+async function comparePrxy(context,tab,entry,snapshot,setStage){
+ const direct=await context.newPage();
+ const directTrace=watchPrxy(direct);
+ try{
+  setStage('direct Worker: opening the configured root in a second tab of the same signed-in profile');
+  const [svg]=await Promise.all([
+   direct.waitForResponse(r=>r.request().isNavigationRequest()&&isMain(r.url())),
+   direct.goto(companion.href,{waitUntil:'domcontentloaded'}),
+  ]);
+  const frame=svg.request().frame();
+  await frame.getByPlaceholder('Search Google or type URL',{exact:true}).waitFor({state:'visible'});
+  await frame.waitForFunction(()=>document.readyState==='complete');
+  const baseline=await reportPrxy('direct',direct,frame,directTrace);
+  const diff=observed=>['worker',...runtimeFiles].filter(key=>!baseline.bytes[key]||baseline.bytes[key].sha!==observed.bytes[key]?.sha);
+  setStage('warm Apps: repeat the real tile click without clearing saved data or caches');
+  const warmTrace=watchPrxy(tab);
+  try{
+   await tab.goto(origin+'/apps/apps.html',{waitUntil:'domcontentloaded'});
+   await entry.waitForFunction(()=>window.__COSMIC_ACCOUNT_AUTHENTICATED__===true);
+   const tile=entry.locator('.app-card').filter({has:entry.getByText('Cosmic Pr-xy',{exact:true})});
+   const [warmSvg]=await Promise.all([
+    tab.waitForResponse(r=>r.request().isNavigationRequest()&&isMain(r.url())),
+    tile.getByRole('button',{name:'Open',exact:true}).click(),
+   ]);
+   await entry.waitForURL(tileLauncher);
+   const warmApp=warmSvg.request().frame();
+   await warmApp.getByPlaceholder('Search Google or type URL',{exact:true}).waitFor({state:'visible'});
+   await warmApp.waitForFunction(()=>document.readyState==='complete');
+   const warm=await reportPrxy('warm tile',tab,warmApp,warmTrace);
+   const summary={tileByteDifferences:diff(snapshot),warmByteDifferences:diff(warm),
+    tileRenderMatches:JSON.stringify(snapshot.appearance)===JSON.stringify(baseline.appearance),
+    warmRenderMatches:JSON.stringify(warm.appearance)===JSON.stringify(baseline.appearance)};
+   console.log(`::notice title=Pr-xy direct vs. tile::${JSON.stringify(summary)}`);
+   return warmApp;
+  }finally{warmTrace.stop();}
+ }finally{directTrace.stop();await direct.close();}
+}
+
 // Use the real Games Entry UI, Apps catalog and tile. Follow the default
 // Auto Cloak popup if it opens; do not preseed account or Entry UI flags.
 async function clickSignedInTile(context,page,setStage){
@@ -156,6 +268,7 @@ async function clickSignedInTile(context,page,setStage){
  // address-bar case. Reuse the tab so the verified Entry UI state is intact.
  setStage('signed-in Apps: live catalog with the same verified session');
  const catalogPage=entry.page();
+ const embedTrace=deployed?watchPrxy(catalogPage):null;
  await catalogPage.goto(origin+'/apps/apps.html',{waitUntil:'domcontentloaded'});
  entry=catalogPage.mainFrame();
  await entry.waitForURL(url=>url.origin===origin&&appsPath.test(url.pathname));
@@ -175,9 +288,7 @@ async function clickSignedInTile(context,page,setStage){
   entry.page().waitForResponse(r=>r.request().isNavigationRequest()&&isMain(r.url())),
   tile.getByRole('button',{name:'Open',exact:true}).click(),
  ]);
- await entry.waitForURL(url=>url.origin===origin && /^\/apps\/app(?:\.html)?$/.test(url.pathname) &&
-   url.searchParams.getAll('url').length===1 && url.searchParams.get('url')===main &&
-   url.searchParams.get('name')==='Cosmic Pr-xy' && url.searchParams.size===2);
+ await entry.waitForURL(deployed ? tileLauncher : url=>url.href===launcher(main)||url.href===tileLauncher);
  requireThat(await entry.locator('#appframe').getAttribute('src')===companion.href,'Tile did not assign the configured Worker');
  const app=svg.request().frame();
  requireThat(svg.status()===200 && app.parentFrame()?.parentFrame()===entry &&
@@ -199,12 +310,15 @@ async function clickSignedInTile(context,page,setStage){
  });
  requireThat(!shown,'A DogeHub Games or footer control remained visible');
  console.log('::notice title=Signed-in tile appearance::Theme script and style ran inside the real signed-in tile. Cosmic logo and title displayed; DogeHub Games and footer controls were hidden.');
+ const snapshot=embedTrace?await reportPrxy('tile',tab,app,embedTrace):null;
+ embedTrace?.stop();
+ const runtimeApp=snapshot?await comparePrxy(context,tab,entry,snapshot,setStage):app;
  setStage('signed-in Apps: latest DogeHub asset bytes and Scram-jet runtime');
  const shownPage=tab.waitForResponse(r=>proxyRoute(r.url())==='sj2-route'&&r.request().isNavigationRequest()&&r.fromServiceWorker()&&r.status()===200);
- const address=app.getByPlaceholder('Search Google or type URL',{exact:true});
+ const address=runtimeApp.getByPlaceholder('Search Google or type URL',{exact:true});
  await address.fill(target);
  await Promise.all([shownPage,address.press('Enter')]);
- await app.waitForFunction(()=>window.$scramjet?.versionInfo?.version==='2.1.0');
+ await runtimeApp.waitForFunction(()=>window.$scramjet?.versionInfo?.version==='2.1.0');
  const stable=await stableRuntimeTree();
  for(const name of runtimeFiles){
   const response=assets.get(name);

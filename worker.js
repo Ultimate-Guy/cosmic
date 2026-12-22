@@ -10388,7 +10388,12 @@ async function fetchAsset(request, env, entrySessionOk = false) {
     let html = injectCosmicPageTools(injectCosmicNotificationToasts(await source.text(), url.href), url.href);
     const headers = new Headers(source.headers);
     if (entrySessionOk && (url.pathname==='/' || url.pathname==='/index.html')) {
-      html=html.replace(/<head\b[^>]*>/i, head=>head+'\n<script>window.__COSMIC_HOME_ENTRY_VERIFIED__=true;</script>');
+      html=html.replace(/<head\b[^>]*>/i, head=>head+`
+<script>window.__COSMIC_HOME_ENTRY_VERIFIED__=true;
+if(window.parent!==window&&new URLSearchParams(location.search).get('cosmicCloakShell')==='1'&&
+   document.documentElement.dataset.cosmicCachedOffline!=='1'){
+  window.parent.postMessage({type:'cosmic-signed-home-committed'},location.origin);
+}</script>`);
       headers.set('Cache-Control','private, no-store');
       headers.set('CDN-Cache-Control','no-store');
     }
@@ -11104,7 +11109,7 @@ function cosmicPrxyLauncherError(request,status,message) {
     'Content-Type':'text/plain; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'
   }});
 }
-function cosmicDogeHubLauncher(request,env,frame) {
+function cosmicDogeHubLauncher(request,env,frame,{currentTile=false}={}) {
   // Only this one public launcher bypasses page injection and the outer Apps
   // gate. The DogeHub engine still asks Cosmic to verify account plus Entry.
   const source=new URL(frame);
@@ -11116,8 +11121,11 @@ function cosmicDogeHubLauncher(request,env,frame) {
     'Content-Security-Policy':`default-src 'none'; script-src 'nonce-${nonce}'; style-src 'nonce-${nonce}'; frame-src ${source.origin}; frame-ancestors 'self'; base-uri 'none'; form-action 'none'`};
   if (/^[a-f0-9]{40}$/.test(COSMIC_DEPLOYMENT_COMMIT)) headers['X-Cosmic-Commit']=COSMIC_DEPLOYMENT_COMMIT;
   if (env.COSMIC_VERSION_METADATA?.id) headers['X-Cosmic-Worker-Version']=env.COSMIC_VERSION_METADATA.id;
+  const rememberedLauncher=currentTile
+    ? JSON.stringify(new URL('/apps/app.html?'+new URLSearchParams({url:COSMIC_DOGEHUB_MAIN,name:'Cosmic Pr-xy'}),request.url).href)
+    : 'location.href';
   // Keep this inline control in sync with apps/app.html; the public shell cannot load Entry-gated scripts.
-  const page=`<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>DogeHub · Cosmic Pr-xy</title><style nonce="${nonce}">html,body{margin:0;height:100%;overflow:hidden;background:#050b11}iframe{position:fixed;inset:0;display:block;width:100%;height:100%;border:0}</style><style nonce="${nonce}" data-cosmic-games-button>.home{position:fixed;top:12px;left:12px;z-index:2147483647;padding:8px 14px;border:2px solid #2dccff;border-radius:10px;background:#0d1a21;color:#2dccff;font:700 14px system-ui,sans-serif;cursor:grab;user-select:none;touch-action:none;box-shadow:0 4px 16px rgba(0,0,0,.55)}.home:hover{background:#16303b}.home:active{cursor:grabbing}</style><script nonce="${nonce}" data-dogehub-return>try{sessionStorage.setItem('cosmicDogeHubLauncherReturnV1',location.href);}catch(_){}</script><button type="button" class="home" id="home" aria-label="Return to Cosmic Games">← g-mes</button><iframe id="appframe" title="DogeHub Pr-xy" src="${frameAttribute}" referrerpolicy="no-referrer" sandbox="allow-scripts allow-same-origin allow-top-navigation-by-user-activation"></iframe><script nonce="${nonce}" data-cosmic-games-button>
+  const page=`<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Cosmic Pr-xy</title><style nonce="${nonce}">html,body{margin:0;height:100%;overflow:hidden;background:#050b11}iframe{position:fixed;inset:0;display:block;width:100%;height:100%;border:0}</style><style nonce="${nonce}" data-cosmic-games-button>.home{position:fixed;top:12px;left:12px;z-index:2147483647;padding:8px 14px;border:2px solid #2dccff;border-radius:10px;background:#0d1a21;color:#2dccff;font:700 14px system-ui,sans-serif;cursor:grab;user-select:none;touch-action:none;box-shadow:0 4px 16px rgba(0,0,0,.55)}.home:hover{background:#16303b}.home:active{cursor:grabbing}</style><script nonce="${nonce}" data-dogehub-return>try{sessionStorage.setItem('cosmicDogeHubLauncherReturnV1',${rememberedLauncher});}catch(_){}</script><button type="button" class="home" id="home" aria-label="Return to Cosmic Games">← g-mes</button><iframe id="appframe" title="Cosmic Pr-xy" src="${frameAttribute}" referrerpolicy="no-referrer" sandbox="allow-scripts allow-same-origin allow-top-navigation-by-user-activation"></iframe><script nonce="${nonce}" data-cosmic-games-button>
 (() => {
   const home = document.getElementById('home');
   const frame = document.getElementById('appframe');
@@ -11280,6 +11288,13 @@ async function handleCosmicPrxySearch(request, env) {
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
+    if ((request.method==='GET' || request.method==='HEAD') && url.pathname==='/apps/cosmic-pr-xy/launch') {
+      if (url.search) return cosmicPrxyLauncherError(request,400,'Open Cosmic Pr-xy from Apps.');
+      const companion=cosmicPrxyWorkerUrl(env,url.origin);
+      return companion
+        ? cosmicDogeHubLauncher(request,env,companion.href,{currentTile:true})
+        : cosmicPrxyLauncherError(request,503,'Cosmic Pr-xy is temporarily unavailable. Try again from Apps.');
+    }
     if ((request.method==='GET' || request.method==='HEAD') && /^\/apps\/app(?:\.html)?$/.test(url.pathname)) {
       const targets=url.searchParams.getAll('url');
       // The label is presentation only. Saved links with an old label or

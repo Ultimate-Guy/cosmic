@@ -15,7 +15,7 @@ const [entryCloak,lessons,commandCenter,gameShell,indexHtml,panicScript]=await P
 
 assert.ok(indexHtml.includes('scripts/cosmic-entry-cloak.js'));
 assert.ok(panicScript.includes("sessionStorage.removeItem('cosmicCloakSessionV1')"));
-assert.ok(lessons.includes('scripts/cosmic-entry-cloak.js?v=cosmic-entry-cloak-v13-command-center'));
+assert.ok(lessons.includes('scripts/cosmic-entry-cloak.js?v=cosmic-entry-cloak-v14-fast-opener'));
 assert.ok(lessons.includes('if(window.CosmicAutoCloak?.start())return;showGames()'),
   'Games Entry cloaks after login, before revealing games or consuming a pending destination');
 assert.ok(entryCloak.includes("entryUrl.searchParams.set('cosmicCloakShell', '1')")&&entryCloak.includes('frame.src=target'));
@@ -324,8 +324,9 @@ assert.ok(requiredAccount.includes('if (window.__COSMIC_ENTRY_CLOAK_LAUNCHED__) 
 assert.ok(generatedShell.includes('cosmic-cloak-shell-ready'),
   'Entry cloak shell HTML must send cosmic-cloak-shell-ready to its opener');
 assert.ok(!generatedShell.includes('setTimeout(notifyOpenerReady,0)') && generatedShell.includes('bootShellScripts();') &&
-  generatedShell.includes('frameLoaded=true;requestCloak();injectFromFrame();notifyOpenerReady();'),
-  'Entry cloak loads in parallel, but only releases the opener after a real frame load');
+  generatedShell.includes('requestCloak();injectFromFrame();notifyOpenerReady();') &&
+  generatedShell.includes('frame.contentWindow.location.href===target&&frame.contentWindow.__COSMIC_HOME_ENTRY_VERIFIED__===true'),
+  'Entry cloak releases the opener on a verified Home commit or a trusted load');
 assert.ok(!generatedShell.includes('setTimeout(bootShellScripts,25)') && !generatedShell.includes('setTimeout(notifyOpenerReady,1600)'),
   'Entry cloak shell HTML must not reintroduce 25ms/1600ms redirect stalls');
 const ccJs = await read('./cosmic-command-center.js');

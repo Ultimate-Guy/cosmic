@@ -150,12 +150,37 @@ try{
  await settings.locator('[data-auto-cloak=blob]').click();
  const returning=await fresh.newPage();
  // A new top-level tab shares signed Entry/account storage, but not sessionStorage.
+ // Hold the popup's Command Center script: the opener handoff must not
+ // wait for the child's deferred scripts or full window load.
+ let releaseChild, requestChild;
+ const childBlock=new Promise(resolve=>releaseChild=resolve);
+ const childRequested=new Promise(resolve=>requestChild=resolve);
+ const delayChild=async route=>{
+  if(route.request().frame().parentFrame()){
+   requestChild();
+   await childBlock;
+  }
+  return route.continue();
+ };
+ await fresh.route('**/scripts/cosmic-command-center.js?*',delayChild);
+ const google='https://www.google.com/';
+ await fresh.route(google,route=>route.fulfill({body:'Google'}));
+ // A regular user-opened tab cannot be closed by script. Check its actual
+ // Google navigation, not just the handoff message or a closable test tab.
+ await returning.addInitScript(()=>{if(window===window.top)window.close=()=>{};});
+ const handoff=returning.waitForURL(google,{waitUntil:'commit',timeout:8000});
  const expectedBlob=returning.waitForEvent('popup');
- await returning.goto(origin+'/');
+ await returning.goto(origin+'/',{waitUntil:'commit'});
  const blob=await expectedBlob;
- await blob.locator('#cosmic-entry-frame').waitFor();
- assert.match(blob.url(),/^blob:/);
+ try{
+  await blob.locator('#cosmic-entry-frame').waitFor();
+  assert.match(blob.url(),/^blob:/);
+  await Promise.all([childRequested,handoff]);
+  assert.equal(await blob.frameLocator('#cosmic-entry-frame').locator('#cc-root .cc-feature').count(),0,
+   'The opener leaves while the popup still waits for Command Center assets');
+ }finally{releaseChild();}
  await blob.frameLocator('#cosmic-entry-frame').locator('#cc-root .cc-feature').waitFor();
+ await fresh.unroute('**/scripts/cosmic-command-center.js?*',delayChild);
  // A browser that blocks automatic windows still retries straight to Home.
  const blockedHome=await fresh.newPage();
  await blockedHome.addInitScript(()=>{

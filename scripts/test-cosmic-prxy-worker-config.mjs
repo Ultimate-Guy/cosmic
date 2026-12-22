@@ -32,6 +32,16 @@ for(const path of ['/apps/app','/apps/app.html']){
   assert.ok((await prior.text()).includes(`src="${rollback}"`));
   assert.match(prior.headers.get('content-security-policy'),/; frame-src https:\/\/cdn\.jsdelivr\.net;/);
 }
+const tilePath=origin+'/apps/cosmic-pr-xy/launch';
+const tile=await get(tilePath);
+assert.equal(tile.status,200);
+assert.equal(tile.headers.get('cache-control'),'no-store');
+const tileHtml=await tile.text();
+assert.match(tileHtml,/id="appframe" title="Cosmic Pr-xy" src="https:\/\/wrapper\.test\/launch\?one=a&amp;two=b"/);
+assert.ok(tileHtml.includes(JSON.stringify(launch('/apps/app.html',main))), 'Sign-in keeps the exact approved remembered launcher');
+assert.equal((await get(tilePath+'?url='+encodeURIComponent(rollback))).status,400);
+assert.equal((await get(tilePath,{})).status,503);
+assert.equal((await get(tilePath,env,'HEAD')).body,null);
 const status=await get(origin+'/apps/cosmic-pr-xy/session-check.html');
 assert.match(status.headers.get('content-security-policy'),/frame-ancestors https:\/\/ultimate-guy\.github\.io https:\/\/cdn\.jsdelivr\.net https:\/\/cosmicv2\.v75ultimate\.workers\.dev https:\/\/wrapper\.test$/);
 const body=await status.text();

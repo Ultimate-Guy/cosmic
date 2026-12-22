@@ -103,11 +103,16 @@ try {
     const page=await context.newPage();
     await page.goto(origin+'/apps/apps.html',{waitUntil:'domcontentloaded',timeout:15000});
     await page.waitForFunction(()=>window.__COSMIC_ACCOUNT_AUTHENTICATED__===true,null,{timeout:10000});
-    await page.locator('.app-card').filter({hasText:'Cosmic Pr-xy'}).getByRole('button',{name:'Open',exact:true}).click({timeout:10000});
-    await page.waitForURL(url=>/^\/apps\/app(?:\.html)?$/.test(url.pathname)&&url.searchParams.get('url')===main,{timeout:10000});
-    if(await page.locator('#appframe').getAttribute('src')!==(currentWorker||main) || page.frames().some(isRelayFrame)) throw new Error('Apps launched the wrong iframe');
+    if(!currentWorker) throw new Error('The configured Worker is unavailable');
+    const [tab]=await Promise.all([
+      context.waitForEvent('page',{timeout:12000}),
+      page.locator('.app-card').filter({hasText:'Cosmic Pr-xy'}).getByRole('link',{name:'Open in new tab',exact:true}).click({timeout:10000}),
+    ]);
+    await tab.waitForURL(currentWorker,{timeout:15000});
+    if(!await tab.evaluate(()=>window.top===window.self&&!window.opener) || tab.frames().some(isRelayFrame))
+      throw new Error('Apps did not open the configured Worker as a standalone tab');
     await context.close();
-    console.log('::notice title=Cosmic Pr-xy Apps navigation::The live Cosmic Pr-xy card opens the configured Pr-xy iframe.');
+    console.log('::notice title=Cosmic Pr-xy Apps navigation::The live Cosmic Pr-xy card opens the configured Worker directly in a new tab.');
   } else {
     console.log('::warning title=Cosmic Pr-xy Apps navigation::No dedicated account session configured; the old launcher and login checks still ran.');
   }

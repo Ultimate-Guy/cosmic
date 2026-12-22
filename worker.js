@@ -10388,12 +10388,7 @@ async function fetchAsset(request, env, entrySessionOk = false) {
     let html = injectCosmicPageTools(injectCosmicNotificationToasts(await source.text(), url.href), url.href);
     const headers = new Headers(source.headers);
     if (entrySessionOk && (url.pathname==='/' || url.pathname==='/index.html')) {
-      html=html.replace(/<head\b[^>]*>/i, head=>head+`
-<script>window.__COSMIC_HOME_ENTRY_VERIFIED__=true;
-if(window.parent!==window&&new URLSearchParams(location.search).get('cosmicCloakShell')==='1'&&
-   document.documentElement.dataset.cosmicCachedOffline!=='1'){
-  window.parent.postMessage({type:'cosmic-signed-home-committed'},location.origin);
-}</script>`);
+      html=html.replace(/<head\b[^>]*>/i, head=>head+'\n<script>window.__COSMIC_HOME_ENTRY_VERIFIED__=true;</script>');
       headers.set('Cache-Control','private, no-store');
       headers.set('CDN-Cache-Control','no-store');
     }

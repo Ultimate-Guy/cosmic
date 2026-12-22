@@ -15,7 +15,7 @@ const [entryCloak,lessons,commandCenter,gameShell,indexHtml,panicScript]=await P
 
 assert.ok(indexHtml.includes('scripts/cosmic-entry-cloak.js'));
 assert.ok(panicScript.includes("sessionStorage.removeItem('cosmicCloakSessionV1')"));
-assert.ok(lessons.includes('scripts/cosmic-entry-cloak.js?v=cosmic-entry-cloak-v14-fast-opener'));
+assert.ok(lessons.includes('scripts/cosmic-entry-cloak.js?v=cosmic-entry-cloak-v15-shell-first'));
 assert.ok(lessons.includes('if(window.CosmicAutoCloak?.start())return;showGames()'),
   'Games Entry cloaks after login, before revealing games or consuming a pending destination');
 assert.ok(entryCloak.includes("entryUrl.searchParams.set('cosmicCloakShell', '1')")&&entryCloak.includes('frame.src=target'));
@@ -44,8 +44,8 @@ for(const name of ['default',...iconNames.map(name=>name.slice(0,-4))]){
   assert.deepEqual(ico.subarray(22),readFileSync(`imgs/tab-icons/${name}.png`));
 }
 
-const shellStart=entryCloak.indexOf('function shellHtml(entryUrl, direct = false) {');
-const shellEnd=entryCloak.indexOf('  function openCloaked(type) {',shellStart);
+const shellStart=entryCloak.indexOf('function shellHtml(');
+const shellEnd=entryCloak.indexOf('  function openCloaked(',shellStart);
 assert.ok(shellStart>=0&&shellEnd>shellStart,'the generated Entry shell builder remains extractable');
 const buildShell=new Function('entryUrl','localStorage','window',entryCloak.slice(shellStart,shellEnd)+'; return shellHtml;')(
   new URL('https://cosmic.example/pages/lessons/lessons.html?cosmicCloakShell=1'),{getItem:()=> 'classroom'},{CosmicShellIcons:{classroom:'data:image/x-icon;base64,Y2xhc3M=',drive:'data:image/x-icon;base64,ZHJpdmU=',default:'data:image/x-icon;base64,ZGVmYXVsdA=='}}
@@ -324,9 +324,8 @@ assert.ok(requiredAccount.includes('if (window.__COSMIC_ENTRY_CLOAK_LAUNCHED__) 
 assert.ok(generatedShell.includes('cosmic-cloak-shell-ready'),
   'Entry cloak shell HTML must send cosmic-cloak-shell-ready to its opener');
 assert.ok(!generatedShell.includes('setTimeout(notifyOpenerReady,0)') && generatedShell.includes('bootShellScripts();') &&
-  generatedShell.includes('requestCloak();injectFromFrame();notifyOpenerReady();') &&
-  generatedShell.includes('frame.contentWindow.location.href===target&&frame.contentWindow.__COSMIC_HOME_ENTRY_VERIFIED__===true'),
-  'Entry cloak releases the opener on a verified Home commit or a trusted load');
+  generatedShell.includes('loadWorkspace();notifyOpenerReady();') && generatedShell.includes('Retry workspace'),
+  'The running shell releases the opener immediately and has its own workspace retry');
 assert.ok(!generatedShell.includes('setTimeout(bootShellScripts,25)') && !generatedShell.includes('setTimeout(notifyOpenerReady,1600)'),
   'Entry cloak shell HTML must not reintroduce 25ms/1600ms redirect stalls');
 const ccJs = await read('./cosmic-command-center.js');

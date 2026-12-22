@@ -93,7 +93,7 @@
       }
     } catch (_) { releaseReservation(); }
   }
-  window.CosmicAutoCloak = Object.freeze({getPreference,setPreference,canTurnOff,start,reserveForLogin,releaseReservation});
+  window.CosmicAutoCloak = Object.freeze({getPreference,setPreference,canTurnOff,start,startSignedHome,reserveForLogin,releaseReservation});
 
   if (isCloakShell) {
     try { sessionStorage.setItem(CLOAK_SESSION_KEY, '1'); } catch (_) {}
@@ -105,7 +105,7 @@
 
   // The initial ICO is a fallback while the child loads. Publish the embedded PNG
   // on its trusted reply so the browser sees a distinct favicon candidate.
-  function shellHtml(entryUrl, direct = false) {
+  function shellHtml(entryUrl, direct = false, verifyInPopup = false) {
     const target = JSON.stringify(entryUrl.href).replace(/</g, '\\u003c');
     const parsedTarget = new URL(entryUrl.href);
     const trustedOrigin = JSON.stringify(parsedTarget.origin);
@@ -119,9 +119,9 @@
     const calculusSrc = parsedTarget.origin + siteBase + 'scripts/calculus-learning.js?v=3';
     const dashboardHref = JSON.stringify(parsedTarget.origin + siteBase);
     return '<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Cosmic</title><link id="cosmic-entry-shell-cloak-icon" rel="shortcut icon" type="image/x-icon" href="' + initialIcon + '">' +
-      '<style>html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#02070b}iframe{display:block;width:100%;height:100%;border:0}</style>' +
-      '</head><body><iframe id="cosmic-entry-frame" allow="fullscreen; autoplay; gamepad"></iframe>' +
-      '<script>(function(){var frame=document.getElementById("cosmic-entry-frame");if(typeof document.addEventListener==="function"){var blockKey=function(e){var k=String(e.key||"").toUpperCase(),c=String(e.code||"").toUpperCase(),cm=Boolean(e.ctrlKey||e.metaKey),sh=Boolean(e.shiftKey),al=Boolean(e.altKey);if(k==="F12"||c==="F12"||k==="F7"||c==="F7"||(cm&&sh&&"IJCKEMSPUA".indexOf(k)>=0)||(e.metaKey&&al&&"IJCUKS".indexOf(k)>=0)||(cm&&!al&&(k==="U"||k==="S"))){e.preventDefault();e.stopPropagation();if(typeof e.stopImmediatePropagation==="function")e.stopImmediatePropagation();return false;}};var blockCtx=function(e){e.preventDefault();e.stopPropagation();if(typeof e.stopImmediatePropagation==="function")e.stopImmediatePropagation();return false;};var blockRight=function(e){if(e.button===2)return blockCtx(e);};document.addEventListener("keydown",blockKey,true);document.addEventListener("keypress",blockKey,true);document.addEventListener("contextmenu",blockCtx,true);document.addEventListener("mousedown",blockRight,true);if(typeof window.addEventListener==="function"){window.addEventListener("keydown",blockKey,true);window.addEventListener("contextmenu",blockCtx,true);}}var trustedOrigin=' + trustedOrigin + ';var target=' + target + ';var dashboard=' + dashboardHref + ';var panicUrl=' + JSON.stringify(panicSrc) + ';var calcUrl=' + JSON.stringify(calculusSrc) + ';var iconSequence=0;var lastShellIconKey="";var readySent=false;var fallbackStarted=false;function notifyOpenerReady(){if(readySent)return;readySent=true;try{if(window.opener&&window.opener!==window&&!window.opener.closed){window.opener.postMessage({type:"cosmic-cloak-shell-ready"},trustedOrigin);}}catch(e){}}function injectFromFrame(){if(fallbackStarted)return;if(window.__COSMIC_PANIC__&&window.__COSMIC_DEVTOOLS_GUARD__)return;var fw=null;try{fw=frame&&frame.contentWindow;if(!fw||typeof fw.fetch!=="function")return;}catch(e){return;}fallbackStarted=true;if(!window.__COSMIC_PANIC__){fw.fetch(panicUrl,{credentials:"same-origin"}).then(function(r){return r.ok?r.text():"";}).then(function(code){if(!code||window.__COSMIC_PANIC__)return;var s=document.createElement("script");s.textContent=code;(document.body||document.head||document.documentElement).appendChild(s);}).catch(function(){});}if(!window.__COSMIC_DEVTOOLS_GUARD__){fw.fetch(calcUrl,{credentials:"same-origin"}).then(function(r){return r.ok?r.text():"";}).then(function(code){if(!code||window.__COSMIC_DEVTOOLS_GUARD__)return;var s=document.createElement("script");s.setAttribute("data-calculus-learning","");s.textContent=code;(document.body||document.head||document.documentElement).appendChild(s);}).catch(function(){});}}function applyShellIcon(href,fallback){var key=JSON.stringify([href,fallback]);if(key===lastShellIconKey)return;lastShellIconKey=key;var sequence=++iconSequence;var base=' + JSON.stringify(iconBase) + ';var icons=' + JSON.stringify(shellIcons) + ';var original=icons.default||base+"favicon.ico";var path=base+"imgs/tab-icons/";var next=original;var safeFallback=/^data:image\\/(?:png|svg\\+xml)[;,]/.test(fallback)?fallback:"";if(href.startsWith(path)){var name=href.slice(path.length);if(/^[a-z]{1,24}\\.png$/.test(name))next=icons[name.slice(0,-4)]||safeFallback||original;}else if(/^data:image\\/(?:png|svg\\+xml)[;,]/.test(href)){next=href;}var prior=document.getElementById("cosmic-entry-shell-cloak-icon");if(prior&&prior.dataset.cloakApplied===next){prior.onerror=function(){if(sequence===iconSequence&&safeFallback){prior.onerror=null;prior.removeAttribute("type");prior.href=safeFallback;}};return;}var icon=document.createElement("link");icon.id="cosmic-entry-shell-cloak-icon";icon.rel="shortcut icon";var candidate=next;if(next!==original&&next.startsWith("data:image/x-icon;base64,")){try{var png=atob(next.split(",")[1]).slice(22);if(png.charCodeAt(0)===137&&png.slice(1,4)==="PNG")candidate="data:image/png;base64,"+btoa(png);}catch(e){}}if(!candidate.startsWith("data:")||candidate.startsWith("data:image/x-icon;"))icon.type="image/x-icon";else if(candidate.startsWith("data:image/png;"))icon.type="image/png";icon.dataset.cloakApplied=next;icon.href=candidate;icon.onerror=function(){if(sequence===iconSequence&&safeFallback){icon.onerror=null;icon.removeAttribute("type");icon.href=safeFallback;}};if(prior)prior.remove();document.head.appendChild(icon);}function requestCloak(){try{if(frame&&frame.contentWindow)frame.contentWindow.postMessage({type:"cosmic-request-tab-cloak"},trustedOrigin);}catch(e){}}window.addEventListener("message",function(event){if(!frame||event.source!==frame.contentWindow||event.origin!==trustedOrigin)return;var data=event.data||{};if(data.type==="cosmic-signed-home-committed"){try{if(frame.contentWindow.location.href===target&&frame.contentWindow.__COSMIC_HOME_ENTRY_VERIFIED__===true)notifyOpenerReady();}catch(e){}return;}if(data.type==="cosmic-dashboard"){frame.src=dashboard;return;}if(data.type!=="cosmic-tab-cloak")return;var enabled=data.enabled===true;document.title=enabled&&typeof data.title==="string"?data.title.slice(0,120):"Cosmic";if(!enabled){applyShellIcon("", "");return;}var href=String(data.icon||"");applyShellIcon(href,String(data.fallbackIcon||""));});frame.addEventListener("load",function(){try{if(frame.contentWindow.location.origin!==trustedOrigin||frame.contentDocument?.getElementById("study-signin"))return;}catch(e){return;}requestCloak();injectFromFrame();notifyOpenerReady();if(typeof setTimeout==="function"){setTimeout(requestCloak,250);setTimeout(requestCloak,900);}});try{sessionStorage.setItem("cosmicCloakSessionV1","1");' + (direct?'sessionStorage.removeItem("cosmicPendingProtectedDestinationV1");':'') + '}catch(e){}frame.src=target;})();</scr' + 'ipt>' +
+      '<style>html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#02070b}iframe{display:block;width:100%;height:100%;border:0}#cosmic-shell-recovery{position:fixed;inset:0;display:grid;place-content:center;gap:12px;background:#02070b;color:#eefaff;text-align:center;font:500 16px system-ui}#cosmic-shell-recovery[hidden]{display:none}#cosmic-shell-recovery button{justify-self:center;padding:8px 14px;font:inherit}</style>' +
+      '</head><body><iframe id="cosmic-entry-frame" allow="fullscreen; autoplay; gamepad"></iframe><section id="cosmic-shell-recovery" hidden><span role="status">The workspace is taking longer than expected.</span><button type="button">Retry workspace</button></section>' +
+      '<script>(function(){var frame=document.getElementById("cosmic-entry-frame");if(typeof document.addEventListener==="function"){var blockKey=function(e){var k=String(e.key||"").toUpperCase(),c=String(e.code||"").toUpperCase(),cm=Boolean(e.ctrlKey||e.metaKey),sh=Boolean(e.shiftKey),al=Boolean(e.altKey);if(k==="F12"||c==="F12"||k==="F7"||c==="F7"||(cm&&sh&&"IJCKEMSPUA".indexOf(k)>=0)||(e.metaKey&&al&&"IJCUKS".indexOf(k)>=0)||(cm&&!al&&(k==="U"||k==="S"))){e.preventDefault();e.stopPropagation();if(typeof e.stopImmediatePropagation==="function")e.stopImmediatePropagation();return false;}};var blockCtx=function(e){e.preventDefault();e.stopPropagation();if(typeof e.stopImmediatePropagation==="function")e.stopImmediatePropagation();return false;};var blockRight=function(e){if(e.button===2)return blockCtx(e);};document.addEventListener("keydown",blockKey,true);document.addEventListener("keypress",blockKey,true);document.addEventListener("contextmenu",blockCtx,true);document.addEventListener("mousedown",blockRight,true);if(typeof window.addEventListener==="function"){window.addEventListener("keydown",blockKey,true);window.addEventListener("contextmenu",blockCtx,true);}}var trustedOrigin=' + trustedOrigin + ';var target=' + target + ';var dashboard=' + dashboardHref + ';var panicUrl=' + JSON.stringify(panicSrc) + ';var calcUrl=' + JSON.stringify(calculusSrc) + ';var iconSequence=0;var lastShellIconKey="";var readySent=false;var fallbackStarted=false;var loadTimer;var recovery=document.getElementById("cosmic-shell-recovery");function loadWorkspace(){if(recovery)recovery.hidden=true;frame.src=target;if(recovery&&typeof setTimeout==="function"){clearTimeout(loadTimer);loadTimer=setTimeout(function(){recovery.hidden=false;},8000);}}recovery?.querySelector("button")?.addEventListener("click",loadWorkspace);function notifyOpenerReady(){if(readySent)return;readySent=true;try{if(window.opener&&window.opener!==window&&!window.opener.closed){window.opener.postMessage({type:"cosmic-cloak-shell-ready"},trustedOrigin);}}catch(e){}}function injectFromFrame(){if(fallbackStarted)return;if(window.__COSMIC_PANIC__&&window.__COSMIC_DEVTOOLS_GUARD__)return;var fw=null;try{fw=frame&&frame.contentWindow;if(!fw||typeof fw.fetch!=="function")return;}catch(e){return;}fallbackStarted=true;if(!window.__COSMIC_PANIC__){fw.fetch(panicUrl,{credentials:"same-origin"}).then(function(r){return r.ok?r.text():"";}).then(function(code){if(!code||window.__COSMIC_PANIC__)return;var s=document.createElement("script");s.textContent=code;(document.body||document.head||document.documentElement).appendChild(s);}).catch(function(){});}if(!window.__COSMIC_DEVTOOLS_GUARD__){fw.fetch(calcUrl,{credentials:"same-origin"}).then(function(r){return r.ok?r.text():"";}).then(function(code){if(!code||window.__COSMIC_DEVTOOLS_GUARD__)return;var s=document.createElement("script");s.setAttribute("data-calculus-learning","");s.textContent=code;(document.body||document.head||document.documentElement).appendChild(s);}).catch(function(){});}}function applyShellIcon(href,fallback){var key=JSON.stringify([href,fallback]);if(key===lastShellIconKey)return;lastShellIconKey=key;var sequence=++iconSequence;var base=' + JSON.stringify(iconBase) + ';var icons=' + JSON.stringify(shellIcons) + ';var original=icons.default||base+"favicon.ico";var path=base+"imgs/tab-icons/";var next=original;var safeFallback=/^data:image\\/(?:png|svg\\+xml)[;,]/.test(fallback)?fallback:"";if(href.startsWith(path)){var name=href.slice(path.length);if(/^[a-z]{1,24}\\.png$/.test(name))next=icons[name.slice(0,-4)]||safeFallback||original;}else if(/^data:image\\/(?:png|svg\\+xml)[;,]/.test(href)){next=href;}var prior=document.getElementById("cosmic-entry-shell-cloak-icon");if(prior&&prior.dataset.cloakApplied===next){prior.onerror=function(){if(sequence===iconSequence&&safeFallback){prior.onerror=null;prior.removeAttribute("type");prior.href=safeFallback;}};return;}var icon=document.createElement("link");icon.id="cosmic-entry-shell-cloak-icon";icon.rel="shortcut icon";var candidate=next;if(next!==original&&next.startsWith("data:image/x-icon;base64,")){try{var png=atob(next.split(",")[1]).slice(22);if(png.charCodeAt(0)===137&&png.slice(1,4)==="PNG")candidate="data:image/png;base64,"+btoa(png);}catch(e){}}if(!candidate.startsWith("data:")||candidate.startsWith("data:image/x-icon;"))icon.type="image/x-icon";else if(candidate.startsWith("data:image/png;"))icon.type="image/png";icon.dataset.cloakApplied=next;icon.href=candidate;icon.onerror=function(){if(sequence===iconSequence&&safeFallback){icon.onerror=null;icon.removeAttribute("type");icon.href=safeFallback;}};if(prior)prior.remove();document.head.appendChild(icon);}function requestCloak(){try{if(frame&&frame.contentWindow)frame.contentWindow.postMessage({type:"cosmic-request-tab-cloak"},trustedOrigin);}catch(e){}}window.addEventListener("message",function(event){if(!frame||event.source!==frame.contentWindow||event.origin!==trustedOrigin)return;var data=event.data||{};if(data.type==="cosmic-dashboard"){frame.src=dashboard;return;}if(data.type!=="cosmic-tab-cloak")return;var enabled=data.enabled===true;document.title=enabled&&typeof data.title==="string"?data.title.slice(0,120):"Cosmic";if(!enabled){applyShellIcon("", "");return;}var href=String(data.icon||"");applyShellIcon(href,String(data.fallbackIcon||""));});frame.addEventListener("load",function(){try{if(frame.contentWindow.location.origin!==trustedOrigin)return;}catch(e){return;}if(loadTimer!==undefined)clearTimeout(loadTimer);if(recovery)recovery.hidden=true;requestCloak();injectFromFrame();if(typeof setTimeout==="function"){setTimeout(requestCloak,250);setTimeout(requestCloak,900);}});try{sessionStorage.setItem("cosmicCloakSessionV1","1");' + (direct?'sessionStorage.removeItem("cosmicPendingProtectedDestinationV1");':'') + (verifyInPopup?'sessionStorage.removeItem("cosmicGamesAccessGrantedV1");':'') + '}catch(e){}loadWorkspace();notifyOpenerReady();})();</scr' + 'ipt>' +
       '<script>(function(){function done(el,st){try{if(el)el.setAttribute("data-shell-status",st);}catch(e){}}function loadShellScript(src,attr){var s=document.createElement("script");s.src=src;s.async=false;s.setAttribute("data-shell-status","pending");s.onload=function(){done(s,"load");};s.onerror=function(){done(s,"error");};if(attr)s.setAttribute(attr,"");(document.body||document.head||document.documentElement).appendChild(s);}function bootShellScripts(){loadShellScript(' + JSON.stringify(panicSrc) + ');loadShellScript(' + JSON.stringify(calculusSrc) + ',"data-calculus-learning");}bootShellScripts();})();</scr' + 'ipt>' +
       '</body></html>';
   }
@@ -146,7 +146,7 @@
     } catch (_) { return home; }
   }
   let activePopup = null;
-  function openCloaked(type) {
+  function openCloaked(type, verifyInPopup = false) {
     // The account/Entry flow can replace the URL after this script loads.
     const currentUrl = new URL(location.href);
     const direct = fastEntryDestination(currentUrl);
@@ -175,12 +175,12 @@
       if (mode === 'blank') {
         if(!popup)popup = window.open('about:blank', '_blank');
         if (!popup || popup.closed) throw new Error('popup-blocked');
-        mountBlankCloakShell(popup, shellHtml(entryUrl, !!direct));
+        mountBlankCloakShell(popup, shellHtml(entryUrl, !!direct, verifyInPopup));
         if (popup.closed || (typeof popup.document?.getElementById === 'function' && !popup.document.getElementById('cosmic-entry-frame'))) {
           throw new Error('shell-write-failed');
         }
       } else {
-        const blobUrl = URL.createObjectURL(new Blob([shellHtml(entryUrl, !!direct)], {type:'text/html'}));
+        const blobUrl = URL.createObjectURL(new Blob([shellHtml(entryUrl, !!direct, verifyInPopup)], {type:'text/html'}));
         if(popup)popup.location.replace(blobUrl);
         else popup = window.open(blobUrl, '_blank');
         if (!popup || popup.closed) {
@@ -192,9 +192,9 @@
       activePopup = popup;
       window.__COSMIC_ENTRY_CLOAK_LAUNCHED__ = true;
       try { document.getElementById('cosmic-auto-cloak-status')?.remove?.(); } catch (_) {}
-      // Wait for a verified inner Home commit (or a trusted load for other destinations) before
-      // navigating the opener away (unloading immediately revokes blob: URLs and
-      // can race about:blank subframe initialization).
+      // Wait for the new shell itself to run and start its frame navigation.
+      // Its recovery UI owns slow or failed frame loads after the handoff.
+      // In particular, do not unload the opener before a Blob shell commits.
       let openerRedirected = false;
       let fallbackTimer = null;
       let closePoll = null;
@@ -228,7 +228,7 @@
         try { popup.close(); } catch (_) {}
         activePopup = null;
         window.__COSMIC_ENTRY_CLOAK_LAUNCHED__ = false;
-        showStatus(mode, message);
+        showStatus(mode, message, verifyInPopup);
       };
       const onShellReady = (event) => {
         if (!event || event.source !== popup) return;
@@ -258,7 +258,7 @@
     }
   }
 
-  function showStatus(mode, message) {
+  function showStatus(mode, message, verifyInPopup = false) {
     document.getElementById('cosmic-auto-cloak-status')?.remove();
     const note = document.createElement('section');
     note.id = 'cosmic-auto-cloak-status';
@@ -272,11 +272,29 @@
     button.style.cssText = 'justify-self:center;padding:10px 18px;border:1px solid #2dccff;border-radius:8px;background:#2dccff;color:#07121d;font:inherit;cursor:pointer';
     button.onclick = () => {
       if (activePopup && !activePopup.closed) { activePopup.focus(); return; }
-      if (!openCloaked(mode)) status.textContent = 'Your browser blocked the cloaked tab. Allow pop-ups for Cosmic, then try again.';
+      if (!openCloaked(mode, verifyInPopup)) status.textContent = 'Your browser blocked the cloaked tab. Allow pop-ups for Cosmic, then try again.';
     };
     note.append(status, button);
     document.body.appendChild(note);
     button.focus();
+  }
+
+  function startSignedHome() {
+    // A signed Home response may open a shell before Cloud verification, but
+    // grants nothing: the framed Home runs both of the normal access checks.
+    if (window.top !== window.self || !document.body || window.__COSMIC_HOME_ENTRY_VERIFIED__ !== true ||
+        document.documentElement?.dataset?.cosmicCachedOffline === '1' || navigator.onLine === false) return false;
+    if (!/^\/(?:index\.html)?$/.test(location.pathname)) return false;
+    try { if (sessionStorage.getItem('cosmicWarpRequireAdminV1') === '1') return false; } catch (_) { return false; }
+    const saved = read('cosmicCloudAccountV1');
+    const name = String(saved?.username || '').normalize('NFC').trim().toLowerCase();
+    if (!name || !String(saved?.account_token || saved?.accountToken || '').trim()) return false;
+    const ownerPreference = name==='thedevilangel' ? read(OWNER_PREF_KEY) : null;
+    // Only a verified owner can opt out. If they may have opted out, leave
+    // the decision to the existing verified-account event handler.
+    if (ownerPreference?.enabled === false) return false;
+    const pref = ownerPreference || read(PREF_KEY);
+    return launch(pref?.enabled === true && pref.type === 'blob' ? 'blob' : 'blank', true);
   }
 
   function start() {
@@ -289,11 +307,15 @@
     if (!entered || (window.__COSMIC_ACCOUNT_AUTHENTICATED__ !== true && window.__COSMIC_ACCOUNT_AUTH_VERIFICATION_PENDING__ !== true)) return false;
     const pref = getPreference();
     if (!pref.enabled) { releaseReservation(); return false; }
+    return launch(pref.type);
+  }
+
+  function launch(mode, verifyInPopup = false) {
     if (window.__COSMIC_ENTRY_CLOAK_HANDLED__) return true;
     window.__COSMIC_ENTRY_CLOAK_HANDLED__ = true;
     // A successful sign-in can finish after browser activation expires. In
     // that case there is one retry button, not a picker or an uncloaked path.
-    if (!openCloaked(pref.type)) showStatus(pref.type, 'Your browser blocked the cloaked tab. Select Open Cosmic to continue.');
+    if (!openCloaked(mode, verifyInPopup)) showStatus(mode, 'Your browser blocked the cloaked tab. Select Open Cosmic to continue.', verifyInPopup);
     return true;
   }
 

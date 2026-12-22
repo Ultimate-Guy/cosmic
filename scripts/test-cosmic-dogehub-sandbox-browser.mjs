@@ -104,5 +104,28 @@ try {
   assert.ok(page.frames().every(child=>child.url()!==dogehub));
   assert.equal(ticketRequests,0);
   assert.equal(apiRequestsFromCdn,0);
+  // Model an older launcher cached under the old address. The real catalog
+  // tile must navigate to the dedicated route, not hit that stale document.
+  const catalog=await readFile('apps/apps.html','utf8');
+  let staleLoads=0;
+  await context.route(wrapper.href,route=>{
+    staleLoads++;
+    return route.fulfill({contentType:'text/html',body:`<iframe id="appframe" sandbox="allow-scripts allow-same-origin allow-top-navigation-by-user-activation" src="${dogehub}"></iframe>`});
+  });
+  await context.route(cosmic+'/apps/apps',route=>route.fulfill({contentType:'text/html',body:catalog}));
+  await context.route(cosmic+'/apps/apps.json',route=>route.fulfill({json:apps}));
+  await context.route('**/scripts/cosmic-owner-apps.js?*',route=>route.fulfill({
+    contentType:'text/javascript',body:'window.CosmicOwnerApps={getCloudGaming:async()=>null};'
+  }));
+  await page.addInitScript(()=>sessionStorage.setItem('cosmicGamesAccessGrantedV1','1'));
+  await page.goto(wrapper.href,{waitUntil:'domcontentloaded'});
+  assert.equal(await page.locator('#appframe').getAttribute('src'),dogehub);
+  await page.goto(cosmic+'/apps/apps',{waitUntil:'domcontentloaded'});
+  const tile=page.locator('.app-card').filter({has:page.getByText('Cosmic Pr-xy',{exact:true})});
+  await tile.getByRole('button',{name:'Open',exact:true}).click();
+  await page.waitForURL(cosmic+'/apps/cosmic-pr-xy/launch');
+  assert.equal(await page.locator('#appframe').getAttribute('src'),companion);
+  await page.frameLocator('#appframe').frameLocator('iframe').getByRole('link',{name:'Continue with Cosmic'}).waitFor();
+  assert.equal(staleLoads,1,'opening the current Apps tile bypasses the simulated stale generic launcher');
   console.log('DogeHub sandbox: automatic top navigation denied; Continue with Cosmic opens top-level Cosmic sign-in, no password field or account messages inside the SVG.');
 } finally { await browser.close(); }

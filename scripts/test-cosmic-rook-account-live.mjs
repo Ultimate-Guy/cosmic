@@ -36,6 +36,7 @@ const isMain=raw=>{
 const rollback=cdnBase+'86a8d8fb2872460e0cc9f6d89c31833dbd783fbb/index.svg';
 const retired='https://cosmicpr0xy.p-5778.workers.dev/';
 const launcher=(url,name='Cosmic Pr-xy')=>origin+'/apps/app.html?'+new URLSearchParams({url,name});
+const tileLauncher=origin+'/apps/cosmic-pr-xy/launch';
 const savedLaunchers=new Map([
  [launcher(retired),'retired root'], [launcher(retired+'legacy','DogeHub'),'retired path with old label'],
  [launcher(main,'DogeHub'),'stable target with old label'], [launcher(main)+'&saved=1','stable target with extra fields'],
@@ -110,7 +111,7 @@ async function wispStorage(frame,custom){
 const bareAddress=raw=>{
  try{
   const url=new URL(raw);
-  if(url.href===launcher(main)||url.href===companion.href||url.href===main)return url.href;
+  if(url.href===tileLauncher||url.href===launcher(main)||url.href===companion.href||url.href===main)return url.href;
   if(url.href===origin+'/apps/apps.json')return url.href;
   if(isMain(url.href))return `${main}?cosmic_wrapper_return=<configured Worker root>`;
   if(url.origin===origin&&/^\/apps\/(?:apps|app)(?:\.html)?$/.test(url.pathname))return url.origin+url.pathname;
@@ -204,6 +205,7 @@ async function comparePrxy(context,tab,entry,snapshot,setStage){
     tab.waitForResponse(r=>r.request().isNavigationRequest()&&isMain(r.url())),
     tile.getByRole('button',{name:'Open',exact:true}).click(),
    ]);
+   await entry.waitForURL(tileLauncher);
    const warmApp=warmSvg.request().frame();
    await warmApp.getByPlaceholder('Search Google or type URL',{exact:true}).waitFor({state:'visible'});
    await warmApp.waitForFunction(()=>document.readyState==='complete');
@@ -286,9 +288,7 @@ async function clickSignedInTile(context,page,setStage){
   entry.page().waitForResponse(r=>r.request().isNavigationRequest()&&isMain(r.url())),
   tile.getByRole('button',{name:'Open',exact:true}).click(),
  ]);
- await entry.waitForURL(url=>url.origin===origin && /^\/apps\/app(?:\.html)?$/.test(url.pathname) &&
-   url.searchParams.getAll('url').length===1 && url.searchParams.get('url')===main &&
-   url.searchParams.get('name')==='Cosmic Pr-xy' && url.searchParams.size===2);
+ await entry.waitForURL(deployed ? tileLauncher : url=>url.href===launcher(main)||url.href===tileLauncher);
  requireThat(await entry.locator('#appframe').getAttribute('src')===companion.href,'Tile did not assign the configured Worker');
  const app=svg.request().frame();
  requireThat(svg.status()===200 && app.parentFrame()?.parentFrame()===entry &&

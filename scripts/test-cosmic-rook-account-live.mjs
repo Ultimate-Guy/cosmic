@@ -8,6 +8,8 @@ import {join} from 'node:path';
 import {chromium} from 'playwright-core';
 import {acquireLiveSessionCookie} from './cosmic-live-session.mjs';
 
+import {reviewedPrxyCdnUrl} from './cosmic-prxy-reviewed-cdn.mjs';
+
 const deployed=process.env.COSMIC_ROOK_DEPLOYED==='true';
 let companion;
 try{companion=new URL(process.env.COSMIC_PRXY_WORKER_URL);}
@@ -26,13 +28,7 @@ const catalog=JSON.parse(await readFile('apps/apps.json','utf8'));
 const candidate=catalog.find(app=>app.name==='Cosmic Pr-xy')?.path;
 if(candidate!==cdnBase+'main/index.svg')throw Error('Unexpected candidate launcher');
 const main=cdnBase+'main/index.svg';
-const isMain=raw=>{
- try{
-  const url=new URL(raw);
-  const bare=new URL(url);bare.search='';
-  return bare.href===main&&(!url.search||(url.searchParams.size===1&&url.searchParams.get('cosmic_wrapper_return')===companion?.href));
- }catch(_){return false;}
-};
+const isMain=raw=>reviewedPrxyCdnUrl(raw,main,companion.href);
 const rollback=cdnBase+'86a8d8fb2872460e0cc9f6d89c31833dbd783fbb/index.svg';
 const retired='https://cosmicpr0xy.p-5778.workers.dev/';
 const launcher=(url,name='Cosmic Pr-xy')=>origin+'/apps/app.html?'+new URLSearchParams({url,name});
@@ -113,7 +109,10 @@ const bareAddress=raw=>{
   const url=new URL(raw);
   if(url.href===tileLauncher||url.href===launcher(main)||url.href===companion.href||url.href===main)return url.href;
   if(url.href===origin+'/apps/apps.json')return url.href;
-  if(isMain(url.href))return `${main}?cosmic_wrapper_return=<configured Worker root>`;
+  if(isMain(url.href))return `${main}?${[
+   url.searchParams.has('cosmic_release')&&`cosmic_release=${url.searchParams.get('cosmic_release')}`,
+   url.searchParams.has('cosmic_wrapper_return')&&'cosmic_wrapper_return=<configured Worker root>'
+  ].filter(Boolean).join('&')}`;
   if(url.origin===origin&&/^\/apps\/(?:apps|app)(?:\.html)?$/.test(url.pathname))return url.origin+url.pathname;
   if(url.href==='about:blank')return url.href;
  }catch(_){}

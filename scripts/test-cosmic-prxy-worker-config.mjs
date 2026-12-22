@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
+import {reviewedPrxyCdnUrl} from './cosmic-prxy-reviewed-cdn.mjs';
 const {default:worker}=await import('data:text/javascript;base64,'+(await readFile('worker.js')).toString('base64'));
 const origin='https://cosmicv2.v75ultimate.workers.dev';
 const cdn='https://cdn.jsdelivr.net/gh/Ultimate-Guy/dogehub-staticv2@';
@@ -9,6 +10,13 @@ const pin=cdn+'ed711ffd25eac12377e9b64b7a4d463291600981/index.svg';
 const rollback=cdn+'86a8d8fb2872460e0cc9f6d89c31833dbd783fbb/index.svg';
 const launch=(path,url)=>origin+path+'?'+new URLSearchParams({url,name:'Cosmic Pr-xy'});
 const url='https://wrapper.test/launch?one=a&two=b';
+const versioned=main+'?'+new URLSearchParams({cosmic_release:'a'.repeat(40),cosmic_wrapper_return:url});
+assert.ok(reviewedPrxyCdnUrl(main,main,url));
+assert.ok(reviewedPrxyCdnUrl(versioned,main,url));
+for(const bad of [versioned+'&cosmic_release='+('b'.repeat(40)),versioned+'&extra=1',versioned+'#fragment',
+  main+'?cosmic_release=main',main+'?cosmic_wrapper_return=https://example.org/',rollback]){
+  assert.equal(reviewedPrxyCdnUrl(bad,main,url),false);
+}
 const env={COSMIC_PRXY_WORKER_URL:url};
 const get=(endpoint,settings=env,method='GET')=>worker.fetch(new Request(endpoint,{method}),settings);
 for(const path of ['/apps/app','/apps/app.html']){

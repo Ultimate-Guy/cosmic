@@ -113,7 +113,7 @@ try{
     assert.match(await r.text(),/<script>window\.__COSMIC_ENTRY_SESSION__=true;<\/script>/,
       `${path} must carry the verified Entry handoff after Wrangler HTML normalization`);
   }
-  for(const path of ['/worker.js','/wrangler.jsonc','/deploy-worker.sh','/supabase/cosmic-cloud-auto-backup.sql','/docs/cosmic-backend-boundaries.md','/scripts/check-cosmic-prxy-search-live.mjs','/memory-bank/projectbrief.md']){
+  for(const path of ['/worker.js','/wrangler.jsonc','/deploy-worker.sh','/supabase/cosmic-cloud-auto-backup.sql','/docs/cosmic-backend-boundaries.md','/scripts/check-cosmic-prxy-search-live.mjs','/scripts/cosmic-prxy-reviewed-cdn.mjs','/memory-bank/projectbrief.md']){
     r=await get(path,{headers:{cookie}});
     assert.equal(r.status,404,`${path} must not be published even to a normal Entry session`);
   }

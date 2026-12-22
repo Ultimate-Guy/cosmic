@@ -185,7 +185,7 @@ self.addEventListener('fetch', event => {
   const url = new URL(event.request.url);
   if (url.origin !== self.location.origin) return;
   // This server-configured launcher is never an offline shell or cached pack.
-  if (url.pathname === '/apps/cosmic-pr-xy/launch') return;
+  if (/^\/apps\/cosmic-pr-xy\/(?:embed|launch)$/.test(url.pathname)) return;
 
   // The compact catalog filename is immutable within a build. Keep one
   // versioned Cache Storage entry so repeat visits avoid re-downloading JSON.

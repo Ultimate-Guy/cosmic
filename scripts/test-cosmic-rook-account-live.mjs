@@ -36,7 +36,7 @@ const isMain=raw=>{
 const rollback=cdnBase+'86a8d8fb2872460e0cc9f6d89c31833dbd783fbb/index.svg';
 const retired='https://cosmicpr0xy.p-5778.workers.dev/';
 const launcher=(url,name='Cosmic Pr-xy')=>origin+'/apps/app.html?'+new URLSearchParams({url,name});
-const tileLauncher=origin+'/apps/cosmic-pr-xy/launch';
+const tileLauncher=origin+'/apps/cosmic-pr-xy/embed';
 const savedLaunchers=new Map([
  [launcher(retired),'retired root'], [launcher(retired+'legacy','DogeHub'),'retired path with old label'],
  [launcher(main,'DogeHub'),'stable target with old label'], [launcher(main)+'&saved=1','stable target with extra fields'],
@@ -182,28 +182,28 @@ async function reportPrxy(label,page,frame,trace){
  return {appearance,bytes};
 }
 async function openActualTile(context,entry,label){
- // Listen on the context before the click: a noopener tab may have already
- // received its redirect by the time Playwright delivers the page event.
+ const page=entry.page();
+ const outer=entry.parentFrame();
+ const tabs=context.pages().length;
  const trace=watchPrxy(context);
  try{
-  const catalogUrl=entry.url();
   const tile=entry.locator('.app-card').filter({has:entry.getByText('Cosmic Pr-xy',{exact:true})});
-  const open=tile.getByRole('link',{name:'Open in new tab',exact:true});
-  requireThat(await open.getAttribute('target')==='_blank','The Apps tile must open a top-level tab');
-  const [page,svg]=await Promise.all([
-   context.waitForEvent('page',{timeout:20000}),
+  const open=tile.getByRole('link',{name:'Open',exact:true});
+  requireThat(await open.getAttribute('target')===null,'The Apps tile must stay in the Cosmic tab');
+  const [svg]=await Promise.all([
    context.waitForEvent('response',{predicate:r=>r.request().isNavigationRequest()&&isMain(r.url()),timeout:20000}),
    open.click(),
   ]);
-  await page.waitForURL(companion.href);
+  await entry.waitForURL(tileLauncher);
   const frame=svg.request().frame();
   const response=trace.responses.get('worker');
-  requireThat(response?.status()===200 && response.request().redirectedFrom()?.url()===tileLauncher &&
+  requireThat(response?.status()===200 && !response.request().redirectedFrom() &&
     !response.fromServiceWorker() && svg.status()===200 && !svg.fromServiceWorker(),
-    'The tile did not load the configured Worker through the exact direct redirect');
-  requireThat(frame.parentFrame()===page.mainFrame() && entry.url()===catalogUrl &&
-    await page.evaluate(()=>!window.opener && window.top===window.self),
-    'The Worker did not open as an isolated top-level tab');
+    'The tile did not load the configured Worker and exact app document');
+  requireThat(await entry.locator('#appframe').getAttribute('src')===companion.href &&
+    frame.parentFrame()?.parentFrame()===entry && frame.parentFrame()?.url()===companion.href &&
+    entry.parentFrame()===outer && context.pages().length===tabs,
+    'The Worker did not stay embedded inside the original Apps surface');
   await frame.getByPlaceholder('Search Google or type URL',{exact:true}).waitFor({state:'visible'});
   return {page,frame,snapshot:await reportPrxy(label,page,frame,trace),responses:trace.responses};
  }finally{trace.stop();}
@@ -221,7 +221,10 @@ async function comparePrxy(context,entry,snapshot,setStage){
   await frame.getByPlaceholder('Search Google or type URL',{exact:true}).waitFor({state:'visible'});
   const baseline=await reportPrxy('direct address',direct,frame,directTrace);
   setStage('warm Apps: repeat the actual tile click without clearing saved data or caches');
-  const warm=await openActualTile(context,entry,'warm tile');
+  await entry.getByRole('button',{name:'Return to Cosmic Apps',exact:true}).click();
+  await entry.waitForURL(url=>url.origin===origin&&/^\/apps\/apps(?:\.html)?$/.test(url.pathname));
+  await entry.waitForFunction(()=>window.__COSMIC_ACCOUNT_AUTHENTICATED__===true);
+  const warm=await openActualTile(context,entry,'warm embedded tile');
   const diff=observed=>['worker',...runtimeFiles].filter(key=>!baseline.bytes[key]||baseline.bytes[key].sha!==observed.bytes[key]?.sha);
   const summaries=[snapshot,warm.snapshot].map(observed=>({byteDifferences:diff(observed),
    sameRender:JSON.stringify(observed.appearance)===JSON.stringify(baseline.appearance)}));
@@ -279,15 +282,14 @@ async function clickSignedInTile(context,page,setStage){
     'Signed Home went through Games instead of cloaking Command Center directly');
   console.log('::notice title=Real Home Auto Cloak::Returning account reached Command Center in the cloak; no Games or Entry documents were requested.');
  }
- // Keep Apps inside its real cloak. The tile must escape the nested layout
- // through a user-activated, isolated new tab, not by navigating the cloak.
+ // Keep Apps inside its real cloak. Test the full ancestor chain that users
+ // see instead of opening Apps in a fabricated top-level tab.
  setStage('signed-in Apps: open the live catalog in the verified Cosmic frame');
  await entry.goto(origin+'/apps/apps.html',{waitUntil:'domcontentloaded'});
  await entry.waitForURL(url=>url.origin===origin&&appsPath.test(url.pathname));
  await entry.waitForFunction(()=>window.__COSMIC_ACCOUNT_AUTHENTICATED__===true);
- setStage('signed-in Apps: click the real tile and verify its top-level redirect');
- const initial=await openActualTile(context,entry,'tile');
- await initial.page.close();
+ setStage('signed-in Apps: click the real tile and verify its exact iframe');
+ const initial=await openActualTile(context,entry,'embedded tile');
  const warm=await comparePrxy(context,entry,initial.snapshot,setStage);
  setStage('signed-in Apps: latest DogeHub asset bytes and Scram-jet runtime');
  const shownPage=warm.page.waitForResponse(r=>proxyRoute(r.url())==='sj2-route'&&r.request().isNavigationRequest()&&r.fromServiceWorker()&&r.status()===200);
@@ -304,7 +306,7 @@ async function clickSignedInTile(context,page,setStage){
   const sha=createHash('sha1').update(`blob ${bytes.length}\0`).update(bytes).digest('hex');
   requireThat(sha===stable.get(name),'Served DogeHub asset was not the current upstream blob');
  }
- console.log('::notice title=Signed-in tile version::New top-level tab stayed on the configured Worker; assets matched DogeHub main and the Cosmic appearance matched a direct visit.');
+ console.log('::notice title=Signed-in tile version::The Apps tile stayed embedded through the real cloak; assets matched DogeHub main and the Cosmic appearance matched a direct visit.');
 
 }
 
@@ -465,7 +467,7 @@ try{
    }
   }catch(err){
    failed=true;
-   const detail=/^(?:Configured Worker did not iframe the exact DogeHub @main URL|Candidate did not offer the exact first-party login link|Login loaded, but the candidate return was not rewritten to the remembered wrapper|Candidate link did not reach the exact first-party login URL|Real account login HTTP \d+|Real Cloud profile verification did not return HTTP 200|Real embedded Cosmic status was not reached before and after sign-in|Candidate changed the saved custom Wisp or did not seed Rook when empty|Rollback changed the active saved Wisp setting|Could not verify upstream main|Missing reviewed DogeHub asset|Served DogeHub asset was not the current upstream blob|Signed Home went through Games instead of cloaking Command Center directly|Saved launcher did not load the configured iframe|The tile did not load the configured Worker through the exact direct redirect|The Worker did not open as an isolated top-level tab|The Apps tile differs from opening the Worker address directly|The direct Worker did not show the reviewed Cosmic appearance)$/.test(err.message)?err.message:'Browser check did not reach the expected state';
+   const detail=/^(?:Configured Worker did not iframe the exact DogeHub @main URL|Candidate did not offer the exact first-party login link|Login loaded, but the candidate return was not rewritten to the remembered wrapper|Candidate link did not reach the exact first-party login URL|Real account login HTTP \d+|Real Cloud profile verification did not return HTTP 200|Real embedded Cosmic status was not reached before and after sign-in|Candidate changed the saved custom Wisp or did not seed Rook when empty|Rollback changed the active saved Wisp setting|Could not verify upstream main|Missing reviewed DogeHub asset|Served DogeHub asset was not the current upstream blob|Signed Home went through Games instead of cloaking Command Center directly|Saved launcher did not load the configured iframe|The tile did not load the configured Worker and exact app document|The Worker did not stay embedded inside the original Apps surface|The Apps tile differs from opening the Worker address directly|The direct Worker did not show the reviewed Cosmic appearance)$/.test(err.message)?err.message:'Browser check did not reach the expected state';
    console.error(`::error title=Real account Rook check::${stage}: ${detail}`);
   }finally{await context.close();}
  }

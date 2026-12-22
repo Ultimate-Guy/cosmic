@@ -32,17 +32,22 @@ for(const path of ['/apps/app','/apps/app.html']){
   assert.ok((await prior.text()).includes(`src="${rollback}"`));
   assert.match(prior.headers.get('content-security-policy'),/; frame-src https:\/\/cdn\.jsdelivr\.net;/);
 }
-const tilePath=origin+'/apps/cosmic-pr-xy/launch';
-for(const method of ['GET','HEAD']){
-  const tile=await get(tilePath,env,method);
-  assert.equal(tile.status,302);
-  assert.equal(tile.headers.get('location'),url,'the tile only redirects to the exact configured root');
+for(const route of ['embed','launch']){
+  const tilePath=origin+'/apps/cosmic-pr-xy/'+route;
+  const tile=await get(tilePath);
+  assert.equal(tile.status,200);
   assert.equal(tile.headers.get('cache-control'),'no-store');
+  assert.equal(tile.headers.get('cdn-cache-control'),'no-store');
   assert.equal(tile.headers.get('referrer-policy'),'no-referrer');
-  assert.equal(tile.body,null,'the direct route does not return a launcher iframe');
+  assert.match(tile.headers.get('content-security-policy'),/frame-src https:\/\/wrapper\.test; frame-ancestors 'self';/);
+  const tileHtml=await tile.text();
+  assert.ok(tileHtml.includes('id="appframe" title="Cosmic Pr-xy" src="https://wrapper.test/launch?one=a&amp;two=b"'));
+  assert.match(tileHtml,/aria-label="Return to Cosmic Apps"/);
+  assert.ok(tileHtml.includes(JSON.stringify(launch('/apps/app.html',main))), 'Sign-in keeps the exact reviewed remembered launcher');
+  assert.equal((await get(tilePath+'?url='+encodeURIComponent(rollback))).status,400);
+  assert.equal((await get(tilePath,{})).status,503);
+  assert.equal((await get(tilePath,env,'HEAD')).body,null);
 }
-assert.equal((await get(tilePath+'?url='+encodeURIComponent(rollback))).status,400);
-assert.equal((await get(tilePath,{})).status,503);
 const status=await get(origin+'/apps/cosmic-pr-xy/session-check.html');
 assert.match(status.headers.get('content-security-policy'),/frame-ancestors https:\/\/ultimate-guy\.github\.io https:\/\/cdn\.jsdelivr\.net https:\/\/cosmicv2\.v75ultimate\.workers\.dev https:\/\/wrapper\.test$/);
 const body=await status.text();

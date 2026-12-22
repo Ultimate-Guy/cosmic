@@ -88,11 +88,12 @@ function check() {
       configured=new URL(process.env.COSMIC_PRXY_WORKER_URL).href;
       currentFrame=configured.replaceAll('&','&amp;').replaceAll("'",'&#39;');
     } catch { throw new Error('Invalid configured Pr-xy Worker address'); }
-    // Do not send the signed Cosmic cookie to the companion during this check.
-    const tile=parseResponse(request('/apps/cosmic-pr-xy/launch'));
-    const tileTarget=tile.headers.match(/^location:\s*([^\r\n]+)/im)?.[1]?.trim();
-    if(tile.status!==302||tileTarget!==configured||!/^cache-control:[^\r\n]*\bno-store\b/im.test(tile.headers))
-      throw new Error('Dedicated Apps tile did not redirect directly to the configured Worker.');
+    for(const path of ['/apps/cosmic-pr-xy/embed','/apps/cosmic-pr-xy/launch']){
+      const tile=parseResponse(request(path));
+      if(tile.status!==200||!tile.body.includes(`id="appframe" title="Cosmic Pr-xy" src="${currentFrame}"`)||
+        !/^cache-control:[^\r\n]*\bno-store\b/im.test(tile.headers))
+        throw new Error('The Apps viewer did not iframe the exact configured Worker.');
+    }
     for (const path of [launcher,previous,'https://cosmicpr0xy.p-5778.workers.dev/']) {
       const launcherPath='/apps/app.html?url='+encodeURIComponent(path)+'&name=Cosmic+Pr-xy';
       const page=readSignedPage(launcherPath,cookie);

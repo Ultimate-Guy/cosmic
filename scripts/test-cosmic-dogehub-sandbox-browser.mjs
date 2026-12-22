@@ -128,8 +128,21 @@ try {
   const tabs=context.pages().length;
   await open.click();
   const viewer=page.frameLocator('#catalog');
-  await viewer.getByRole('button',{name:'Return to Cosmic Apps'}).waitFor();
-  assert.equal(await viewer.locator('#appframe').getAttribute('src'),companion);
+  const back=viewer.getByRole('button',{name:'Return to Cosmic Apps'});
+  await back.waitFor();
+  const appFrame=viewer.locator('#appframe');
+  assert.equal(await appFrame.getAttribute('src'),companion);
+  for (const viewport of [{width:1366,height:768},{width:390,height:844}]) {
+    await page.setViewportSize(viewport);
+    assert.equal(await appFrame.evaluate(el=>{
+      const rect=el.getBoundingClientRect();
+      return rect.top===0 && rect.left===0 && rect.width===innerWidth && rect.height===innerHeight;
+    }),true,'the Apps viewer uses the whole viewport, with no top strip');
+    assert.equal(await back.evaluate(el=>{
+      const rect=el.getBoundingClientRect();
+      return rect.bottom<innerHeight && rect.right<innerWidth;
+    }),true,'the Apps return control floats inside the viewport');
+  }
   await viewer.frameLocator('#appframe').frameLocator('iframe').getByRole('link',{name:'Continue with Cosmic'}).waitFor();
   assert.equal(page.url(),cosmic+'/cloak-fixture','the Apps shell remains open');
   assert.equal(context.pages().length,tabs,'the Apps tile opens neither a new tab nor a direct Worker navigation');

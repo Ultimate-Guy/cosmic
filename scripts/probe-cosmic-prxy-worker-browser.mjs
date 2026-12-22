@@ -3,6 +3,8 @@
 // Do not log browser URLs or any response bodies.
 import {readFile} from 'node:fs/promises';
 import {chromium} from 'playwright-core';
+import {reviewedPrxyCdnUrl} from './cosmic-prxy-reviewed-cdn.mjs';
+
 const cosmic='https://cosmicv2.v75ultimate.workers.dev';
 const cdn='https://cdn.jsdelivr.net';
 const pages='https://ultimate-guy.github.io';
@@ -57,10 +59,7 @@ try{
     const url=response.url();
     if(!response.request().isNavigationRequest())return;
     if(url===worker.href)workerStatus=response.status();
-    const delivered=new URL(url);
-    const hint=delivered.searchParams.getAll('cosmic_wrapper_return');
-    delivered.search='';
-    if(delivered.href===main && (!new URL(url).search || (hint.length===1 && new URL(url).searchParams.size===1 && hint[0]===worker.href))) {
+    if(reviewedPrxyCdnUrl(url,main,worker.href)) {
       const headers=response.headers();
       mainResponse={status:response.status(),cache:headers['x-cache']?.match(/^(?:HIT|MISS)/i)?.[0]??'not reported',age:/^\d+$/.test(headers.age||'')?headers.age:'not reported'};
     }

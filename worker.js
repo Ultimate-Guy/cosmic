@@ -11122,7 +11122,7 @@ function cosmicDogeHubLauncher(request,env,frame,{fromApps=false}={}) {
   const backLabel=fromApps?'Return to Cosmic Apps':'Return to Cosmic Games';
   const backText=fromApps?'← Apps':'← g-mes';
   const backPath=fromApps?'/apps/apps.html':'../pages/lessons/lessons.html';
-  const appsLayout=fromApps?'<style nonce="'+nonce+'">#appframe{top:46px;height:calc(100% - 46px)}.home{top:5px;left:8px}</style>':'';
+  const appsLayout=fromApps?'<style nonce="'+nonce+'">.home{top:auto;left:auto;right:12px;bottom:38px}</style>':'';
   if(fromApps)headers['CDN-Cache-Control']='no-store';
   // Keep this inline control in sync with apps/app.html; the public shell cannot load Entry-gated scripts.
   const page=`<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Cosmic Pr-xy</title><style nonce="${nonce}">html,body{margin:0;height:100%;overflow:hidden;background:#050b11}iframe{position:fixed;inset:0;display:block;width:100%;height:100%;border:0}</style><style nonce="${nonce}" data-cosmic-games-button>.home{position:fixed;top:12px;left:12px;z-index:2147483647;padding:8px 14px;border:2px solid #2dccff;border-radius:10px;background:#0d1a21;color:#2dccff;font:700 14px system-ui,sans-serif;cursor:grab;user-select:none;touch-action:none;box-shadow:0 4px 16px rgba(0,0,0,.55)}.home:hover{background:#16303b}.home:active{cursor:grabbing}</style>${appsLayout}<script nonce="${nonce}" data-dogehub-return>try{sessionStorage.setItem('cosmicDogeHubLauncherReturnV1',${remembered});}catch(_){}</script><button type="button" class="home" id="home" aria-label="${backLabel}">${backText}</button><iframe id="appframe" title="Cosmic Pr-xy" src="${frameAttribute}" referrerpolicy="no-referrer" sandbox="allow-scripts allow-same-origin allow-top-navigation-by-user-activation"></iframe><script nonce="${nonce}" data-cosmic-games-button>
@@ -11133,6 +11133,8 @@ function cosmicDogeHubLauncher(request,env,frame,{fromApps=false}={}) {
   let suppressClick = false;
   function place(left, top) {
     const {width, height} = home.getBoundingClientRect();
+    home.style.right = 'auto';
+    home.style.bottom = 'auto';
     home.style.left = Math.max(0, Math.min(innerWidth - width, left)) + 'px';
     home.style.top = Math.max(0, Math.min(innerHeight - height, top)) + 'px';
   }

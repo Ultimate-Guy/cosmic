@@ -111,6 +111,7 @@ const bareAddress=raw=>{
  try{
   const url=new URL(raw);
   if(url.href===launcher(main)||url.href===companion.href||url.href===main)return url.href;
+  if(url.href===origin+'/apps/apps.json')return url.href;
   if(isMain(url.href))return `${main}?cosmic_wrapper_return=<configured Worker root>`;
   if(url.origin===origin&&/^\/apps\/(?:apps|app)(?:\.html)?$/.test(url.pathname))return url.origin+url.pathname;
   if(url.href==='about:blank')return url.href;
@@ -125,7 +126,7 @@ function watchPrxy(page){
   const file=url.startsWith(base)?url.slice(base.length).split(/[?#]/,1)[0]:null;
   if(runtimeFiles.includes(file))responses.set(file,r);
   if(url===companion.href)responses.set('worker',r);
-  if(r.request().isNavigationRequest()){
+  if(r.request().isNavigationRequest()||url===origin+'/apps/apps.json'){
    const chain=[];
    for(let req=r.request();req;req=req.redirectedFrom())chain.unshift(bareAddress(req.url()));
    const responseHeaders=r.headers();
@@ -140,6 +141,10 @@ function watchPrxy(page){
  return {responses,navigations,stop:()=>page.off('response',onResponse)};
 }
 async function reportPrxy(label,page,frame,trace){
+ // Let the live engine finish its first render, without requiring the Cosmic
+ // theme to be present: a missing theme is itself a diagnostic result.
+ await frame.waitForFunction(()=>document.readyState==='complete'&&
+   Array.from(document.images).some(img=>img.complete&&img.naturalWidth>0),null,{timeout:4000}).catch(()=>{});
  const stack=[];
  for(let child=frame;child;child=child.parentFrame()){
   const parent=child.parentFrame();
@@ -175,8 +180,7 @@ async function reportPrxy(label,page,frame,trace){
  console.log(`::notice title=Pr-xy ${label} render and bytes::${JSON.stringify({appearance,bytes})}`);
  return {appearance,bytes};
 }
-async function comparePrxy(context,tab,entry,app,embedTrace,setStage){
- const snapshot=await reportPrxy('tile',tab,app,embedTrace);
+async function comparePrxy(context,tab,entry,snapshot,setStage){
  const direct=await context.newPage();
  const directTrace=watchPrxy(direct);
  try{
@@ -208,6 +212,7 @@ async function comparePrxy(context,tab,entry,app,embedTrace,setStage){
     tileRenderMatches:JSON.stringify(snapshot.appearance)===JSON.stringify(baseline.appearance),
     warmRenderMatches:JSON.stringify(warm.appearance)===JSON.stringify(baseline.appearance)};
    console.log(`::notice title=Pr-xy direct vs. tile::${JSON.stringify(summary)}`);
+   return warmApp;
   }finally{warmTrace.stop();}
  }finally{directTrace.stop();await direct.close();}
 }
@@ -261,6 +266,7 @@ async function clickSignedInTile(context,page,setStage){
  // address-bar case. Reuse the tab so the verified Entry UI state is intact.
  setStage('signed-in Apps: live catalog with the same verified session');
  const catalogPage=entry.page();
+ const embedTrace=deployed?watchPrxy(catalogPage):null;
  await catalogPage.goto(origin+'/apps/apps.html',{waitUntil:'domcontentloaded'});
  entry=catalogPage.mainFrame();
  await entry.waitForURL(url=>url.origin===origin&&appsPath.test(url.pathname));
@@ -269,7 +275,6 @@ async function clickSignedInTile(context,page,setStage){
  const tile=entry.locator('.app-card').filter({has:entry.getByText('Cosmic Pr-xy',{exact:true})});
  const tab=entry.page();
  const assets=new Map();
- const embedTrace=deployed?watchPrxy(tab):null;
  let companionResponse;
  tab.on('response',r=>{
   if(r.url()===companion.href&&r.request().isNavigationRequest())companionResponse=r;
@@ -305,12 +310,15 @@ async function clickSignedInTile(context,page,setStage){
  });
  requireThat(!shown,'A DogeHub Games or footer control remained visible');
  console.log('::notice title=Signed-in tile appearance::Theme script and style ran inside the real signed-in tile. Cosmic logo and title displayed; DogeHub Games and footer controls were hidden.');
+ const snapshot=embedTrace?await reportPrxy('tile',tab,app,embedTrace):null;
+ embedTrace?.stop();
+ const runtimeApp=snapshot?await comparePrxy(context,tab,entry,snapshot,setStage):app;
  setStage('signed-in Apps: latest DogeHub asset bytes and Scram-jet runtime');
  const shownPage=tab.waitForResponse(r=>proxyRoute(r.url())==='sj2-route'&&r.request().isNavigationRequest()&&r.fromServiceWorker()&&r.status()===200);
- const address=app.getByPlaceholder('Search Google or type URL',{exact:true});
+ const address=runtimeApp.getByPlaceholder('Search Google or type URL',{exact:true});
  await address.fill(target);
  await Promise.all([shownPage,address.press('Enter')]);
- await app.waitForFunction(()=>window.$scramjet?.versionInfo?.version==='2.1.0');
+ await runtimeApp.waitForFunction(()=>window.$scramjet?.versionInfo?.version==='2.1.0');
  const stable=await stableRuntimeTree();
  for(const name of runtimeFiles){
   const response=assets.get(name);
@@ -321,10 +329,6 @@ async function clickSignedInTile(context,page,setStage){
   requireThat(sha===stable.get(name),'Served DogeHub asset was not the current upstream blob');
  }
  console.log('::notice title=Signed-in tile version::Actual SVG, launcher chunk, and Scram-jet adapter matched DogeHub main. Scram-jet 2.1.0 handled the public navigation through its scoped service worker.');
- if(embedTrace){
-  embedTrace.stop();
-  await comparePrxy(context,tab,entry,app,embedTrace,setStage);
- }
 
 }
 

@@ -120,12 +120,23 @@ try {
   await page.addInitScript(()=>sessionStorage.setItem('cosmicGamesAccessGrantedV1','1'));
   await page.goto(wrapper.href,{waitUntil:'domcontentloaded'});
   assert.equal(await page.locator('#appframe').getAttribute('src'),dogehub);
-  await page.goto(cosmic+'/apps/apps',{waitUntil:'domcontentloaded'});
-  const tile=page.locator('.app-card').filter({has:page.getByText('Cosmic Pr-xy',{exact:true})});
-  await tile.getByRole('button',{name:'Open',exact:true}).click();
-  await page.waitForURL(cosmic+'/apps/cosmic-pr-xy/launch');
-  assert.equal(await page.locator('#appframe').getAttribute('src'),companion);
-  await page.frameLocator('#appframe').frameLocator('iframe').getByRole('link',{name:'Continue with Cosmic'}).waitFor();
+  await context.route(cosmic+'/cloak-fixture',route=>route.fulfill({contentType:'text/html',body:`<iframe id="catalog" src="${cosmic}/apps/apps" style="width:100%;height:95vh"></iframe>`}));
+  await page.goto(cosmic+'/cloak-fixture',{waitUntil:'domcontentloaded'});
+  const tile=page.frameLocator('#catalog').locator('.app-card').filter({has:page.getByText('Cosmic Pr-xy',{exact:true})});
+  // The catalog may itself be in the Cosmic cloak iframe; the native link
+  // must still open the Worker at the top level in a separate tab.
+  const open=tile.getByRole('link',{name:'Open in new tab',exact:true});
+  assert.equal(await open.getAttribute('rel'),'noopener noreferrer');
+  const [tab,request]=await Promise.all([
+    context.waitForEvent('page'),
+    context.waitForEvent('request',{predicate:r=>r.url()===companion&&r.isNavigationRequest()&&
+      r.redirectedFrom()?.url()===cosmic+'/apps/cosmic-pr-xy/launch'}),
+    open.click(),
+  ]);
+  assert.ok(request.frame()===tab.mainFrame(),'the Worker request belongs to the new top-level tab');
+  // Playwright routes only the initial URL in this mocked redirect chain;
+  // production follows the real redirect and verifies the loaded document.
+  assert.equal(page.url(),cosmic+'/cloak-fixture','the Apps shell remains open');
   assert.equal(staleLoads,1,'opening the current Apps tile bypasses the simulated stale generic launcher');
   console.log('DogeHub sandbox: automatic top navigation denied; Continue with Cosmic opens top-level Cosmic sign-in, no password field or account messages inside the SVG.');
 } finally { await browser.close(); }

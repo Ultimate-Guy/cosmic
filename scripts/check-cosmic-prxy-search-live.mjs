@@ -83,13 +83,16 @@ function check() {
     const launcher='https://cdn.jsdelivr.net/gh/Ultimate-Guy/dogehub-staticv2@main/index.svg';
     if(prxy.length!==1||prxy[0].path!==launcher||registry.some(app=>String(app.path).includes('cosmicpr0xy.p-5778.workers.dev')))throw new Error('Unexpected production Pr-xy launcher.');
     const previous='https://cdn.jsdelivr.net/gh/Ultimate-Guy/dogehub-staticv2@ed711ffd25eac12377e9b64b7a4d463291600981/index.svg';
-    let currentFrame=launcher;
+    let configured, currentFrame=launcher;
     try {
-      if(process.env.COSMIC_PRXY_WORKER_URL)currentFrame=new URL(process.env.COSMIC_PRXY_WORKER_URL).href.replaceAll('&','&amp;').replaceAll("'",'&#39;');
+      configured=new URL(process.env.COSMIC_PRXY_WORKER_URL).href;
+      currentFrame=configured.replaceAll('&','&amp;').replaceAll("'",'&#39;');
     } catch { throw new Error('Invalid configured Pr-xy Worker address'); }
-    const tile=readSignedPage('/apps/cosmic-pr-xy/launch',cookie);
-    if(tile.status!==200||!tile.body.includes(`src="${currentFrame}"`))
-      throw new Error('Dedicated Apps tile did not serve the configured iframe.');
+    // Do not send the signed Cosmic cookie to the companion during this check.
+    const tile=parseResponse(request('/apps/cosmic-pr-xy/launch'));
+    const tileTarget=tile.headers.match(/^location:\s*([^\r\n]+)/im)?.[1]?.trim();
+    if(tile.status!==302||tileTarget!==configured||!/^cache-control:[^\r\n]*\bno-store\b/im.test(tile.headers))
+      throw new Error('Dedicated Apps tile did not redirect directly to the configured Worker.');
     for (const path of [launcher,previous,'https://cosmicpr0xy.p-5778.workers.dev/']) {
       const launcherPath='/apps/app.html?url='+encodeURIComponent(path)+'&name=Cosmic+Pr-xy';
       const page=readSignedPage(launcherPath,cookie);

@@ -5,6 +5,7 @@ const cosmic='https://cosmicv2.v75ultimate.workers.dev';
 const legacy='https://cosmicpr0xy.p-5778.workers.dev';
 const cdn='https://cdn.jsdelivr.net/gh/Ultimate-Guy/dogehub-staticv2@ed711ffd25eac12377e9b64b7a4d463291600981/index.svg';
 const main='https://cdn.jsdelivr.net/gh/Ultimate-Guy/dogehub-staticv2@main/index.svg';
+const rollback='https://cdn.jsdelivr.net/gh/Ultimate-Guy/dogehub-staticv2@86a8d8fb2872460e0cc9f6d89c31833dbd783fbb/index.svg';
 const pages='https://ultimate-guy.github.io/dogehub-staticv2/';
 const configured=process.env.COSMIC_PRXY_WORKER_URL;
 let expectedFrame=main;
@@ -70,16 +71,18 @@ async function inventory(){
     }
   }
 }
-const urls=['/apps/app.html','/apps/app'].flatMap(path=>[main,cdn,legacy+'/'].map(target=>launcher(target).replace('/apps/app.html?',path+'?')));
+const launches=['/apps/app.html','/apps/app'].flatMap(path=>[
+  [main,expectedFrame], [cdn,configured?expectedFrame:cdn], [legacy+'/',expectedFrame], [rollback,rollback]
+].map(([target,frame])=>({url:launcher(target).replace('/apps/app.html?',path+'?'),frame})));
 async function verifyLiveRoutes() {
   const [marker,root,...embeds]=await Promise.all([
-    get(cosmic+'/api/deployment-status'),publicProbe(cosmic+'/'),...urls.map(get)
+    get(cosmic+'/api/deployment-status'),publicProbe(cosmic+'/'),...launches.map(({url})=>get(url))
   ]);
   const release=marker.ok?await marker.json():{};
-  const checks=await Promise.all(embeds.map(async r=>{
+  const checks=await Promise.all(embeds.map(async (r,i)=>{
     const html=await r.text();
     return {url:r.url,status:r.status,ok:r.ok,commit:r.headers.get('x-cosmic-commit'),
-      version:r.headers.get('x-cosmic-worker-version'),correctFrame:html.includes(`src="${new URL(r.url).searchParams.get('url')===legacy+'/'?cdn:configured?expectedFrame:new URL(r.url).searchParams.get('url')}"`),
+      version:r.headers.get('x-cosmic-worker-version'),correctFrame:html.includes(`src="${launches[i].frame}"`),
       fallback:hasFallback(html),containsLegacyHost:html.includes(legacy)};
   }));
   const valid=marker.ok&&release.service==='cosmicv2'&&/^[a-f0-9]{40}$/.test(release.source_commit)&&

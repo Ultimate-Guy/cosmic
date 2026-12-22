@@ -150,24 +150,36 @@ try{
  await settings.locator('[data-auto-cloak=blob]').click();
  const returning=await fresh.newPage();
  // A new top-level tab shares signed Entry/account storage, but not sessionStorage.
- // Hold the popup's Command Center script: the opener handoff must not
- // wait for the child's deferred scripts or full window load.
- let releaseChild, requestChild;
+ // Hold the iframe HTML itself and then its account verification. The
+ // opener must reach Google before either finishes; the child must not
+ // reveal Command Center before verification finishes.
+ let releaseChild, requestChild, releaseAccount, requestAccount;
  const childBlock=new Promise(resolve=>releaseChild=resolve);
  const childRequested=new Promise(resolve=>requestChild=resolve);
- const delayChild=async route=>{
+ const accountBlock=new Promise(resolve=>releaseAccount=resolve);
+ const accountRequested=new Promise(resolve=>requestAccount=resolve);
+ const innerHome=url=>url.origin===origin&&url.pathname==='/'&&url.searchParams.get('cosmicCloakShell')==='1';
+ const delayChild=async route=>{requestChild();await childBlock;return route.continue();};
+ const delayAccount=async route=>{
   if(route.request().frame().parentFrame()){
-   requestChild();
-   await childBlock;
+   requestAccount();
+   await accountBlock;
+  }else if(route.request().frame().page()===returning){
+   throw new Error('The original tab must not start a duplicate Cloud account check');
   }
-  return route.continue();
+  return route.fallback();
  };
- await fresh.route('**/scripts/cosmic-command-center.js?*',delayChild);
+ await fresh.route(innerHome,delayChild);
+ await fresh.route('**/api/cosmic-profile?*',delayAccount);
  const google='https://www.google.com/';
  await fresh.route(google,route=>route.fulfill({body:'Google'}));
- // A regular user-opened tab cannot be closed by script. Check its actual
- // Google navigation, not just the handoff message or a closable test tab.
- await returning.addInitScript(()=>{if(window===window.top)window.close=()=>{};});
+ // Mimic a regular tab that is not script-closable and verify real navigation.
+ await returning.addInitScript(()=>{
+  if(window===window.top){
+   window.close=()=>{};
+   try{sessionStorage.setItem('cosmicGamesAccessGrantedV1','1');}catch(_){}
+  }
+ });
  const handoff=returning.waitForURL(google,{waitUntil:'commit',timeout:8000});
  const expectedBlob=returning.waitForEvent('popup');
  await returning.goto(origin+'/',{waitUntil:'commit'});
@@ -176,11 +188,19 @@ try{
   await blob.locator('#cosmic-entry-frame').waitFor();
   assert.match(blob.url(),/^blob:/);
   await Promise.all([childRequested,handoff]);
-  assert.equal(await blob.frameLocator('#cosmic-entry-frame').locator('#cc-root .cc-feature').count(),0,
-   'The opener leaves while the popup still waits for Command Center assets');
- }finally{releaseChild();}
+  assert.equal(await blob.frameLocator('#cosmic-entry-frame').locator('#cc-root').count(),0,
+   'The opener leaves before the popup receives Home');
+  releaseChild();
+  await accountRequested;
+  const protectedFrame=await (await blob.locator('#cosmic-entry-frame').elementHandle()).contentFrame();
+  assert.equal(await protectedFrame.evaluate(()=>sessionStorage.getItem('cosmicGamesAccessGrantedV1')),null,
+   'The returning shell does not inherit an old access-granted marker');
+  assert.equal(await blob.frameLocator('#cosmic-entry-frame').locator('#cc-root').isVisible(),false,
+   'The popup does not expose Command Center before the account is verified');
+ }finally{releaseChild();releaseAccount();}
  await blob.frameLocator('#cosmic-entry-frame').locator('#cc-root .cc-feature').waitFor();
- await fresh.unroute('**/scripts/cosmic-command-center.js?*',delayChild);
+ await fresh.unroute(innerHome,delayChild);
+ await fresh.unroute('**/api/cosmic-profile?*',delayAccount);
  // A browser that blocks automatic windows still retries straight to Home.
  const blockedHome=await fresh.newPage();
  await blockedHome.addInitScript(()=>{

@@ -255,6 +255,12 @@ try {
       sessionStorage.setItem('cosmicAutoCloakSkipSessionV1', '1');
     });
 
+    const homeEntryHops = [];
+    if (tc.path === '/') context.on('request', req => {
+      if (!req.isNavigationRequest()) return;
+      const url = new URL(req.url());
+      if (url.origin === ORIGIN && /^\/pages\/lessons\/lessons(?:\.html)?$/.test(url.pathname)) homeEntryHops.push(url.pathname);
+    });
     const popupPromise = page.waitForEvent('popup', { timeout: 20000 }).catch(() => null);
     // Exercise the canonical Studio document directly: Playwright only routes
     // the first request of a redirected navigation for the candidate override.
@@ -309,12 +315,13 @@ try {
       };
     }).catch(() => null);
 
-    const expectedPath = tc.entryFirst?'/pages/lessons/lessons':tc.path.replace(/\.html$/i, '');
+    const opensCommandCenter = tc.path === '/' || tc.path === '/pages/lessons/lessons.html';
+    const expectedPaths = opensCommandCenter ? ['/'] : [tc.path, tc.path.replace(/\.html$/i, '')];
     if (!shellDiag || !shellDiag.hasFrame || shellDiag.frameWidth < 300 || shellDiag.frameHeight < 200) {
       failures.push(`Auto Cloak shell rendered blank/missing frame for ${label}: ${JSON.stringify(shellDiag)}`);
     } else {
       const frameUrl=new URL(shellDiag.frameSrc,ORIGIN);
-      const pathMatches=[expectedPath,tc.path,tc.path.replace(/\.html$/i,'')].includes(frameUrl.pathname);
+      const pathMatches=expectedPaths.includes(frameUrl.pathname);
       if (frameUrl.origin!==ORIGIN || !pathMatches || (frameUrl.searchParams.get('cosmicCloakShell')!=='1' && !shellDiag.cloakSession)) {
         failures.push(`Auto Cloak popup for ${label} pointed iframe to unexpected target: "${shellDiag.frameSrc}"`);
       }
@@ -385,6 +392,16 @@ try {
       } else if (innerDiag.bodyBg === 'rgb(255, 255, 255)' && !innerDiag.gateVisible && !innerDiag.acctVisible) {
         failures.push(`Auto Cloak inner frame stayed on white background for ${label}: ${JSON.stringify(innerDiag)}`);
       }
+    }
+
+    if (opensCommandCenter && entryFrame) {
+      try {
+        await entryFrame.waitForURL(url=>url.origin===ORIGIN && url.pathname==='/',{timeout:15000});
+        await entryFrame.locator('#cc-root .cc-feature').waitFor({state:'visible',timeout:10000});
+      } catch (_) {
+        failures.push(`Auto Cloak did not render Command Center for ${label}`);
+      }
+      if (homeEntryHops.length) failures.push(`Signed Home requested Games before opening the cloak for ${label}`);
     }
 
     if (tc.path==='/cosmic-studio.html' && entryFrame) {

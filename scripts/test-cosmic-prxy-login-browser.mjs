@@ -197,7 +197,7 @@ try {
   await approved.goto(origin+loginPath);
   await submit(approved,username,password);
   await approved.waitForURL(canonical);
-  await approved.locator('#appframe').waitFor();
+  await approved.getByText('Cosmic Pr-xy is temporarily unavailable.',{exact:false}).waitFor();
   await approved.close();
 
   // A return URL must not bypass the Entry requirement, and a failed Entry
@@ -221,13 +221,13 @@ try {
   assert.equal(frameTest.frames().length,1);
   await frameTest.close();
 
-  // A broken optional config endpoint must not turn an exact allowed link into a fallback.
+  // A missing binding cannot send stable launches directly to the CDN. Explicit pins stay exact.
   for (const target of [allowed,pinned,prior,previous,current,rollback]) {
     const page=await open({entry:true});
     await page.route(origin+'/api/cosmic-pr-xy/return-config',route=>route.abort('failed'));
     await page.goto(origin+loginPath+'?return='+encodeURIComponent(target));
     await submit(page,username,password);
-    await page.waitForURL(target,{waitUntil:'commit',timeout:5000});
+    await page.waitForURL(target===allowed?canonical:target,{waitUntil:'commit',timeout:5000});
     await page.close();
   }
 
@@ -256,14 +256,14 @@ try {
     await page.close();
   }
 
-  for(const value of [null,allowed,companion,canonical]){
+  for(const value of [null,allowed,companion,canonical,canonical.replace(/name=.*/,'name=DogeHub')]){
     const page=await open({entry:true,withCompanion:true,companionReturn:allowed});
     await page.goto(origin+loginPath+(value?'?'+new URLSearchParams({return:value}):''));
     await submit(page,username,password);
     await page.waitForURL(companion);
     await page.close();
   }
-  for (const [value,want] of [[rollback,rollback],[rollbackLauncher,rollbackLauncher],[allowed,allowed],[pinned,pinned],[prior,prior],[previous,previous],[current,current],[pinnedLauncher,pinnedLauncher],[exactLauncher,exactLauncher],['https://example.com/',origin+appPath],[allowed.replace('@main','@'+'a'.repeat(40)),origin+appPath],['https://ultimate-guy.github.io/dogehub-staticv2/index.svg','https://ultimate-guy.github.io/dogehub-staticv2/index.svg'],
+  for (const [value,want] of [[rollback,rollback],[rollbackLauncher,rollbackLauncher],[allowed,canonical],[pinned,pinned],[prior,prior],[previous,previous],[current,current],[pinnedLauncher,canonical],[exactLauncher,canonical],['https://example.com/',origin+appPath],[allowed.replace('@main','@'+'a'.repeat(40)),origin+appPath],['https://ultimate-guy.github.io/dogehub-staticv2/index.svg','https://ultimate-guy.github.io/dogehub-staticv2/index.svg'],
     ['https://cdn.jsdelivr.net/gh/Other/dogehub-staticv2@main/index.svg',origin+appPath],
     ['https://ultimate-guy.github.io/other/index.svg',origin+appPath],
     ['https://cdn.jsdelivr.net/gh/Ultimate-Guy/dogehub-staticv2@main/index.svg?next=https://evil.test',origin+appPath],

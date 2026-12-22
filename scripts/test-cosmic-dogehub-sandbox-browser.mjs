@@ -3,6 +3,7 @@ import { readFile } from 'node:fs/promises';
 import { chromium } from 'playwright-core';
 
 const cosmic='https://cosmicv2.v75ultimate.workers.dev';
+const companion='https://companion.test/';
 const dogehub='https://cdn.jsdelivr.net/gh/Ultimate-Guy/dogehub-staticv2@main/index.svg';
 const apps=JSON.parse(await readFile('apps/apps.json','utf8'));
 assert.equal(apps.find(app=>app.name==='Cosmic Pr-xy')?.path,dogehub);
@@ -34,13 +35,14 @@ try {
   },{cosmic,dogehub});
   await context.route('**/*',async route=>{
     const url=new URL(route.request().url());
+    if(url.href===companion) return route.fulfill({contentType:'text/html',body:`<iframe style="width:100%;height:95vh;border:0" src="${dogehub}"></iframe>`});
     if(url.href===dogehub) return route.fulfill({contentType:'image/svg+xml',body:svg});
     if(url.origin!==cosmic) return route.abort();
     if(url.pathname==='/api/cosmic-pr-xy/session') ticketRequests++;
     if(url.pathname.startsWith('/api/') && route.request().frame().url()===dogehub) apiRequestsFromCdn++;
     if(url.pathname==='/pages/lessons/lessons.html')return route.fulfill({contentType:'text/html',body:'<title>Cosmic Games</title>'});
     if(url.href===login) return route.fulfill({contentType:'text/html',body:'<title>Log in to Cosmic Pr-xy</title><form><input type="password"></form>'});
-    const response=await worker.fetch(new Request(url),{});
+    const response=await worker.fetch(new Request(url),{COSMIC_PRXY_WORKER_URL:companion});
     return route.fulfill({status:response.status,headers:Object.fromEntries(response.headers),body:await response.text()});
   });
   const page=await context.newPage();
@@ -52,7 +54,9 @@ try {
   const iframe=page.locator('#appframe');
   assert.equal(await iframe.getAttribute('sandbox'),'allow-scripts allow-same-origin allow-top-navigation-by-user-activation');
   assert.equal(await iframe.getAttribute('allow'),null);
-  const frame=await (await iframe.elementHandle()).contentFrame();
+  const wrapperFrame=await (await iframe.elementHandle()).contentFrame();
+  await wrapperFrame.waitForURL(companion);
+  const frame=await (await wrapperFrame.locator('iframe').elementHandle()).contentFrame();
   const button=frame.getByRole('link',{name:'Continue with Cosmic',exact:true});
   await button.waitFor();
   assert.equal(await button.getAttribute('target'),'_top');
@@ -92,7 +96,7 @@ try {
   }
   await page.setViewportSize({width:1366,height:768});
   assert.equal(await page.locator('script:not([data-dogehub-return],[data-cosmic-games-button]),meta[http-equiv],#cosmic-required-account').count(),0);
-  const reloaded=await (await iframe.elementHandle()).contentFrame();
+  const reloaded=await (await page.frameLocator('#appframe').locator('iframe').elementHandle()).contentFrame();
   await reloaded.waitForURL(dogehub,{waitUntil:'domcontentloaded'});
   assert.equal(await reloaded.evaluate(()=>window.receivedFromCosmic),0);
   await Promise.all([page.waitForURL(login),reloaded.getByRole('link',{name:'Continue with Cosmic',exact:true}).click()]);

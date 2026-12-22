@@ -40,7 +40,7 @@
     const exact=verifiedLauncher(raw);
     if(!exact) return false;
     const params=new URL(exact).searchParams;
-    return params.get('name')==='Cosmic Pr-xy' && [mainCdn,pinnedCdn].includes(params.get('url'));
+    return [mainCdn,pinnedCdn].includes(params.get('url'));
   }
   const reportVerified=destination=>{
     if(destination && returnValues.length===1 && destination!==returnValues[0]) {
@@ -70,7 +70,7 @@
           if(url.protocol==='https:' && !url.username && !url.password && !url.hash && !url.port && url.origin!==location.origin) configured=url.href;
         } catch (_) {}
         if(configured && (useCurrent || candidate===configured)) return reportVerified(configured);
-        if(!candidate) return new URL(retryLauncher,location.href).href;
+        if(useCurrent) return new URL(retryLauncher,location.href).href;
       }
       // Previous exact CDN versions and their same-origin launchers remain
       // valid for rollback. A remembered launcher is used only for the same

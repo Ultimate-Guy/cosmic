@@ -11090,6 +11090,15 @@ async function hasCosmicPrxyStatusSession(request,env) {
   } catch (_) { return false; }
   finally { clearTimeout(timer); }
 }
+function isCurrentCosmicPrxyTarget(target) {
+  if (target===COSMIC_DOGEHUB_MAIN || target===COSMIC_DOGEHUB_FRAME) return true;
+  try { return new URL(target).origin===COSMIC_RETIRED_PRXY_ORIGIN; } catch (_) { return false; }
+}
+function cosmicPrxyLauncherError(request,status,message) {
+  return new Response(request.method==='HEAD'?null:message,{status,headers:{
+    'Content-Type':'text/plain; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'
+  }});
+}
 function cosmicDogeHubLauncher(request,env,frame) {
   // Only this one public launcher bypasses page injection and the outer Apps
   // gate. The DogeHub engine still asks Cosmic to verify account plus Entry.
@@ -11268,28 +11277,19 @@ export default {
     const url = new URL(request.url);
     if ((request.method==='GET' || request.method==='HEAD') && /^\/apps\/app(?:\.html)?$/.test(url.pathname)) {
       const targets=url.searchParams.getAll('url');
-      try {
-        if (targets.length===1) {
-          const [target]=targets;
-          const names=url.searchParams.getAll('name');
-          const tileLink=names.length===1 && names[0]==='Cosmic Pr-xy' && url.searchParams.size===2;
-          // An exact saved link from the retired tile should use the current
-          // launch path, not silently downgrade to an older DogeHub pin.
-          if (tileLink && target===COSMIC_RETIRED_PRXY_ORIGIN+'/') {
-            return cosmicDogeHubLauncher(request,env,cosmicPrxyWorkerUrl(env,url.origin)?.href||COSMIC_DOGEHUB_MAIN);
-          }
-          // Never embed the retired origin; keep other legacy forms and
-          // explicitly reviewed rollback pins on their existing routes.
-          if (new URL(target,url.origin).origin===COSMIC_RETIRED_PRXY_ORIGIN) {
-            return cosmicDogeHubLauncher(request,env,COSMIC_DOGEHUB_FRAME);
-          }
-          if (COSMIC_DOGEHUB_ALLOWED_FRAMES.has(target)) {
-            const current=target===COSMIC_DOGEHUB_MAIN || target===COSMIC_DOGEHUB_FRAME;
-            const frame=current && tileLink ? cosmicPrxyWorkerUrl(env,url.origin)?.href||target : target;
-            return cosmicDogeHubLauncher(request,env,frame);
-          }
-        }
-      } catch (_) {}
+      // The label is presentation only. Saved links with an old label or
+      // extra metadata still resolve to the fixed server-configured Worker.
+      if (targets.some(isCurrentCosmicPrxyTarget)) {
+        if (targets.length!==1) return cosmicPrxyLauncherError(request,400,'Invalid Cosmic Pr-xy launch link. Open it again from Apps.');
+        const companion=cosmicPrxyWorkerUrl(env,url.origin);
+        // A missing binding is an operational error, not a reason to expose
+        // a standalone CDN frame. Rollback still has explicit pinned URLs.
+        if (!companion) return cosmicPrxyLauncherError(request,503,'Cosmic Pr-xy is temporarily unavailable. Try again from Apps.');
+        return cosmicDogeHubLauncher(request,env,companion.href);
+      }
+      if (targets.length===1 && COSMIC_DOGEHUB_ALLOWED_FRAMES.has(targets[0])) {
+        return cosmicDogeHubLauncher(request,env,targets[0]);
+      }
     }
     if (url.pathname===COSMIC_PRXY_CHECK_PATH) return handleCosmicPrxyStatusPage(request,env);
     if (url.pathname==='/api/cosmic-pr-xy/return-config') return request.method==='GET'

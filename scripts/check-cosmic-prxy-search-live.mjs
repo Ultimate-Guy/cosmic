@@ -90,7 +90,7 @@ function check() {
     for (const path of [launcher,previous,'https://cosmicpr0xy.p-5778.workers.dev/']) {
       const launcherPath='/apps/app.html?url='+encodeURIComponent(path)+'&name=Cosmic+Pr-xy';
       const page=readSignedPage(launcherPath,cookie);
-      if(page.status!==200||!page.body.includes(`src="${path===previous&&!process.env.COSMIC_PRXY_WORKER_URL?previous:currentFrame}"`)||page.body.includes('Page fallback:')||page.body.includes('cosmicpr0xy.p-5778.workers.dev'))
+      if(page.status!==200||!page.body.includes(`src="${currentFrame}"`)||page.body.includes('Page fallback:')||page.body.includes('cosmicpr0xy.p-5778.workers.dev'))
         throw new Error('Current or cached launcher link does not serve the fixed DogeHub iframe.');
     }
     const youtubePin='https://cdn.jsdelivr.net/gh/Ultimate-Guy/dogehub-staticv2@0b0da010966226a94147d6fcb54f6577d7a4c0eb/index.svg';

@@ -8,7 +8,7 @@ const socket=net.createServer();
 await new Promise(resolve=>socket.listen(0,'127.0.0.1',resolve));
 const port=socket.address().port;
 await new Promise(resolve=>socket.close(resolve));
-const dev=spawn('npx',['--yes','wrangler@4','dev','--local','--ip','127.0.0.1','--port',String(port),'--var','COSMIC_HOSTED_SOURCE_SYNC:disabled','--var','ENTRY_ACCESS_CODE:test-entry-only','--var','COSMIC_ADMIN_PASSWORD:test-owner-only'],{stdio:['ignore','pipe','pipe'],detached:true});
+const dev=spawn('npx',['--yes','wrangler@4','dev','--local','--ip','127.0.0.1','--port',String(port),'--var','COSMIC_HOSTED_SOURCE_SYNC:disabled','--var','COSMIC_PRXY_WORKER_URL:https://companion.test/','--var','ENTRY_ACCESS_CODE:test-entry-only','--var','COSMIC_ADMIN_PASSWORD:test-owner-only'],{stdio:['ignore','pipe','pipe'],detached:true});
 let logs='';
 for(const stream of [dev.stdout,dev.stderr])stream.on('data',chunk=>{logs+=chunk.toString();if(logs.length>20000)logs=logs.slice(-20000);});
 try{
@@ -60,13 +60,13 @@ try{
   assert.deepEqual((await r.json()).copies,['Ultimate-Guy/dogehub-staticv2']);
   r=await get('/apps/cosmic-pr-xy/session-check.html',{headers:{Origin:'https://ultimate-guy.github.io'}});
   assert.equal(r.status,200);assert.equal(r.headers.get('access-control-allow-origin'),null);
-  assert.match(r.headers.get('content-security-policy'),/; frame-ancestors https:\/\/ultimate-guy\.github\.io https:\/\/cdn\.jsdelivr\.net https:\/\/cosmicv2\.v75ultimate\.workers\.dev$/);
+  assert.match(r.headers.get('content-security-policy'),/; frame-ancestors https:\/\/ultimate-guy\.github\.io https:\/\/cdn\.jsdelivr\.net https:\/\/cosmicv2\.v75ultimate\.workers\.dev https:\/\/companion\.test$/);
   assert.match(await r.text(),/signedIn:false, entry:false/);
   const fixedDogeHub='https://cdn.jsdelivr.net/gh/Ultimate-Guy/dogehub-staticv2@ed711ffd25eac12377e9b64b7a4d463291600981/index.svg';
   const pinnedLaunch='/apps/app.html?'+new URLSearchParams({url:fixedDogeHub,name:'Cosmic Pr-xy'});
   r=await get(pinnedLaunch);assert.equal(r.status,200);
   const pinnedHtml=await r.text();
-  assert.ok(pinnedHtml.includes(`src="${fixedDogeHub}"`));
+  assert.ok(pinnedHtml.includes(`src="https://companion.test/"`));
   const standardApp=readFileSync('apps/app.html','utf8');
   function gamesControl(html){
     return [html.match(/<button[^>]*id="home"[^>]*>[^<]+<\/button>/)?.[0],
@@ -90,12 +90,13 @@ try{
   r=await get(dogehubLaunch);assert.equal(r.status,200);
   const launchHtml=await r.text();
   assert.deepEqual(gamesControl(launchHtml),expectedControl);
+  assert.match(launchHtml,/src="https:\/\/companion\.test\/"/);
   assert.match(launchHtml,/sandbox="allow-scripts allow-same-origin allow-top-navigation-by-user-activation"/);
   assert.doesNotMatch(launchHtml,/cloak|cosmic-site|http-equiv|<script[^>]+src=/i);
   r=await get('/apps/app.html?url='+encodeURIComponent('https://cosmicpr0xy.p-5778.workers.dev/')+'&name=Cosmic+Pr-xy');
   assert.equal(r.status,200);
   const oldLaunch=await r.text();
-  assert.ok(oldLaunch.includes(`src="${fixedDogeHub.replace(/@[^/]+/,'@main')}"`));
+  assert.ok(oldLaunch.includes(`src="https://companion.test/"`));
   assert.deepEqual(gamesControl(oldLaunch),expectedControl);
   assert.doesNotMatch(oldLaunch,/cosmicpr0xy\.p-5778|Page fallback/);
   r=await get('/apps/apps.html');assert.doesNotMatch(await r.text(),/id="appsgrid"/,'ordinary Apps must remain Entry gated');

@@ -175,6 +175,7 @@
   function screen(html, cls = '') {
     stopTimer();
     cabLabel();
+    document.body.dataset.krillionScreen=cls==='dock-screen'?'dock':'game';
     app.innerHTML = `<section class="screen ${cls}">${html}</section>`;
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
@@ -279,32 +280,31 @@
     const playing = rec && rec.status === 'playing';
     FX.setDepth(done ? depthOf(rec.score) : 0);
 
-    let hero;
-    if (done) {
-      const b = B.band(depthOf(rec.score));
-      hero = `
-        <p class="dive-no">Dive #${diveNo(d)}, ${niceDate(d)}</p>
-        <h1 class="home-title">You reached <span class="num">${fmt(depthOf(rec.score))}</span>&nbsp;m.</h1>
-        <p class="home-lede">That’s the ${esc(b.name)}. ${rec.results.map(emojiOf).join('')}</p>
-        <div class="home-actions"><button class="btn" id="seeResults">See today’s results</button>
-        <button class="btn ghost" id="shareHome">Share</button></div>
-        <p class="reset-note">Next dive in <b class="num" id="clock">${untilReset()}</b></p>`;
-    } else {
-      hero = `
-        <p class="dive-no">Dive #${diveNo(d)}, ${niceDate(d)}</p>
-        <h1 class="home-title">Obvious answers float.<span class="sink">Rare ones sink.</span></h1>
-        <p class="home-lede">${B.prompts.length} questions across all modes. In Classic Daily, find the less obvious answers and dive deeper. Tiers are hand-picked, not live popularity rankings.</p>
-        <div class="home-actions">
-          <button class="btn krill" id="begin">${playing ? `Resume dive, prompt ${Math.min(7, rec.results.length + 1)} of 7` : 'Begin dive'}</button>
-          <button class="btn ghost" id="howTo">How it works</button>
+    const label=playing?`Resume dive, prompt ${Math.min(7,rec.results.length+1)} of 7`:'▼ Begin descent ▼';
+    const hero=`<div class="dock-sky">
+        <h1 class="dock-title">Cosmic Krillion</h1>
+        <p class="dock-kicker">The daily dive</p>
+        <p class="dock-tagline">7 prompts · 25 seconds each · rarer answers sink deeper</p>
+        <div class="dock-boat" aria-hidden="true"></div>
+        <div class="dock-water" aria-hidden="true"></div>
+      </div>
+      <div class="dock-console">
+        <button class="dock-help" id="howTo" type="button">▸ How to play</button>
+        ${done?`<p class="dock-result">You reached ${fmt(depthOf(rec.score))} m · ${rec.results.map(emojiOf).join('')}</p>`:''}
+        <div class="dock-actions">${done?`<button class="btn dock-primary" id="seeResults">See today’s results</button><button class="btn ghost small" id="shareHome">Share</button>`:`<button class="btn dock-primary" id="begin">${label}</button>`}</div>
+        <div class="dock-shortcuts" aria-label="Other ways to play">
+          <button type="button" data-shortcut="archive">Archive ⟲</button>
+          <button type="button" data-shortcut="packs">Themed packs</button>
+          <button type="button" data-shortcut="cosmic">Unlimited ∞</button>
         </div>
-        <p class="reset-note">Same seven prompts for everyone. New dive in <b class="num" id="clock">${untilReset()}</b></p>`;
-    }
+        <p class="dock-note">Dive #${diveNo(d)} · New dive in <b class="num" id="clock">${untilReset()}</b></p>
+      </div>`;
 
     screen(`
-      <div class="home-hero">${hero}</div>
+      <div class="home-hero dock-hero">${hero}</div>
+      <div class="dock-extras">
       ${challengeBanner()}
-      <p><a class="linkish" href="../NoKrillion/index.html">Play the standalone NoKrillion</a></p>
+      <p class="dock-related"><a class="linkish" href="../NoKrillion/index.html">Play the standalone NoKrillion</a></p>
       ${window.KLog ? window.KLog.homePanel() : ''}
       <h2 class="section-title">More ways to dive</h2>
       <div class="modes">${allModes().map((m, i) => `<button class="mode mode-${m.id}" data-mode="${m.id}" style="--i:${i}">
@@ -322,12 +322,14 @@
         </div></div>` : ''}
       <div class="panel"><div class="panel-head"><h3>Deepest today</h3><button class="linkish" data-board>All leaderboards</button></div>
         <ol class="board" id="homeBoard"><li class="empty" style="display:block">Sounding the depths…</li></ol></div>
-    `);
+      </div>
+    `,'dock-screen');
 
     const begin = $('#begin'); if (begin) begin.onclick = () => startDaily();
     const how = $('#howTo'); if (how) how.onclick = showHelp;
     const see = $('#seeResults'); if (see) see.onclick = () => summary(d);
     const sh = $('#shareHome'); if (sh) sh.onclick = () => share(d);
+    app.querySelectorAll('[data-shortcut]').forEach(b=>b.onclick=()=>allModes().find(m=>m.id===b.dataset.shortcut)?.start());
     app.querySelectorAll('[data-mode]').forEach((b) => b.onclick = () => allModes().find((m) => m.id === b.dataset.mode).start());
     const ch = $('#playChallenge'); if (ch) ch.onclick = () => window.KModes.challenge.play(pendingChallenge);
     const chx = $('#dismissChallenge'); if (chx) chx.onclick = () => { pendingChallenge = null; history.replaceState(null, '', location.pathname); home(); };
@@ -338,7 +340,6 @@
     clearInterval(clockTimer);
     clockTimer = setInterval(() => { const c = $('#clock'); if (c) c.textContent = untilReset(); else clearInterval(clockTimer); if (today() !== d && app.querySelector('.home-hero')) home(); }, 1000);
     loadBoardInto($('#homeBoard'), d, 5);
-    if (!S.seenHelp) { S.seenHelp = true; save(); setTimeout(showHelp, 500); }
   }
 
   async function loadBoardInto(el, day, limit) {
@@ -1122,5 +1123,8 @@
   window.Krillion = { state: () => S, home };
   paintMute();
   document.getElementById('muteBtn').onclick = () => { S.settings.sound = !S.settings.sound; FX.sound.on = S.settings.sound; save(); paintMute(); if (S.settings.sound) FX.sfx.tick(); };
-  document.addEventListener('DOMContentLoaded', () => { pendingChallenge = readChallenge(); home(); });
+  document.addEventListener('DOMContentLoaded', () => {
+    if (window.parent !== window) document.body.classList.add('is-embedded');
+    pendingChallenge = readChallenge(); home();
+  });
 })();

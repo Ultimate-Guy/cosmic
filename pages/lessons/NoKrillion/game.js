@@ -3,11 +3,12 @@
 const {boards,byId,match,daily,shuffled,points}=window.NoKrillionBank;
 const KEY='cosmicNoKrillionV1', ROUND_MS=25000;
 const game=document.querySelector('#game');
+if(window.parent!==window)document.body.classList.add('is-embedded');
 const $=id=>document.getElementById(id);
 const esc=text=>String(text).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const utcDay=()=>new Date().toISOString().slice(0,10);
 const fmt=n=>n.toLocaleString('en-US');
-let state={runs:{},practiceBest:0}, run, timer;
+let state={runs:{},practiceBest:0}, run, timer, selected='daily';
 try {
   const stored=JSON.parse(localStorage.getItem(KEY));
   if(stored?.runs && typeof stored.runs==='object')state=stored;
@@ -18,6 +19,8 @@ const stop=()=>clearInterval(timer);
 const score=r=>r.results.reduce((total,rank)=>total+points(rank),0);
 function show(html,focus='main'){
   stop();
+  document.body.dataset.screen=run?'climb':'home';
+  document.body.style.setProperty('--climb',run?score(run)/700:0);
   game.innerHTML='<section class="card">'+html+'</section>';
   if(focus==='main')game.focus({preventScroll:true});
   else $(focus)?.focus({preventScroll:true});
@@ -25,16 +28,24 @@ function show(html,focus='main'){
 function home(){
   run=null;
   const saved=state.runs[utcDay()];
-  show(`<p class="label">The opposite of Krillion</p><h1>Guess the obvious.</h1>
-    <p>Seven prompts. Put yourself in everyone else’s shoes and name the answer most people would think of first. The #1 answer is worth 100 points.</p>
-    <p class="meta">Answer rankings are curated, not live survey results. Your progress stays in this browser.</p>
-    <div class="actions"><button id="daily" class="primary">${valid(saved)?saved.results.length===7?'View daily result':'Resume daily climb':'Play daily climb'}</button>
-    <button id="timed">Timed practice</button><button id="untimed">Untimed practice</button></div>
-    <p class="meta">Daily puzzles reset at midnight UTC. Timed rounds give you 25 seconds; unlisted guesses don’t cost extra time.</p>
-    ${state.practiceBest?`<p class="meta">Best timed practice: ${fmt(state.practiceBest)} / 700 points.</p>`:''}`);
-  $('daily').onclick=()=>start('daily');
-  $('timed').onclick=()=>start('timed');
-  $('untimed').onclick=()=>start('untimed');
+  const modes=[['daily','Daily','The daily climb'],['timed','Classic','The classic climb'],['untimed','Untimed','The untimed climb']];
+  const dailyLabel=valid(saved)?saved.results.length===7?'View daily result':'Resume daily climb':'Begin ascent';
+  show(`<div class="scene-title"><h1>NoKrillion</h1><p class="label" id="mode-title"></p>
+    <p class="scene-line" id="mode-copy"></p></div><div class="scene-open" aria-hidden="true"></div>
+    <div class="launch"><p class="save-note">${state.practiceBest?`Classic best: ${fmt(state.practiceBest)} / 700`:'Your progress is saved on this device'}</p>
+    <div class="actions" role="group" aria-label="Climb mode">${modes.map(([id,label])=>`<button type="button" data-climb="${id}">${label}</button>`).join('')}</div>
+    <button id="launch" class="primary" type="button"></button>
+    <p class="meta" id="mode-note"></p></div>`);
+  function paintMode(){
+    game.querySelectorAll('[data-climb]').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.climb===selected)));
+    $('mode-title').textContent=modes.find(([id])=>id===selected)[2];
+    $('mode-copy').textContent=`7 prompts · ${selected==='untimed'?'no timer':'25 seconds each'} · common answers lift you higher`;
+    $('mode-note').textContent=selected==='daily'?'Same prompts for everyone · resets at midnight UTC':'A fresh set of prompts · play as often as you like';
+    $('launch').textContent=selected==='daily'?dailyLabel:'Begin ascent';
+  }
+  game.querySelectorAll('[data-climb]').forEach(button=>button.onclick=()=>{selected=button.dataset.climb;paintMode();});
+  $('launch').onclick=()=>start(selected);
+  paintMode();
 }
 function start(mode){
   const day=mode==='daily'?utcDay():null;
@@ -119,5 +130,6 @@ function finish(){
   };
 }
 $('home').onclick=home;
+$('help').onclick=()=>$('rules').showModal();
 home();
 })();

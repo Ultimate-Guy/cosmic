@@ -64,13 +64,12 @@ try{
       await page.locator('#cosmic-game-coach-close').click();
     }
     const game=page.frameLocator('#game');
-    try{await game.locator('#modal[open]').waitFor({timeout:15000});}catch(error){
+    try{await game.getByRole('heading',{name:'Cosmic Krillion',exact:true}).waitFor({timeout:15000});}catch(error){
       console.error('Game load diagnostic:',await page.locator('#game').getAttribute('src'),page.frames().map(f=>f.url()));
       throw error;
     }
-    await game.locator('#modal [data-close]').first().click();
     assert.equal(await game.locator('.wordmark').innerText(),'COSMIC KRILLION');
-    await game.locator('[data-mode="cosmic"]').click();
+    await game.getByRole('button',{name:/Unlimited/}).click();
     assert.match(await game.locator('.hint-line').innerText(),/no extra air/i);
     const answer=await game.locator('#guessInput').evaluate(el=>el.ownerDocument.defaultView.KApp.getRun().prompt.byTier.p[0].display);
     await game.locator('#guessInput').fill(answer);await game.locator('#guessInput').press('Enter');

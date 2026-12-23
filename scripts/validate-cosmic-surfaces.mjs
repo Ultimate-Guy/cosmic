@@ -407,8 +407,8 @@ try {
         try {
           const shellUrl=popup.url();
           await entryFrame.waitForFunction(()=>window.__COSMIC_ACCOUNT_AUTHENTICATED__===true,{},{timeout:12000});
-          step='click button';
-          await entryFrame.getByRole('button',{name:'Cosmic Dashboard',exact:true}).click({timeout:14000});
+          step='click Dashboard link';
+          await entryFrame.getByRole('link',{name:'Cosmic Dashboard',exact:true}).click({timeout:14000});
           step='Games document navigation';
           await entryFrame.waitForURL(url=>url.origin===ORIGIN&&/^\/pages\/lessons\/lessons(?:\.html)?$/.test(url.pathname),{timeout:15000});
           step='Games visible';
@@ -421,7 +421,7 @@ try {
             path:location.pathname, auth:window.__COSMIC_ACCOUNT_AUTHENTICATED__===true,
             entry:window.__COSMIC_ENTRY_SESSION__===true, games:!!document.getElementById('site-content')
           })).catch(()=>null);
-          failures.push(`Explicit Cosmic Dashboard failed at ${step} for ${label}: ${JSON.stringify(diag)}`);
+          failures.push(`Explicit Cosmic Dashboard failed at ${step} for ${label}: ${JSON.stringify(diag)}; Games requests=${homeEntryHops.length}`);
         }
       }
     }

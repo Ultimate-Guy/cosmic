@@ -61,7 +61,7 @@ try{
   assert.equal(await popup.title(),'Home','large window gap must not replace selected tab title');
   assert.equal(await popup.locator('#calculus-study-sheet').count(),0,'top-level cloak must remain visible');
   const dashboard=base+'/pages/lessons/lessons.html';
-  await inner.getByRole('button',{name:'Cosmic Dashboard',exact:true}).click();
+  await inner.getByRole('link',{name:'Cosmic Dashboard',exact:true}).click();
   const dashboardFrame=await (await popup.locator('#cosmic-frame').elementHandle()).contentFrame();
   await dashboardFrame.waitForURL(dashboard,{timeout:15000});
   await inner.locator('#site-content').waitFor({state:'visible',timeout:15000});
@@ -125,7 +125,7 @@ try{
   await autoFrame.locator('#cc-root .cc-feature').waitFor({state:'visible',timeout:15000});
   assert.equal(new URL(autoFrame.url()).pathname,'/','automatic launch lands at Command Center');
   const shellUrl=entryPopup.url();
-  await autoFrame.getByRole('button',{name:'Cosmic Dashboard',exact:true}).click();
+  await autoFrame.getByRole('link',{name:'Cosmic Dashboard',exact:true}).click();
   await autoFrame.waitForURL(dashboard);
   await autoFrame.locator('#site-content').waitFor({state:'visible'});
   assert.equal(entryPopup.url(),shellUrl,'explicit Dashboard keeps the same Auto Cloak tab');

@@ -48,7 +48,7 @@ try {
     assert.ok(before-after<1.5,'wrong guess does not lose three seconds');
     const typo=await page.evaluate(()=>{
       const p=window.KApp.getRun().prompt;
-      // Probe a unique one-edit miss without invoking the UI/logbook wrapper.
+      // Pick a unique one-edit miss; a hint must not count as a scored hit.
       for(const {display,tier} of p.byTier.p){
         const typed=display+'x';
         if(window.KBank.match(p,typed)?.near?.display===display)return {display,typed,tier};

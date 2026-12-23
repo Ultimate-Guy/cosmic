@@ -402,6 +402,17 @@ try {
         failures.push(`Auto Cloak did not render Command Center for ${label}`);
       }
       if (homeEntryHops.length) failures.push(`Signed Home requested Games before opening the cloak for ${label}`);
+      if (tc.path==='/' && !tc.entryFirst) {
+        try {
+          const shellUrl=popup.url();
+          await entryFrame.getByRole('button',{name:'Cosmic Dashboard',exact:true}).click({timeout:10000});
+          await entryFrame.waitForURL(url=>url.origin===ORIGIN&&/^\/pages\/lessons\/lessons(?:\.html)?$/.test(url.pathname),{timeout:12000});
+          await entryFrame.locator('#site-content').waitFor({state:'visible',timeout:10000});
+          if (popup.url()!==shellUrl) throw new Error('Cloak lost');
+        } catch (_) {
+          failures.push(`Explicit Cosmic Dashboard did not open Games in the same cloak for ${label}`);
+        }
+      }
     }
 
     if (tc.path==='/cosmic-studio.html' && entryFrame) {

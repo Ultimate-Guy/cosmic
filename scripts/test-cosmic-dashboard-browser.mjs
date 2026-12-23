@@ -60,11 +60,14 @@ try{
   await popup.waitForTimeout(2200);
   assert.equal(await popup.title(),'Home','large window gap must not replace selected tab title');
   assert.equal(await popup.locator('#calculus-study-sheet').count(),0,'top-level cloak must remain visible');
-  await inner.locator('#cc-dashboard').click();
+  const dashboard=base+'/pages/lessons/lessons.html';
+  await inner.getByRole('button',{name:'Cosmic Dashboard',exact:true}).click();
   const dashboardFrame=await (await popup.locator('#cosmic-frame').elementHandle()).contentFrame();
-  await dashboardFrame.waitForURL(base+'/',{timeout:15000});
-  await inner.locator('#cc-root .cc-feature').waitFor({state:'visible',timeout:15000});
-  assert.equal(await inner.locator('#site-content').count(),0,'Dashboard must not route to the Games catalog');
+  await dashboardFrame.waitForURL(dashboard,{timeout:15000});
+  await inner.locator('#site-content').waitFor({state:'visible',timeout:15000});
+  assert.equal(await inner.locator('#cc-root').count(),0,'Dashboard must not reload Command Center');
+  assert.equal(await popup.locator('#cosmic-frame').evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(2, 7, 11)',
+    'the iframe has a dark fallback while the Games dashboard loads');
   await popup.waitForTimeout(2500);
   assert.equal(await popup.title(),'Home','selected tab cloak survives Dashboard navigation');
   const chosenClassroom=await popup.locator('link[rel~="icon"]').getAttribute('href');
@@ -81,7 +84,7 @@ try{
   await popup.locator('#calculus-study-sheet').waitFor({state:'visible',timeout:5000});
   await popup.evaluate(()=>window.dispatchEvent(new Event('afterprint')));
   await popup.locator('#calculus-study-sheet').waitFor({state:'detached',timeout:5000});
-  assert.equal(await inner.locator('#cc-root .cc-feature').isVisible(),true,'Command Center resumes after printing');
+  assert.equal(await inner.locator('#site-content').isVisible(),true,'Games dashboard resumes after printing');
   assert.equal(await popup.title(),'Home','printing restores the selected tab title');
   const settings=await context.newPage();
   await settings.goto(base+'/settings/settings.html');
@@ -118,6 +121,14 @@ try{
     const probe=new Image();probe.src=document.querySelector('head link[rel="shortcut icon"]').href;await probe.decode();return probe.naturalWidth;
   }),32,'the freshly reopened Canvas icon decodes in the outer tab');
   await checkNative('saved reopen',entryPopup,canvas);
+  const autoFrame=await (await entryPopup.locator('#cosmic-entry-frame').elementHandle()).contentFrame();
+  await autoFrame.locator('#cc-root .cc-feature').waitFor({state:'visible',timeout:15000});
+  assert.equal(new URL(autoFrame.url()).pathname,'/','automatic launch lands at Command Center');
+  const shellUrl=entryPopup.url();
+  await autoFrame.getByRole('button',{name:'Cosmic Dashboard',exact:true}).click();
+  await autoFrame.waitForURL(dashboard);
+  await autoFrame.locator('#site-content').waitFor({state:'visible'});
+  assert.equal(entryPopup.url(),shellUrl,'explicit Dashboard keeps the same Auto Cloak tab');
   await context.close();
   context=null;
   }

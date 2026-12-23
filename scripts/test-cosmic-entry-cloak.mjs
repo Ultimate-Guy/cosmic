@@ -15,7 +15,7 @@ const [entryCloak,lessons,commandCenter,gameShell,indexHtml,panicScript]=await P
 
 assert.ok(indexHtml.includes('scripts/cosmic-entry-cloak.js'));
 assert.ok(panicScript.includes("sessionStorage.removeItem('cosmicCloakSessionV1')"));
-assert.ok(lessons.includes('scripts/cosmic-entry-cloak.js?v=cosmic-entry-cloak-v15-shell-first'));
+assert.ok(lessons.includes('scripts/cosmic-entry-cloak.js?v=cosmic-entry-cloak-v16-games-dashboard'));
 assert.ok(lessons.includes('if(window.CosmicAutoCloak?.start())return;showGames()'),
   'Games Entry cloaks after login, before revealing games or consuming a pending destination');
 assert.ok(entryCloak.includes("entryUrl.searchParams.set('cosmicCloakShell', '1')")&&entryCloak.includes('frame.src=target'));
@@ -98,7 +98,7 @@ messageHandler({source:frame.contentWindow,origin:'https://cosmic.example',data:
 assert.equal(parentDocument.title,'Cosmic','selecting None restores the outer Cosmic title');
 assert.equal(parentDocument.getElementById('cosmic-entry-shell-cloak-icon').href,'data:image/x-icon;base64,ZGVmYXVsdA==');
 messageHandler({source:frame.contentWindow,origin:'https://cosmic.example',data:{type:'cosmic-dashboard'}});
-assert.equal(frame.src,'https://cosmic.example/','Dashboard always targets Command Center');
+assert.equal(frame.src,'https://cosmic.example/pages/lessons/lessons.html','Explicit Dashboard targets the Games catalog');
 
 // The shortened path is only available from Entry after verified account
 // authentication, and never starts an unreviewed or cross-origin frame.

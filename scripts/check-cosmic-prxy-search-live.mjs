@@ -94,6 +94,11 @@ function check() {
         !/^cache-control:[^\r\n]*\bno-store\b/im.test(tile.headers))
         throw new Error('The Apps viewer did not iframe the exact configured Worker.');
     }
+    for (const suffix of ['', '/', '/index', '/index.html']) {
+      const oldApp=readSignedPage('/apps/cosmic-pr-xy'+suffix,cookie);
+      if(oldApp.status!==200||!oldApp.body.includes(`src="${currentFrame}"`)||/data-proxy-option|notes-proxy-contract/.test(oldApp.body))
+        throw new Error('An old Cosmic Pr-xy app bookmark did not use the configured launcher.');
+    }
     for (const path of [launcher,previous,'https://cosmicpr0xy.p-5778.workers.dev/']) {
       const launcherPath='/apps/app.html?url='+encodeURIComponent(path)+'&name=Cosmic+Pr-xy';
       const page=readSignedPage(launcherPath,cookie);

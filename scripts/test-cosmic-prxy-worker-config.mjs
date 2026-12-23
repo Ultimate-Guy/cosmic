@@ -40,8 +40,8 @@ for(const path of ['/apps/app','/apps/app.html']){
   assert.ok((await prior.text()).includes(`src="${rollback}"`));
   assert.match(prior.headers.get('content-security-policy'),/; frame-src https:\/\/cdn\.jsdelivr\.net;/);
 }
-for(const route of ['embed','launch']){
-  const tilePath=origin+'/apps/cosmic-pr-xy/'+route;
+for(const suffix of ['', '/', '/index', '/index.html', '/embed', '/launch']){
+  const tilePath=origin+'/apps/cosmic-pr-xy'+suffix;
   const tile=await get(tilePath);
   assert.equal(tile.status,200);
   assert.equal(tile.headers.get('cache-control'),'no-store');
@@ -51,6 +51,7 @@ for(const route of ['embed','launch']){
   const tileHtml=await tile.text();
   assert.ok(tileHtml.includes('id="appframe" title="Cosmic Pr-xy" src="https://wrapper.test/launch?one=a&amp;two=b"'));
   assert.match(tileHtml,/aria-label="Return to Cosmic Apps"/);
+  assert.doesNotMatch(tileHtml,/data-proxy-option|notes-proxy-contract|cosmicpr0xy/);
   assert.ok(tileHtml.includes(JSON.stringify(launch('/apps/app.html',main))), 'Sign-in keeps the exact reviewed remembered launcher');
   assert.equal((await get(tilePath+'?url='+encodeURIComponent(rollback))).status,400);
   assert.equal((await get(tilePath,{})).status,503);

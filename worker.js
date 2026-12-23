@@ -11288,7 +11288,10 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     if ((request.method==='GET' || request.method==='HEAD') &&
-        ['/apps/cosmic-pr-xy/embed','/apps/cosmic-pr-xy/launch'].includes(url.pathname)) {
+        ['/apps/cosmic-pr-xy','/apps/cosmic-pr-xy/','/apps/cosmic-pr-xy/index','/apps/cosmic-pr-xy/index.html',
+          '/apps/cosmic-pr-xy/embed','/apps/cosmic-pr-xy/launch'].includes(url.pathname)) {
+      // Old bookmarked app documents must not expose the retired provider
+      // picker. Keep the same bounded launch and sign-in path as the Apps tile.
       if (url.search) return cosmicPrxyLauncherError(request,400,'Open Cosmic Pr-xy from Apps.');
       const companion=cosmicPrxyWorkerUrl(env,url.origin);
       return companion

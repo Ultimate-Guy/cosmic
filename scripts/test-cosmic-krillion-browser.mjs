@@ -46,7 +46,27 @@ try {
     await page.locator('#guessInput').press('Enter');
     const after=await page.evaluate(()=>window.KApp.getRun().rec.remaining);
     assert.ok(before-after<1.5,'wrong guess does not lose three seconds');
-    for(let i=0;i<7;i++){
+    const typo=await page.evaluate(()=>{
+      const p=window.KApp.getRun().prompt;
+      // Probe a unique one-edit miss without invoking the UI/logbook wrapper.
+      for(const {display,tier} of p.byTier.p){
+        const typed=display+'x';
+        if(window.KBank.match(p,typed)?.near?.display===display)return {display,typed,tier};
+      }
+      return null;
+    });
+    assert.ok(typo);
+    await page.locator('#guessInput').fill(typo.typed);
+    await page.getByRole('button',{name:'Dive',exact:true}).click();
+    await page.getByRole('status').getByText(/did you mean/i).waitFor();
+    assert.equal(await page.locator('#guessInput').inputValue(),typo.display);
+    assert.equal(await page.locator('.reveal-answer').count(),0);
+    assert.equal(await page.evaluate(()=>window.KApp.getRun().rec.results.length),0);
+    await page.getByRole('button',{name:'Dive',exact:true}).click();
+    assert.match(await page.locator('.reveal-answer').innerText(),new RegExp(typo.display.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),'i'));
+    assert.match(await page.locator('.reveal-pts').innerText(),/100 m deeper/);
+    await page.locator('#nextBtn').click();
+    for(let i=1;i<7;i++){
       const hit=await page.evaluate(()=>window.KApp.getRun().prompt.byTier.p[0].display);
       await page.locator('#guessInput').fill(hit);await page.locator('#guessInput').press('Enter');
       assert.match(await page.locator('.reveal-pts').innerText(),/100 m deeper/);

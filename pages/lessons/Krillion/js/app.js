@@ -520,10 +520,26 @@
   const letters = (s) => [...s].map((ch, i) => `<span class="ch" aria-hidden="true" style="animation-delay:${180 + i * 28}ms">${esc(ch)}</span>`).join('');
 
   function closeCall(inp, hit) {
-    toast(hit && hit.ambiguous
-      ? 'Be more specific — multiple answers match that! No air lost.'
-      : 'So close. Check the spelling, no air lost.');
+    const form = inp.form;
+    let note = form.nextElementSibling;
+    if (!note?.classList.contains('spelling-hint')) {
+      note = document.createElement('p');
+      note.className = 'spelling-hint';
+      note.setAttribute('role', 'status');
+      form.after(note);
+      const clear = () => { note.textContent = ''; };
+      inp.addEventListener('input', clear);
+      form.addEventListener('submit', clear, true);
+    }
+    if (hit.near) {
+      const label = form.querySelector('[type="submit"]')?.textContent.trim() || 'submit';
+      inp.value = hit.near.display;
+      note.textContent = `Did you mean “${hit.near.display}”? Press ${label} again to use it, or edit your answer.`;
+    } else {
+      note.textContent = 'More than one answer is close. Be more specific — no air lost.';
+    }
     FX.sfx.tick();
+    inp.focus();
     inp.select();
   }
 
@@ -1075,7 +1091,7 @@
   const BUILTIN = [
     { id: 'facts', title: 'Fact Dive', blurb: `${B.factPrompts.length} new questions across ${new Set(B.factPrompts.map(p=>p.cat)).size} topics. Reveal the answer and learn why.`, how: 'deals seven factual questions, each with a short explanation. There is no leaderboard or wrong-guess penalty.', art: '🔍', start: () => startFactDive() },
     { id: 'cosmic', title: 'Cosmic Dive', blurb: `${B.everydayPrompts.length+B.precisePrompts.length} classic-style and everyday prompts. No wrong-guess penalty.`, how: 'is an unlimited seven-prompt dive with 25 seconds each, no wrong-guess penalty and 10 metres per point. It does not submit to the classic daily leaderboard.', art: '✦', start: () => startCosmicDive() },
-    { id: 'nokrillion', title: 'Reverse Practice', blurb: 'A quick common-answer dive. Find a daily board and untimed rounds in the standalone NoKrillion.', how: 'is a seven-prompt common-answer game using curated rankings; it never submits to the classic leaderboard.', art: '☀', start: () => startCosmicDive(true) },
+    { id: 'nokrillion', title: 'Reverse Practice', blurb: 'A quick common-answer dive. Find Daily and Unlimited timed climbs in the standalone NoKrillion.', how: 'is a seven-prompt common-answer game using curated rankings; it never submits to the classic leaderboard.', art: '☀', start: () => startCosmicDive(true) },
     { id: 'endless', title: 'Endless', blurb: 'One tank of air. Rare answers refill it. Go until you run dry.', how: `starts you with a ${C.endlessAir}-second tank. Every answer that counts refills it, rarer ones by more.`,
       art: '♾️', start: () => startEndless(), best: () => (S.endless.best ? `Best ${fmt(S.endless.best)} pts` : '') },
     { id: 'archive', title: 'Dive archive', blurb: 'Missed a day? Every past daily dive is still down there.', how: 'lets you play any past daily dive you missed. Archive dives fill your logbook but skip the streak and leaderboard.',

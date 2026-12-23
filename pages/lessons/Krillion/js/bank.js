@@ -213,18 +213,23 @@
     }).join(' ').replace(/ S\b/g, '’s').replace(/ s\b/g, '’s').replace(/\bS Mores\b/, 'S’mores');
   }
 
-  const tierRank = (a) => ORDER.indexOf(a.tier);
-  function fuzzy(map, k) {
-    const max = allowed(k.length);
-    let best = null, bestD = 99;
-    for (const [ak, ans] of map) {
-      if (Math.abs(ak.length - k.length) > max + 1) continue;
-      if (allowed(ak.length) < 1) continue;
-      if (ak[0] !== k[0] && (k.length < 7 || ak[1] !== k[1])) continue; // a wrong first letter only passes on long words
-      const d = lev(k, ak, max + 1);
-      if (d < bestD || (d === bestD && best && tierRank(ans) < tierRank(best))) { best = ans; bestD = d; }
+  function spellingHint(maps, precise = false) {
+    let bestDistance = Infinity;
+    const best = new Set();
+    for (const [index, guess] of maps) {
+      if (guess.length < 4 || guess.length > 80 || /\p{N}/u.test(guess)) continue;
+      for (const [alias, answer] of index) {
+        if (alias.length < 4 || /\p{N}/u.test(alias)) continue;
+        if (precise && (guess.split(' ').length !== alias.split(' ').length || guess === alias + 's')) continue;
+        const limit = Math.min(2, allowed(Math.min(guess.length, alias.length)));
+        const d = lev(guess, alias, limit);
+        if (d === 0 || d > limit || d > bestDistance) continue;
+        if (d < bestDistance) { bestDistance = d; best.clear(); }
+        best.add(answer);
+      }
     }
-    return { best, d: bestD, max };
+    if (best.size === 1) return { near: [...best][0] };
+    return best.size > 1 ? { ambiguous: [...best].slice(0, 3) } : null;
   }
   // Is `small` a contiguous run inside `big`?
   function runIn(small, big) {
@@ -235,15 +240,12 @@
     return false;
   }
 
-  const PHONETIC_PAIR = (a, b) => {
-    if (a === b) return true;
-    const grp = ['fp', 'cks', 'kq', 'sc', 'jg', 'zs', 'wu', 'iey'];
-    return grp.some((g) => g.includes(a) && g.includes(b));
-  };
-
   // Returns an answer object, { near: answer }, { ambiguous: answers[] }, or null.
   function match(prompt, guess) {
-    if (prompt.fact || prompt.precise) return prompt.index.get(factKey(guess)) || null;
+    if (prompt.fact || prompt.precise) {
+      const exact = factKey(guess);
+      return prompt.index.get(exact) || spellingHint([[prompt.index, exact]], true);
+    }
     const k = key(guess);
     if (!k) return null;
     // 1. exact, with plurals/accents/number words/abbreviations/UK-US spellings folded
@@ -252,36 +254,13 @@
     const b = bare(guess);
     if (prompt.bareIndex.has(b)) return prompt.bareIndex.get(b);
     if (prompt.index.has(b)) return prompt.index.get(b);
-    // 3. typo tolerance
-    const f1 = fuzzy(prompt.index, k);
-    if (f1.best && f1.d <= f1.max && f1.max > 0) return f1.best;
-    const f2 = b !== k ? fuzzy(prompt.bareIndex, b) : { best: null, d: 99, max: 0 };
-    if (f2.best && f2.d <= f2.max && f2.max > 0) return f2.best;
-    // 3b. any word order: "pisa leaning tower"
-    const gtAll = toks(guess);
-    if (gtAll.length >= 2) { const bg = bag(gtAll); if (prompt.bagIndex.has(bg)) return prompt.bagIndex.get(bg); }
-    // 3c. sounds right even if spelled wrong (tightened to prevent false positives on short words)
-    const skTarget = b.length >= 4 ? b : k;
-    const sk = sound(skTarget);
-    if (sk.length >= 4 && k.length >= 4) {
-      const sa = prompt.soundIndex.get(sk);
-      if (sa) {
-        const cap0 = Math.max(1, Math.floor(Math.min(skTarget.length, sa.id.length) * 0.28));
-        if (PHONETIC_PAIR(skTarget[0], sa.id[0]) && lev(skTarget, sa.id, cap0) <= cap0) return sa;
-      }
-      if (sk.length >= 6) {
-        let best = null, bestD = 2;
-        for (const [ak, ans] of prompt.soundIndex) {
-          if (Math.abs(ak.length - sk.length) > 1 || ak[0] !== sk[0] || ak[1] !== sk[1]) continue;
-          const cap = Math.max(1, Math.floor(Math.min(skTarget.length, ans.id.length) * 0.28));
-          const d = lev(sk, ak, 1);
-          if (d < bestD && lev(skTarget, ans.id, cap) <= cap) { best = ans; bestD = d; }
-        }
-        if (best) return best;
-      }
-    }
-    // 4. extra words: "pablo picasso", "the mighty mississippi river" -> the longest listed answer inside the guess
+    // 3. Match a known full answer in a different word order without correction.
     const gt = toks(guess);
+    if (gt.length >= 2) { const bg = bag(gt); if (prompt.bagIndex.has(bg)) return prompt.bagIndex.get(bg); }
+    // A spelling guess is never an answer until the player confirms it.
+    const hint = spellingHint([[prompt.index, k], ...(b !== k ? [[prompt.bareIndex, b]] : [])]);
+    if (hint) return hint;
+    // 4. extra words: "pablo picasso", "the mighty mississippi river" -> the longest listed answer inside the guess
     if (gt.length >= 2) {
       let best = null, bestLen = 0;
       for (const a of prompt.answers) for (const at of a.aliasToks) {
@@ -300,9 +279,6 @@
       if (hits.size === 1 && gk.length >= 5) return [...hits][0];
       if (hits.size >= 2 && hits.size <= 6) return { ambiguous: [...hits].slice(0, 3) };
     }
-    // 6. one letter off the allowance: tell the player they're close, no penalty
-    const near = [[f1, k], [f2, b]].map(([f, s]) => (s.length >= 4 ? f : null)).find((f) => f && f.best && f.d === f.max + 1);
-    if (near) return { near: near.best };
     return null;
   }
 

@@ -591,3 +591,6 @@ body.crack-flash::after { content: ''; position: fixed; inset: 0; z-index: 30; p
   .mode h3 { font-size: 18px; }
   .mode p { font-size: 13.5px; }
 }
+
+.spelling-hint{margin:.5rem 0;color:var(--text,#fff);font-size:.92rem;line-height:1.4}
+.spelling-hint:empty{display:none}

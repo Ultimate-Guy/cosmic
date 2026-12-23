@@ -57,6 +57,7 @@ assert.equal(geometry.headers.get('cache-control'),'no-store');
 assert.ok(geometryHtml.includes("return cosmicGeometryManifest('gd_assets.json?v=' + version())"));
 assert.ok(!geometryHtml.includes("return fetch('gd_assets.json"));
 assert.match(geometryHtml,/#midbar\{display:flex!important/);
+assert.match(geometryHtml,/#canvas:fullscreen\{width:100%;height:100%;object-fit:contain/);
 assert.ok(!geometryHtml.includes('if(button)button.click();'),'first tap must not request fullscreen');
 assert.match(geometryHtml,/<button id="fsBtn">Fullscreen<\/button>/);
 assert.match(geometryHtml,/id="cosmic-gd-mute" data-noscramble aria-pressed="false" aria-label="Mute game sound" title="Mute game sound">🔊/);

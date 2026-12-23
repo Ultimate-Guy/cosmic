@@ -711,7 +711,8 @@ assert.ok(studioHtml.includes('scripts/cosmic-offline-packs.js'), 'Studio must l
 assert.ok(studioHtml.includes('id="pack-search"') && studioHtml.includes('id="pack-game"'), 'Studio offline pack controls must exist');
 assert.ok(!studioHtml.includes('id="pack-source"') && !studioHtml.includes("o.textContent=g.name+' · '+g.source"), 'offline picker does not expose source tags');
 assert.ok(!ccJs.includes("safe(pk.source||'Cosmic Local')"), 'installed offline cards do not expose source tags');
-assert.ok(studioHtml.includes('progress transfer depend on the game and are not guaranteed'), 'offline progress limitation is explained honestly');
+assert.ok(studioHtml.includes('whether online and offline play share progress depends on the game'), 'offline progress limitation is explained honestly');
+assert.ok(studioHtml.includes('check for supported updates automatically'), 'Studio explains in-place pack updates');
 const offlineTour=fs.readFileSync('scripts/cosmic-offline-packs-tour.js','utf8');
 assert.ok(!offlineTour.includes('source filter') && !offlineTour.includes('UGS/CDN'), 'tour matches the source-free picker');
 assert.ok(!offlineTour.includes('your progress will sync to Cosmic Cloud') && offlineTour.includes('progress transfer depend on the game and are not guaranteed'), 'tour does not promise universal save synchronization');

@@ -140,8 +140,8 @@ try {
     }),true,'the Apps viewer uses the whole viewport, with no top strip');
     assert.equal(await back.evaluate(el=>{
       const rect=el.getBoundingClientRect();
-      return rect.bottom<innerHeight && rect.right<innerWidth;
-    }),true,'the Apps return control floats inside the viewport');
+      return Math.abs(rect.left-12)<1 && Math.abs(rect.top-12)<1 && rect.bottom<innerHeight && rect.right<innerWidth;
+    }),true,'the Apps return control starts at the same top-left position as other apps');
   }
   await viewer.frameLocator('#appframe').frameLocator('iframe').getByRole('link',{name:'Continue with Cosmic'}).waitFor();
   assert.equal(page.url(),cosmic+'/cloak-fixture','the Apps shell remains open');

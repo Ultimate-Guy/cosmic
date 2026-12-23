@@ -146,7 +146,7 @@
   const prompts = [];
   const byId = {};
   for (const raw of window.KRILLION_PROMPTS || []) {
-    const p = { id: raw.id, q: raw.q, cat: raw.cat, answers: [], index: new Map(), byTier: {} };
+    const p = { id: raw.id, q: raw.q, cat: raw.cat, everyday: raw.everyday === true, answers: [], index: new Map(), byTier: {} };
     if (raw.explanation) {
       const [display,...aliases] = raw.k.split('/');
       const answer = {id:factKey(display),display,tier:'k'};
@@ -402,5 +402,6 @@
     return shuffle(pool, rnd).slice(0, n);
   }
 
-  window.KBank = { sound, TIERS, ORDER, MISS_EMOJI, BANDS, band, prompts, openPrompts: prompts.filter(p => !p.fact), factPrompts: prompts.filter(p => p.fact), byId, match, key, factKey, norm, dailyPrompts, deeperExamples, shuffle, mulberry };
+  const commonPoints = tier => ({p:100,c:85,s:65,r:40,d:20,k:10})[tier] || 0;
+  window.KBank = { commonPoints, everydayPrompts: prompts.filter(p => p.everyday), sound, TIERS, ORDER, MISS_EMOJI, BANDS, band, prompts, openPrompts: prompts.filter(p => !p.fact), factPrompts: prompts.filter(p => p.fact), byId, match, key, factKey, norm, dailyPrompts, deeperExamples, shuffle, mulberry };
 })();

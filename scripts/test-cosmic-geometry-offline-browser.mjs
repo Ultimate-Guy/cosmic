@@ -151,6 +151,7 @@ try{
     const manifest=await (await assets.match(key)).json();
     const shell=await caches.open('gd-shell-cosmic-v5');
     await shell.put('/play/v5?offline=1',await shell.match(manifest.cosmicShell));
+    await shell.delete(manifest.cosmicShell);
     delete manifest.cosmicShell;
     delete manifest.cosmicRevision;
     await assets.put(key,Response.json(manifest));
@@ -181,6 +182,8 @@ try{
    await probe.close();
   }
  }
+ const storageProbe=await context.newPage();
+ await storageProbe.goto(origin+'/__cosmic_revision');
  online=false;await context.setOffline(true);
  const loaded=page.waitForResponse(response=>response.url()===origin+play && response.request().isNavigationRequest());
  await card.getByRole('button',{name:'Play',exact:true}).click();
@@ -191,6 +194,26 @@ try{
  await game.waitForFunction(()=>window.__gdGotFrame===true&&document.body.classList.contains('playing'),null,{timeout:125000}).catch(async error=>{
   console.error({body:(await game.locator('body').innerText()).slice(0,1500)});throw error;
  });
+ // The canvas must fit between the outer play toolbar and the inner game
+ // toolbar without cropping or stretching at either desktop or mobile sizes.
+ const originalViewport=page.viewportSize();
+ const fullscreen=page.locator('#cc-player-fullscreen');
+ await fullscreen.click();
+ await page.waitForFunction(()=>document.fullscreenElement?.classList.contains('cc-player-window'));
+ for(const viewport of [{width:1366,height:768},{width:390,height:844},{width:844,height:390}]){
+  await page.setViewportSize(viewport);
+  await game.waitForFunction(()=>{
+   const canvas=document.querySelector('#canvas'), stage=document.querySelector('#stage');
+   const c=canvas.getBoundingClientRect(), s=stage.getBoundingClientRect();
+   return c.width>0 && c.height>0 && Math.abs(c.width/c.height-16/9)<0.015 &&
+     c.top>=Math.max(0,s.top)-1 && c.left>=Math.max(0,s.left)-1 &&
+     c.bottom<=Math.min(innerHeight,s.bottom)+1 && c.right<=Math.min(innerWidth,s.right)+1 &&
+     Math.abs(c.width-Math.min(s.width,s.height*16/9))<2;
+  },null,{timeout:5000});
+ }
+ if(originalViewport)await page.setViewportSize(originalViewport);
+ await fullscreen.click();
+ await page.waitForFunction(()=>!document.fullscreenElement);
  {
   const mute=page.locator('#cc-player-mute');
   await mute.waitFor();
@@ -207,10 +230,15 @@ try{
   await page.reload();
   await page.locator('#cc-offline-packs').waitFor();
   assert.equal(await card.count(),0,'removed pack does not reappear offline');
-  const probe=await context.newPage();
-  const deleted=await probe.goto(origin+play);
-  assert.equal(deleted.status(),503,'the isolated shell and manifest were removed too');
-  assert.equal(await probe.evaluate(()=>localStorage.getItem('fixtureSave')),'retained','removal preserves game-origin saves');
+  const removedState=await storageProbe.evaluate(async()=>({
+   save:localStorage.getItem('fixtureSave'),
+   installed:!!await (await caches.open('gdwasm-assets')).match('/__cosmic_gd_offline_manifest'),
+   shells:(await (await caches.open('gd-shell-cosmic-v5')).keys()).filter(key=>new URL(key.url).searchParams.get('offline')==='1').length
+  }));
+  assert.equal(removedState.installed,false,'the isolated manifest was removed too');
+  assert.equal(removedState.shells,0,'the isolated shell was removed too');
+  assert.equal(removedState.save,'retained','removal preserves game-origin saves');
+
  }
  console.log(`Real Geometry Dash installed ${total} payloads in Cosmic Studio without opening a separate page or tab and rendered its first frame on a disconnected cold boot.`);
 }catch(error){

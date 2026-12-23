@@ -376,11 +376,11 @@
 
   // A separate, unlimited ruleset: legacy daily/leaderboards keep their original
   // 4 m per point and penalty, so existing records remain comparable.
-  function startCosmicDive() {
+  function startCosmicDive(common = false) {
     FX.sfx.start();
-    run = { mode: 'practice', cat: 'Cosmic Dive', cosmicRules: true,
+    run = { mode: 'practice', cat: common ? 'NoKrillion' : 'Cosmic Dive', cosmicRules: true, common,
       rec: { results: [], remaining: C.roundSeconds, tried: [], score: 0 },
-      prompts: B.shuffle(B.openPrompts, Math.random).slice(0, 7), phase: 'ask' };
+      prompts: B.shuffle(B.everydayPrompts, Math.random).slice(0, 7), phase: 'ask' };
     nextRound();
   }
   // Give a dive variety instead of letting the largest category dominate.
@@ -425,15 +425,15 @@
     const n = run.prompts.length;
     screen(`
       <div class="hud">
-        <div class="hud-box"><small>Depth</small><b class="neg" id="scoreNow">${fmt(runDepth(rec.score))}</b></div>
+        <div class="hud-box"><small>${run.common ? 'Score' : 'Depth'}</small><b class="neg" id="scoreNow">${fmt(run.common ? rec.score : runDepth(rec.score))}</b></div>
         <div class="hud-mid"><div class="pips" aria-label="Prompt ${i + 1} of ${n}">${pips}</div><small>Prompt ${i + 1} of ${n}</small></div>
-        <div class="hud-box right"><small>Score</small><b class="pink" id="ptsNow">${fmt(rec.score)}</b></div>
+        ${run.common ? '' : `<div class="hud-box right"><small>Score</small><b class="pink" id="ptsNow">${fmt(rec.score)}</b></div>`}
       </div>
       <div id="stage">
         <div class="prompt-card">
           <small class="pc-label">Prompt ${i + 1} of ${n} <span>· ${esc(p.cat)}</span></small>
           <h1 class="prompt-q" aria-label="${esc(p.q)}">${words(p.q)}</h1>
-          <p class="pc-sub">${p.fact ? 'One factual answer · common spellings accepted' : 'rarer answers sink deeper'}</p>
+          <p class="pc-sub">${p.fact ? 'One factual answer · common spellings accepted' : run.common ? 'Most obvious answers score the most · curated, not live poll data' : 'rarer answers sink deeper'}</p>
         </div>
         <form class="guess dial-row" id="guessForm" autocomplete="off">
           <div class="dial" aria-label="Seconds of air left"><svg viewBox="0 0 48 48" aria-hidden="true">
@@ -526,12 +526,12 @@
     const rec = run.rec;
     const p = run.prompt;
     run.phase = 'reveal';
-    const result = { pid: p.id, tier: hit ? hit.tier : null, answer: hit ? hit.display : null, key: hit ? hit.id : null, typed: typed || null, pts: hit ? T[hit.tier].pts : 0, tried: rec.tried.slice() };
+    const result = { pid: p.id, tier: hit ? hit.tier : null, answer: hit ? hit.display : null, key: hit ? hit.id : null, typed: typed || null, pts: hit ? (run.common ? B.commonPoints(hit.tier) : T[hit.tier].pts) : 0, tried: rec.tried.slice() };
     rec.results.push(result);
     const before = runDepth(rec.score);
     rec.score += result.pts;
-    zoneCard(before, runDepth(rec.score), run.cosmicRules ? 2.5 : 1);
-    if (hit) checkNiche(p, hit.tier);
+    if (!run.common) zoneCard(before, runDepth(rec.score), run.cosmicRules ? 2.5 : 1);
+    if (hit && !run.common) checkNiche(p, hit.tier);
     rec.remaining = C.roundSeconds;
     rec.tried = [];
     if (run.mode === 'daily') save();
@@ -542,10 +542,10 @@
       FX.sfx.hit(hit.tier); vibrate(hit.tier === 'k' ? [30, 40, 30, 40, 90] : 25);
       const bx = hit.tier === 'k' && window.innerWidth > 760 ? rect.right - 60 : window.innerWidth / 2;
       FX.burst(bx, rect.top + (hit.tier === 'k' ? 220 : 140), hit.tier);
-      if (hit.tier === 'k') { shake(1.4); award('krill'); } else if (hit.tier === 'd') shake(0.6);
+      if (hit.tier === 'k' && !run.common) { shake(1.4); award('krill'); } else if (hit.tier === 'd') shake(0.6);
     } else { FX.sfx.out(); vibrate([60, 40, 60]); }
     FX.setDepth(depthOf(rec.score), { displayScale: run.cosmicRules ? 2.5 : 1 });
-    $('#scoreNow').textContent = fmt(runDepth(rec.score));
+    $('#scoreNow').textContent = fmt(run.common ? rec.score : runDepth(rec.score));
     const pn = $('#ptsNow'); if (pn) pn.textContent = fmt(rec.score);
     const pip = app.querySelectorAll('.pip')[rec.results.length - 1]; if (pip) { pip.classList.remove('now'); pip.classList.add('hit', 't-' + (result.tier || 'x')); }
 
@@ -553,29 +553,29 @@
     const tc = hit ? 'tc-' + hit.tier : 'tc-x';
     const LG = window.KLog;
     const fresh = hit && LG && LG.last && LG.last.pid === p.id && LG.last.id === hit.id && LG.last.fresh;
-    const deeper = p.fact ? [] : B.deeperExamples(p, hit ? hit.tier : null, 4);
-    const sample = hit ? [] : B.shuffle(p.byTier.p, Math.random).slice(0, 2);
+    const deeper = p.fact || run.common ? [] : B.deeperExamples(p, hit ? hit.tier : null, 4);
+    const sample = run.common ? p.byTier.p.slice(0, 5) : hit ? [] : B.shuffle(p.byTier.p, Math.random).slice(0, 2);
     stage.innerHTML = `
       <div class="reveal ${tc}">
         <p class="prompt-cat">${esc(p.q)}</p>
-        ${hit ? `<span class="tier-badge"><span class="em">${T[hit.tier].emoji}</span>${esc(p.fact ? 'Correct' : T[hit.tier].name)}</span>
+        ${hit ? `<span class="tier-badge"><span class="em">${T[hit.tier].emoji}</span>${esc(p.fact ? 'Correct' : run.common ? hit.tier === 'p' ? 'Top answer' : 'On the board' : T[hit.tier].name)}</span>
           <h2 class="reveal-answer" aria-label="${esc(hit.display)}">${letters(hit.display)}</h2>
-          <p class="reveal-pts">+${T[hit.tier].pts} points, ${runDepth(T[hit.tier].pts)} m deeper${fresh ? ` <span class="new-tag">New in your logbook +${T[hit.tier].pts} XP</span>` : ''}</p>
-          <p class="reveal-blurb">${esc(p.fact || T[hit.tier].blurb)}</p>`
+          <p class="reveal-pts">+${result.pts} points${run.common ? '' : `, ${runDepth(result.pts)} m deeper`}${fresh && !run.common ? ` <span class="new-tag">New in your logbook +${T[hit.tier].pts} XP</span>` : ''}</p>
+          <p class="reveal-blurb">${esc(p.fact || (run.common ? 'Go with the answer that comes to mind first.' : T[hit.tier].blurb))}</p>`
         : p.fact ? `<span class="tier-badge">Answer revealed · no points</span>
           <h2 class="reveal-answer">${esc(p.answers[0].display)}</h2><p class="reveal-blurb">${esc(p.fact)}</p>`
         : `<span class="tier-badge"><span class="em">${B.MISS_EMOJI}</span>Out of air</span>
           <h2 class="reveal-answer">No answer counted.</h2>
-          <p class="reveal-blurb">You stay at this depth. Here’s what was down there.</p>`}
+          <p class="reveal-blurb">${run.common ? 'No points this round. Here are the top answers.' : 'You stay at this depth. Here’s what was down there.'}</p>`}
         <div class="reveal-extra">
           ${run.mode === 'daily' && hit ? `<div id="crowd"><h4>How other divers answered</h4><p class="muted" id="crowdText">Checking today’s answers…</p><div class="crowd-bar"><i id="crowdBar"></i></div></div>` : ''}
-          ${!hit && sample.length ? `<div><h4>Plankton you could have grabbed</h4><div class="chips">${sample.map((a) => `<span class="chip">${esc(a.display)}</span>`).join('')}</div></div>` : ''}
+          ${sample.length ?  `<div><h4>${run.common ? 'Top answers · 100 points each' : 'Plankton you could have grabbed'}</h4><div class="chips">${sample.map((a) => `<span class="chip">${esc(a.display)}</span>`).join('')}</div></div>` : ''}
           ${deeper.length ? `<div><h4>${hit && hit.tier === 'k' ? 'Other deep answers' : 'Deeper answers on the list'}</h4><div class="chips">${deeper.map((a) => `<span class="chip tc-${a.tier}"><i>${T[a.tier].emoji}</i>${esc(a.display)}</span>`).join('')}</div></div>` : ''}
-          ${!p.fact && p.krill && hit?.id !== p.krill.id ? `<p class="muted">Deepest answer on the list: <b>${esc(p.krill.display)}</b></p>` : ''}
+          ${!p.fact && !run.common && p.krill && hit?.id !== p.krill.id ? `<p class="muted">Deepest answer on the list: <b>${esc(p.krill.display)}</b></p>` : ''}
           ${!p.fact && result.tried.length ? `<div><h4>Think a rejected guess should count?</h4><div class="chips">${result.tried.map((t, i) => `<button class="chip" data-suggest="${i}">Suggest “${esc(t)}”</button>`).join('')}</div></div>` : ''}
         </div>
         <div class="reveal-actions"><button class="btn ${last ? 'krill' : ''}" id="nextBtn">${last ? 'See your dive' : 'Next prompt'}</button>
-          ${LG ? '<button class="btn ghost small" id="vaultBtn">Answer vault</button>' : ''}
+          ${LG && !run.common ? '<button class="btn ghost small" id="vaultBtn">Answer vault</button>' : ''}
           <span class="faint" style="font-size:14px">or press Enter</span></div>
       </div>`;
     const vb = $('#vaultBtn'); if (vb) vb.onclick = () => LG.vault(p.id, { hl: hit ? hit.id : null });
@@ -738,6 +738,17 @@
     const rec = run.rec;
     const cosmicRules = !!run.cosmicRules;
     const factDive = !!run.factDive;
+    if (run.common) {
+      run = null;
+      FX.setDepth(0);
+      screen(`<div class="sum-hero"><p class="dive-no">NoKrillion</p><h1>${fmt(rec.score)} / 700 points</h1>
+        <p>Most obvious answers win. Rankings are curated, not live poll results.</p>
+        <div class="sum-actions"><button class="btn krill" id="again">Play NoKrillion again</button>
+        <button class="btn ghost" id="backHome">Back to Krillion</button></div></div>`);
+      $('#again').onclick = () => startCosmicDive(true);
+      $('#backHome').onclick = home;
+      return;
+    }
     const depth = runDepth(rec.score);
     const cat = run.cat;
     const ps = run.prompts;
@@ -1058,7 +1069,8 @@
   /* ---------------- modes registry ---------------- */
   const BUILTIN = [
     { id: 'facts', title: 'Fact Dive', blurb: `${B.factPrompts.length} new questions across ${new Set(B.factPrompts.map(p=>p.cat)).size} topics. Reveal the answer and learn why.`, how: 'deals seven factual questions, each with a short explanation. There is no leaderboard or wrong-guess penalty.', art: '🔍', start: () => startFactDive() },
-    { id: 'cosmic', title: 'Cosmic Dive', blurb: 'Unlimited seven-prompt dives. Ten metres per point, no wrong-guess penalty.', how: 'is an unlimited seven-prompt dive with 25 seconds each, no wrong-guess penalty and 10 metres per point. It does not submit to the classic daily leaderboard.', art: '✦', start: () => startCosmicDive() },
+    { id: 'cosmic', title: 'Cosmic Dive', blurb: `${B.everydayPrompts.length} approachable prompts with bigger answer lists. No wrong-guess penalty.`, how: 'is an unlimited seven-prompt dive with 25 seconds each, no wrong-guess penalty and 10 metres per point. It does not submit to the classic daily leaderboard.', art: '✦', start: () => startCosmicDive() },
+    { id: 'nokrillion', title: 'NoKrillion', blurb: 'The opposite of Krillion: the most obvious answers earn the most points.', how: 'is a seven-prompt common-answer game using curated rankings; it never submits to the classic leaderboard.', art: '☀', start: () => startCosmicDive(true) },
     { id: 'endless', title: 'Endless', blurb: 'One tank of air. Rare answers refill it. Go until you run dry.', how: `starts you with a ${C.endlessAir}-second tank. Every answer that counts refills it, rarer ones by more.`,
       art: '♾️', start: () => startEndless(), best: () => (S.endless.best ? `Best ${fmt(S.endless.best)} pts` : '') },
     { id: 'archive', title: 'Dive archive', blurb: 'Missed a day? Every past daily dive is still down there.', how: 'lets you play any past daily dive you missed. Archive dives fill your logbook but skip the streak and leaderboard.',

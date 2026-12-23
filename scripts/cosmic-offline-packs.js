@@ -2543,13 +2543,15 @@
   function startAutomaticUpdates({base='/', onChange=()=>{}, isPlaying=()=>false}={}) {
     if (automaticUpdateCheck) return automaticUpdateCheck;
     let packUpdateRun;
+    let checkAgain = false;
     const packUpdateAttempts = new Map();
     const PACK_CHECK_INTERVAL = 15 * 60 * 1000;
 
     function checkOfflinePackUpdates(reconnected = false) {
       const packs = globalScope.CosmicOfflinePacks, store = ManifestStore;
       if (reconnected) packUpdateAttempts.clear();
-      if (packUpdateRun || navigator.onLine === false || !navigator.locks) return;
+      if (navigator.onLine === false || !navigator.locks) return;
+      if (packUpdateRun) { checkAgain = true; return; }
       packUpdateRun = (async () => {
         const installed = await store.reload();
         if (!installed.length) return;
@@ -2634,12 +2636,18 @@
           }).catch(()=>{}); // Keep the working pack and retry in a later pass.
         }
         onChange();
-      })().catch(()=>{}).finally(()=>{ packUpdateRun = null; });
+      })().catch(()=>{}).finally(()=>{
+        packUpdateRun = null;
+        if (checkAgain) { checkAgain = false; checkOfflinePackUpdates(); }
+      });
     }
 
     automaticUpdateCheck = checkOfflinePackUpdates;
     globalScope.addEventListener('online', () => checkOfflinePackUpdates(true));
     navigator.serviceWorker?.addEventListener('controllerchange', () => checkOfflinePackUpdates());
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') checkOfflinePackUpdates();
+    });
     setInterval(() => { if (document.visibilityState === 'visible') checkOfflinePackUpdates(); }, PACK_CHECK_INTERVAL);
     checkOfflinePackUpdates();
     return checkOfflinePackUpdates;

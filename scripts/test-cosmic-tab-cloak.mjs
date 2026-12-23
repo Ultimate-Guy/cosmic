@@ -8,7 +8,7 @@ const settingsUi = fs.readFileSync('settings/settings.js', 'utf8');
 const settingsPage = fs.readFileSync('settings/settings.html', 'utf8');
 
 const shellStart = shell.indexOf('function cloakShellHtml(');
-const shellEnd = shell.indexOf('function dashboardFromShell(', shellStart);
+const shellEnd = shell.indexOf('function redirectAfterShellReady(', shellStart);
 assert.ok(shellStart >= 0 && shellEnd > shellStart, 'Auto Cloak shell builder remains extractable');
 const shellBridge = shell.slice(shellStart, shellEnd);
 assert.ok(shellBridge.includes('cosmic-tab-cloak'), 'the outer Auto Cloak tab accepts Tab Cloak updates');

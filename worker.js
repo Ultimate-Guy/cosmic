@@ -11036,6 +11036,7 @@ const COSMIC_DOGEHUB_ALLOWED_FRAMES=new Set([
   `${COSMIC_DOGEHUB_FRAME_BASE}@cca11018c097d5dc4aa0ea4a080262618c96e580/index.svg`
 ]);
 const COSMIC_RETIRED_PRXY_ORIGIN='https://cosmicpr0xy.p-5778.workers.dev';
+const COSMIC_RETIRED_PRXY_GAME_ORIGIN='https://cosmicpr0xy.v75ultimate.workers.dev';
 const COSMIC_PRXY_APP_ANCESTOR='https://cosmicv2.v75ultimate.workers.dev';
 const COSMIC_PRXY_STATUS_COOKIE='__Secure-cosmic_prxy_status';
 const COSMIC_PRXY_STATUS_AGE=30*24*60*60;
@@ -11048,7 +11049,7 @@ function cosmicPrxyWorkerUrl(env,origin) {
     const url=new URL(env.COSMIC_PRXY_WORKER_URL.trim());
     if (url.protocol!=='https:' || url.username || url.password || url.hash || url.port ||
         url.origin===origin || url.origin===COSMIC_PRXY_APP_ANCESTOR ||
-        url.origin===COSMIC_RETIRED_PRXY_ORIGIN || url.origin===COSMIC_PRXY_CDN_ANCESTOR) return null;
+        url.origin===COSMIC_RETIRED_PRXY_ORIGIN || url.origin===COSMIC_RETIRED_PRXY_GAME_ORIGIN || url.origin===COSMIC_PRXY_CDN_ANCESTOR) return null;
     return url;
   } catch (_) { return null; }
 }
@@ -11097,7 +11098,12 @@ async function hasCosmicPrxyStatusSession(request,env) {
 }
 function isCurrentCosmicPrxyTarget(target) {
   if (target===COSMIC_DOGEHUB_MAIN || target===COSMIC_DOGEHUB_FRAME) return true;
-  try { return new URL(target).origin===COSMIC_RETIRED_PRXY_ORIGIN; } catch (_) { return false; }
+  try {
+    const url=new URL(target);
+    // Only the old app root is an app bookmark. Do not pretend legacy
+    // destination links can be translated by the companion launcher.
+    return url.origin===COSMIC_RETIRED_PRXY_ORIGIN || url.href===COSMIC_RETIRED_PRXY_GAME_ORIGIN+'/';
+  } catch (_) { return false; }
 }
 function cosmicPrxyLauncherError(request,status,message) {
   return new Response(request.method==='HEAD'?null:message,{status,headers:{

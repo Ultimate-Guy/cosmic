@@ -99,7 +99,7 @@ function check() {
       if(oldApp.status!==200||!oldApp.body.includes(`src="${currentFrame}"`)||/data-proxy-option|notes-proxy-contract/.test(oldApp.body))
         throw new Error('An old Cosmic Pr-xy app bookmark did not use the configured launcher.');
     }
-    for (const path of [launcher,previous,'https://cosmicpr0xy.p-5778.workers.dev/']) {
+    for (const path of [launcher,previous,'https://cosmicpr0xy.p-5778.workers.dev/','https://cosmicpr0xy.v75ultimate.workers.dev/']) {
       const launcherPath='/apps/app.html?url='+encodeURIComponent(path)+'&name=Cosmic+Pr-xy';
       const page=readSignedPage(launcherPath,cookie);
       if(page.status!==200||!page.body.includes(`src="${currentFrame}"`)||page.body.includes('Page fallback:')||page.body.includes('cosmicpr0xy.p-5778.workers.dev'))

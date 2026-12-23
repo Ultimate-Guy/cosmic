@@ -327,11 +327,12 @@ export function prepareGeometryDash(html) {
   // letting the canvas overflow its stage on narrow or short screens.
   const controls=`<style data-cosmic-gd-controls>
     html body #midbar{display:flex!important;opacity:1;transform:none;padding-inline:8px;background:#101015}
-    html body #stage{container-type:size}
+    html body #stage{container-type:size;min-width:0;min-height:0;overflow:hidden}
     #cosmic-gd-mute{display:none;position:fixed;z-index:39;top:max(10px,env(safe-area-inset-top));right:max(10px,env(safe-area-inset-right));padding:7px 10px;border:1px solid #aaa;border-radius:6px;background:#161622;color:#fff;font:600 12px system-ui;cursor:pointer}
     body.playing #cosmic-gd-mute{display:block}
     #cosmic-gd-mute[aria-pressed="true"]{background:#fff;color:#161622}
-    html body #stage #canvas{width:min(100cqw,calc(100cqh * 16 / 9));height:min(100cqh,calc(100cqw * 9 / 16))}
+    html body #stage #canvas{display:block;flex:none;box-sizing:border-box;width:min(100cqw,calc(100cqh * 16 / 9));height:min(100cqh,calc(100cqw * 9 / 16));object-fit:contain}
+    html body #stage #canvas:fullscreen{width:100%;height:100%;object-fit:contain;background:#000}
   </style>`;
   const mute='<button type="button" id="cosmic-gd-mute" data-noscramble aria-pressed="false" aria-label="Mute game sound" title="Mute game sound">🔊</button><script data-cosmic-gd-audio>((__name)=>{('+geometryDashMute.toString()+')('+JSON.stringify(geometryStudioOrigin)+');})(fn=>fn);</script>';
   const head=/<head\b[^>]*>\s*(?:<meta\s+charset=[^>]+>)?/i;

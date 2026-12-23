@@ -85,6 +85,20 @@ try {
     assert.match(await page.locator('.profile').getAttribute('aria-label'),/6,000 metres/);
     await page.locator('#again').click();
     assert.equal(await page.evaluate(ids=>window.KApp.getRun().prompts.some(p=>ids.includes(p.id)),factIds),false,'Fact Dive replay gives fresh questions');
+    page.once('dialog',dialog=>dialog.accept());
+    await page.locator('#homeBtn').click();
+    await page.locator('[data-mode="nokrillion"]').click();
+    assert.match(await page.locator('.pc-sub').innerText(),/most obvious/i);
+    for(let i=0;i<7;i++){
+      const tier=i===1?'k':'p';
+      const answer=await page.evaluate(tier=>window.KApp.getRun().prompt.byTier[tier][0].display,tier);
+      await page.locator('#guessInput').fill(answer);await page.locator('#guessInput').press('Enter');
+      assert.match(await page.locator('.reveal-pts').innerText(),tier==='p'?/\+100 points/:/\+10 points/);
+      assert.match(await page.locator('.reveal-extra').innerText(),/Top answers/i);
+      await page.locator('#nextBtn').click();
+    }
+    assert.match(await page.locator('.sum-hero').innerText(),/610 \/ 700 points/);
+    assert.equal(await page.evaluate(()=>window.KApp.S.daily[window.KApp.today()].results.length),1);
     assert.deepEqual(errors,[]);
     await page.close();
   }

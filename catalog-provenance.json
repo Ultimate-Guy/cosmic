@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "catalogCount": 3245,
-  "sourceCommit": "ccc021e2c19ae5698828603b19a70e559efdbdf8",
+  "catalogCount": 3246,
+  "sourceCommit": null,
   "rightsPolicy": "Unknown rights remain unknown unless reviewable license evidence is added.",
   "records": [
     {
@@ -3169,6 +3169,36 @@
         "revision_mode": "pinned",
         "revision_pinned": true,
         "path": "pages/lessons/Ninja%20Obby/index.html"
+      },
+      "rights": {
+        "status": "unknown",
+        "license": null,
+        "evidence": [],
+        "notes": "No verified license evidence is recorded. Public availability does not establish permission."
+      },
+      "catalog_evidence": [
+        {
+          "source": "pages/lessons/games.json",
+          "method": "copied-from-current-registry",
+          "status": "source-declared"
+        }
+      ]
+    },
+    {
+      "id": "g_d2d7e1905f8f524e7e13",
+      "name": "NoKrillion",
+      "origin": "local",
+      "registry": "pages/lessons/games.json",
+      "source": {
+        "status": "recorded",
+        "repository": "Ultimate-Guy/cosmic",
+        "repository_url": "https://github.com/Ultimate-Guy/cosmic",
+        "url": "https://github.com/Ultimate-Guy/cosmic/blob/master/pages/lessons/NoKrillion/index.html",
+        "reference": "master",
+        "revision": null,
+        "revision_mode": "unknown",
+        "revision_pinned": false,
+        "path": "pages/lessons/NoKrillion/index.html"
       },
       "rights": {
         "status": "unknown",
@@ -97356,10 +97386,10 @@
     }
   ],
   "summary": {
-    "total": 3245,
-    "local": 137,
+    "total": 3246,
+    "local": 138,
     "imported": 3108,
-    "rightsUnknown": 3245,
+    "rightsUnknown": 3246,
     "invalidSources": 0,
     "pinnedSources": 147,
     "mutableSources": 0

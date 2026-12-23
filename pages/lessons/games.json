@@ -772,6 +772,21 @@
     "image": "pages/lessons/Ninja%20Obby/images%20%282%29.jpg"
   },
   {
+    "name": "NoKrillion",
+    "path": "pages/lessons/NoKrillion/index.html",
+    "category": "Puzzle",
+    "tags": [
+      "trivia",
+      "word",
+      "offline",
+      "noillirk",
+      "reverse krillion",
+      "common answers"
+    ],
+    "featured": false,
+    "image": "pages/lessons/NoKrillion/icon.svg"
+  },
+  {
     "name": "Ragdoll Archers",
     "path": "pages/lessons/Ragdoll%20Archers/index.html",
     "category": "Arcade",

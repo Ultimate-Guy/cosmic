@@ -13,8 +13,7 @@ html,body{margin:0;width:100%;height:100%;max-width:100%;overflow:hidden;backgro
 #game{position:absolute;inset:0;width:100%;height:100%;max-width:100%;border:0;background:#000;overflow:hidden}
 /* Keep Rivals’ native top row clear. Touch controls stay above the Cosmic toolbar. */
 body.cosmic-rivals-shell{--cosmic-game-toolbar-top:98px;--cosmic-game-toolbar-right:2px}
-/* Krillion has a sticky in-game navigation bar. Reserve room for the shell's
-   floating controls on narrow screens instead of covering its own buttons. */
+/* Reserve room for shell controls above the trivia games on narrow screens. */
 @media(max-width:960px){
   body.cosmic-krillion-shell #game{top:116px;height:calc(100% - 116px)}
   body.cosmic-krillion-shell #touch-toggle{top:70px}
@@ -256,8 +255,8 @@ body.cosmic-rivals-shell{--cosmic-game-toolbar-top:98px;--cosmic-game-toolbar-ri
       document.body.classList.add('cosmic-rivals-shell');
     }
 
-    // Scope the reserved toolbar space to the owned local Krillion game only.
-    if(isLocalCosmicTarget && /\/pages\/lessons\/Krillion\/(?:index\.html)?$/i.test(url.pathname)){
+    // Scope the reserved toolbar space to the two local trivia games.
+    if(isLocalCosmicTarget && /\/pages\/lessons\/(?:Krillion|NoKrillion)\/(?:index\.html)?$/i.test(url.pathname)){
       document.body.classList.add('cosmic-krillion-shell');
     }
 

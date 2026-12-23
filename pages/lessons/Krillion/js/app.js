@@ -304,6 +304,7 @@
     screen(`
       <div class="home-hero">${hero}</div>
       ${challengeBanner()}
+      <p><a class="linkish" href="../NoKrillion/index.html">Play the standalone NoKrillion</a></p>
       ${window.KLog ? window.KLog.homePanel() : ''}
       <h2 class="section-title">More ways to dive</h2>
       <div class="modes">${allModes().map((m, i) => `<button class="mode mode-${m.id}" data-mode="${m.id}" style="--i:${i}">
@@ -378,9 +379,11 @@
   // 4 m per point and penalty, so existing records remain comparable.
   function startCosmicDive(common = false) {
     FX.sfx.start();
+    const selected=common ? B.shuffle(B.everydayPrompts,Math.random).slice(0,7) :
+      B.shuffle([...B.shuffle(B.precisePrompts,Math.random).slice(0,4),...B.shuffle(B.everydayPrompts,Math.random).slice(0,3)],Math.random);
     run = { mode: 'practice', cat: common ? 'NoKrillion' : 'Cosmic Dive', cosmicRules: true, common,
       rec: { results: [], remaining: C.roundSeconds, tried: [], score: 0 },
-      prompts: B.shuffle(B.everydayPrompts, Math.random).slice(0, 7), phase: 'ask' };
+      prompts: selected, phase: 'ask' };
     nextRound();
   }
   // Give a dive variety instead of letting the largest category dominate.
@@ -403,7 +406,7 @@
   const runDepth = (score) => score * (run && run.cosmicRules ? 10 : 4);
 
   function startPractice(cat) {
-    const pool = B.openPrompts.filter((p) => cat === 'Everything' || (cat === 'Cosmic discoveries' ? p.id.startsWith('cosmic-') : p.cat === cat));
+    const pool = B.openPrompts.filter((p) => cat === 'Everything' || (cat === 'Cosmic discoveries' ? p.id.startsWith('cosmic-') : cat === 'Classic-style prompts' ? p.precise : p.cat === cat));
     const ps = B.shuffle(pool, Math.random).slice(0, 7);
     FX.sfx.start();
     run = { mode: 'practice', cat, rec: { results: [], remaining: C.roundSeconds, tried: [], score: 0 }, prompts: ps, phase: 'ask' };
@@ -444,13 +447,14 @@
         </form>
         <div class="tank thin" id="tank"><div class="tank-fill" id="tankFill"></div></div>
         <div class="tried" id="tried" aria-live="polite">${rec.tried.map((t) => `<span>${esc(t)}</span>`).join('')}</div>
-        ${p.fact ? '<button class="btn ghost small" id="showFact">Reveal answer</button>' : ''}
+        ${p.fact ? '<button class="btn ghost small" id="showFact">Reveal answer</button>' : run.cosmicRules ? '<button class="btn ghost small" id="skipPrompt">Skip prompt</button>' : ''}
         <p class="hint-line">${run.cosmicRules ? 'Wrong or unlisted guesses cost no extra air.' : `Wrong guesses cost ${C.wrongPenalty} seconds.`} The first answer that counts ends the prompt.</p>
       </div>`);
     const inp = $('#guessInput');
     inp.focus();
     $('#guessForm').onsubmit = (e) => { e.preventDefault(); guess(inp.value); };
-    if (p.fact) $('#showFact').onclick = () => { stopTimer(); endRound(null); };
+    const skip=$('#showFact')||$('#skipPrompt');
+    if(skip)skip.onclick=()=>{stopTimer();endRound(null);};
     runClock();
   }
 
@@ -490,7 +494,7 @@
     const raw = String(text || '').trim();
     if (!raw) return;
     const rec = run.rec;
-    const guessKey = run.prompt.fact ? B.factKey : B.key;
+    const guessKey = run.prompt.fact || run.prompt.precise ? B.factKey : B.key;
     const k = guessKey(raw);
     if (rec.tried.some((t) => guessKey(t) === k)) { toast('Already tried that one.'); inp.select(); return; }
     const hit = B.match(run.prompt, raw);
@@ -781,7 +785,7 @@
         <h1 class="home-title" style="font-size:clamp(40px,10vw,64px)">Pick your water.</h1>
         <p class="home-lede">Seven random prompts from one topic. Same scoring, no leaderboard, play as often as you like.</p>
       </div>
-      <div class="pack-grid"><button class="pack pack-cosmic" data-cat="Cosmic discoveries"><b>✦ Cosmic discoveries</b><span>${B.openPrompts.filter((p) => p.id.startsWith('cosmic-')).length} new prompts</span></button>${Object.keys(cats).sort().map((c) => `<button class="pack" data-cat="${esc(c)}"><b>${esc(c)}</b><span>${cats[c]} prompts</span></button>`).join('')}
+      <div class="pack-grid"><button class="pack" data-cat="Classic-style prompts"><b>Classic-style prompts</b><span>${B.precisePrompts.length} prompts with precise rules</span></button><button class="pack pack-cosmic" data-cat="Cosmic discoveries"><b>✦ Cosmic discoveries</b><span>${B.openPrompts.filter((p) => p.id.startsWith('cosmic-')).length} new prompts</span></button>${Object.keys(cats).sort().map((c) => `<button class="pack" data-cat="${esc(c)}"><b>${esc(c)}</b><span>${cats[c]} prompts</span></button>`).join('')}
         <button class="pack" data-cat="*"><b>Everything</b><span>${B.openPrompts.length} prompts, all topics</span></button></div>`);
     app.querySelectorAll('[data-cat]').forEach((b) => b.onclick = () => {
       const c = b.dataset.cat;
@@ -1069,8 +1073,8 @@
   /* ---------------- modes registry ---------------- */
   const BUILTIN = [
     { id: 'facts', title: 'Fact Dive', blurb: `${B.factPrompts.length} new questions across ${new Set(B.factPrompts.map(p=>p.cat)).size} topics. Reveal the answer and learn why.`, how: 'deals seven factual questions, each with a short explanation. There is no leaderboard or wrong-guess penalty.', art: '🔍', start: () => startFactDive() },
-    { id: 'cosmic', title: 'Cosmic Dive', blurb: `${B.everydayPrompts.length} approachable prompts with bigger answer lists. No wrong-guess penalty.`, how: 'is an unlimited seven-prompt dive with 25 seconds each, no wrong-guess penalty and 10 metres per point. It does not submit to the classic daily leaderboard.', art: '✦', start: () => startCosmicDive() },
-    { id: 'nokrillion', title: 'NoKrillion', blurb: 'The opposite of Krillion: the most obvious answers earn the most points.', how: 'is a seven-prompt common-answer game using curated rankings; it never submits to the classic leaderboard.', art: '☀', start: () => startCosmicDive(true) },
+    { id: 'cosmic', title: 'Cosmic Dive', blurb: `${B.everydayPrompts.length+B.precisePrompts.length} classic-style and everyday prompts. No wrong-guess penalty.`, how: 'is an unlimited seven-prompt dive with 25 seconds each, no wrong-guess penalty and 10 metres per point. It does not submit to the classic daily leaderboard.', art: '✦', start: () => startCosmicDive() },
+    { id: 'nokrillion', title: 'Reverse Practice', blurb: 'A quick common-answer dive. Find a daily board and untimed rounds in the standalone NoKrillion.', how: 'is a seven-prompt common-answer game using curated rankings; it never submits to the classic leaderboard.', art: '☀', start: () => startCosmicDive(true) },
     { id: 'endless', title: 'Endless', blurb: 'One tank of air. Rare answers refill it. Go until you run dry.', how: `starts you with a ${C.endlessAir}-second tank. Every answer that counts refills it, rarer ones by more.`,
       art: '♾️', start: () => startEndless(), best: () => (S.endless.best ? `Best ${fmt(S.endless.best)} pts` : '') },
     { id: 'archive', title: 'Dive archive', blurb: 'Missed a day? Every past daily dive is still down there.', how: 'lets you play any past daily dive you missed. Archive dives fill your logbook but skip the streak and leaderboard.',

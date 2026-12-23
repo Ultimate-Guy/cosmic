@@ -37,6 +37,7 @@ try {
     await page.locator('#homeBtn').click();
     await page.locator('[data-mode="cosmic"]').click();
     assert.match(await page.locator('.hint-line').innerText(),/no extra air/);
+    assert.equal(await page.evaluate(()=>window.KApp.getRun().prompts.filter(p=>p.precise).length),4);
     await page.locator('#guessInput').fill('xyzzyqwerty12345');
     const before=await page.evaluate(()=>window.KApp.getRun().rec.remaining);
     await page.locator('#guessInput').press('Enter');

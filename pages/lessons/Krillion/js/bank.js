@@ -146,7 +146,7 @@
   const prompts = [];
   const byId = {};
   for (const raw of window.KRILLION_PROMPTS || []) {
-    const p = { id: raw.id, q: raw.q, cat: raw.cat, everyday: raw.everyday === true, answers: [], index: new Map(), byTier: {} };
+    const p = { id: raw.id, q: raw.q, cat: raw.cat, everyday: raw.everyday === true, precise: raw.precise === true, answers: [], index: new Map(), byTier: {} };
     if (raw.explanation) {
       const [display,...aliases] = raw.k.split('/');
       const answer = {id:factKey(display),display,tier:'k'};
@@ -163,14 +163,14 @@
       for (const chunk of String(raw[t] || '').split(';')) {
         const aliases = chunk.split('/').map((x) => x.trim()).filter(Boolean);
         if (!aliases.length) continue;
-        const id = key(aliases[0]);
+        const id = (p.precise ? factKey : key)(aliases[0]);
         if (!id || p.index.has(id)) continue; // first (more common) tier wins
         const ans = { id, display: pretty(aliases[0]), tier: t };
         let fresh = false;
         ans.toks = toks(aliases[0]);
         ans.aliasToks = [];
         for (const al of aliases) {
-          const k = key(al);
+          const k = (p.precise ? factKey : key)(al);
           if (k && !p.index.has(k)) { p.index.set(k, ans); fresh = true; }
           const tk = toks(al);
           if (tk.length) ans.aliasToks.push(tk);
@@ -179,6 +179,7 @@
       }
     }
     p.krill = p.byTier.k[0] || null;
+    if(p.precise){prompts.push(p);byId[p.id]=p;continue;}
     // Second index with filler words removed, only where it's unambiguous.
     p.bareIndex = new Map();
     const clash = new Set();
@@ -242,7 +243,7 @@
 
   // Returns an answer object, { near: answer }, { ambiguous: answers[] }, or null.
   function match(prompt, guess) {
-    if (prompt.fact) return prompt.index.get(factKey(guess)) || null;
+    if (prompt.fact || prompt.precise) return prompt.index.get(factKey(guess)) || null;
     const k = key(guess);
     if (!k) return null;
     // 1. exact, with plurals/accents/number words/abbreviations/UK-US spellings folded
@@ -402,6 +403,7 @@
     return shuffle(pool, rnd).slice(0, n);
   }
 
+  const precisePrompts = prompts.filter(p => p.precise);
   const commonPoints = tier => ({p:100,c:85,s:65,r:40,d:20,k:10})[tier] || 0;
-  window.KBank = { commonPoints, everydayPrompts: prompts.filter(p => p.everyday), sound, TIERS, ORDER, MISS_EMOJI, BANDS, band, prompts, openPrompts: prompts.filter(p => !p.fact), factPrompts: prompts.filter(p => p.fact), byId, match, key, factKey, norm, dailyPrompts, deeperExamples, shuffle, mulberry };
+  window.KBank = { precisePrompts, commonPoints, everydayPrompts: prompts.filter(p => p.everyday), sound, TIERS, ORDER, MISS_EMOJI, BANDS, band, prompts, openPrompts: prompts.filter(p => !p.fact), factPrompts: prompts.filter(p => p.fact), byId, match, key, factKey, norm, dailyPrompts, deeperExamples, shuffle, mulberry };
 })();

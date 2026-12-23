@@ -75,6 +75,9 @@ def main():
     dice=generator.load_dicestack_games()
     assert len(dice)==18 and {row['path'] for row in dice} <= {row['path'] for row in local}
     assert {row['path'] for row in dice} <= {row['path'] for row in games}, 'all DiceStack links must be searchable'
+    no_krillion = [row for row in games if row['name']=='NoKrillion']
+    assert len(no_krillion)==1 and no_krillion[0]['path']=='pages/lessons/NoKrillion/index.html'
+    assert 'noillirk' in no_krillion[0]['searchText'] and 'reverse krillion' in no_krillion[0]['searchText']
     gd=next(row for row in games if row['name']=='Real Geometry Dash')
     assert gd['path']=='https://gd-webport.pages.dev/' and 'geometry dash webport' in gd['searchText']
     assert next(row for row in dice if row['name']=='Real Geometry Dash')['source']=='Geometry Dash Webport'

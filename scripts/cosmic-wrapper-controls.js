@@ -228,7 +228,7 @@
     wrap.id = 'cosmic-wrapper-controls';
     wrap.setAttribute('role', 'toolbar');
     wrap.setAttribute('aria-label', 'Game controls. Drag the black background to move the buttons together.');
-    wrap.style.cssText = 'position:fixed;top:12px;right:12px;z-index:2147483647;display:flex;flex-wrap:nowrap;box-sizing:border-box;max-width:calc(100vw - 24px);gap:5px;align-items:center;padding:8px;border:1px solid rgba(45,204,255,.24);border-radius:11px;background:rgba(5,14,21,.92);backdrop-filter:blur(8px);box-shadow:0 6px 22px rgba(0,0,0,.5);cursor:grab;user-select:none;touch-action:none';
+    wrap.style.cssText = 'position:fixed;top:var(--cosmic-game-toolbar-top,12px);right:var(--cosmic-game-toolbar-right,12px);z-index:2147483647;display:flex;flex-wrap:nowrap;box-sizing:border-box;max-width:calc(100vw - 24px);gap:5px;align-items:center;padding:8px;border:1px solid rgba(45,204,255,.24);border-radius:11px;background:rgba(5,14,21,.92);backdrop-filter:blur(8px);box-shadow:0 6px 22px rgba(0,0,0,.5);cursor:grab;user-select:none;touch-action:none';
 
     const add = (label, title, fn, style = buttonStyle) => {
       const b = document.createElement('button');

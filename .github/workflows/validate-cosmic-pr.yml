@@ -603,6 +603,7 @@ jobs:
             test-cosmic-offline-save-browser.mjs \
             test-cosmic-krillion-browser.mjs \
             test-cosmic-krillion-launch-browser.mjs \
+            test-cosmic-rivals-layout-browser.mjs \
             test-cosmic-scratch-appel-browser.mjs; do
             if ! output=$(node "scripts/$test" 2>&1); then
               printf '%s\n' "$output"

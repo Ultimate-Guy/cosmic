@@ -163,7 +163,7 @@ assert.ok(wrapper.includes("document.querySelector('iframe')"), 'frame selection
 assert.ok(!wrapper.includes('else if (document.documentElement.requestFullscreen)'), 'fullscreen must never fall back to the full document');
 assert.ok(wrapper.includes("const source = frame.tagName === 'IFRAME' && frame.src && frame.src !== 'about:blank' ? frame.src : '';"), 'pop-out must only open a dedicated game iframe');
 assert.ok(!wrapper.includes(': location.href;'), 'pop-out must never fall back to the whole host page');
-assert.ok(shell.includes('cosmic-wrapper-controls.js?build=wrapper-v12-game-audio-responsive'), 'game shell must fetch the stable-size draggable toolbar controls');
+assert.ok(shell.includes('cosmic-wrapper-controls.js?build=wrapper-v13-rivals-position'), 'game shell must fetch the stable-size draggable toolbar controls');
 assert.ok(wrapper.includes("wrap.style.width = Math.round(r.width) + 'px'")&&wrapper.includes("wrap.style.height = Math.round(r.height) + 'px'"),
   'toolbar drag must lock the measured outer dimensions before it changes fixed-position anchors');
 assert.ok(worker.includes("async reserve(username")&&worker.includes("pending:true,request_id:requestId")&&!worker.slice(worker.indexOf("async reserve(username"),worker.indexOf("async accountLogin(request)")).includes('INSERT INTO accounts'),

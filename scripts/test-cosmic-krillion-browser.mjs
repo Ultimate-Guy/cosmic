@@ -20,6 +20,9 @@ try {
     await page.emulateMedia({reducedMotion:'reduce'});
     await page.route('https://**',r=>r.abort());
     await page.goto(`http://127.0.0.1:${server.address().port}/pages/lessons/Krillion/index.html`);
+    await page.getByRole('heading',{name:'Cosmic Krillion',exact:true}).waitFor();
+    assert.equal(await page.locator('#modal[open]').count(),0,'the title scene starts unobscured');
+    await page.locator('#howTo').click();
     await page.locator('#modal[open]').waitFor();await page.locator('#modal [data-close]').first().click();
     assert.equal(await page.title(),'Cosmic Krillion');
     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true,'no page overflow');

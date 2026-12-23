@@ -374,3 +374,41 @@ dialog { border-radius: 4px; border: 2px solid var(--r-line); background: linear
 .mode-cosmic .mode-art { color: #d2b4ff; font-size: 42px; text-shadow: 0 0 22px #a772fa; }
 :focus-visible { outline: 3px solid #f6c454; outline-offset: 4px; }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; scroll-behavior: auto !important; } }
+
+/* Title scene: bright sky above the waterline, a dark dock console below. */
+body[data-krillion-screen=dock] .sounding,body[data-krillion-screen=dock] .cab-bar{display:none}
+body[data-krillion-screen=dock] .topbar{position:absolute;inset:0 0 auto;max-width:none;background:none;border:0;padding:.7rem clamp(.6rem,3vw,2rem);pointer-events:none}
+body[data-krillion-screen=dock] .topbar button{pointer-events:auto;background:#10293c;box-shadow:0 3px #092033;color:#d9f2f9;border:1px solid #395e70;border-radius:3px}
+body[data-krillion-screen=dock] .wordmark{padding:5px 9px}
+body[data-krillion-screen=dock] .wordmark span{font-size:clamp(9px,2.1vw,13px)}
+body[data-krillion-screen=dock] .krill-glyph{width:24px}
+body[data-krillion-screen=dock] .icon-btn{width:35px;height:35px}
+body[data-krillion-screen=dock] .icon-btn svg{width:18px;height:18px}
+body[data-krillion-screen=dock] .cabinet{max-width:none;margin:0;border:0;border-radius:0;background:#091925;box-shadow:none}
+body[data-krillion-screen=dock] .cabinet::after{display:none}
+body[data-krillion-screen=dock] main{max-width:none;padding:0 0 3rem}
+.dock-screen{animation:none}
+.dock-hero{position:relative;isolation:isolate;min-height:min(750px,100svh);padding:0!important;text-align:center;background:radial-gradient(ellipse at 50% -10%,#12364e,#0a1824 70%)}
+.dock-sky{position:relative;min-height:clamp(240px,53svh,410px);padding:clamp(78px,14svh,143px) 12px 63px;background:#c9e2e8 url(assets/dock-sky.svg) center 40%/cover no-repeat;color:#17384d;overflow:hidden}
+.dock-sky::before{content:'';position:absolute;inset:0;pointer-events:none;opacity:.45;background:repeating-linear-gradient(0deg,transparent 0 3px,#344e6618 3px 4px)}
+.dock-title{font:clamp(32px,7.1vw,73px)/1 var(--pixel);letter-spacing:-.035em;margin:0;color:#f4fbfc;text-shadow:-2px 2px #e95080,3px -2px #369eaf,4px 3px #36566a}
+.dock-kicker{font:clamp(12px,2vw,18px)/1.2 var(--pixel);letter-spacing:.19em;margin:14px 0 6px;color:#1a586a}
+.dock-tagline{font:clamp(15px,2.2vw,21px)/1.25 var(--term);letter-spacing:.07em;color:#264557}
+.dock-boat{position:absolute;left:clamp(5%,calc(50% - 370px),28%);bottom:-1px;width:clamp(87px,13vw,177px);aspect-ratio:96/61;background:url(assets/dock-boat.svg) center/contain no-repeat;z-index:2;image-rendering:pixelated;animation:dock-bob 4.5s ease-in-out infinite}
+@keyframes dock-bob{0%,100%{transform:translateY(1px)}50%{transform:translateY(-3px)}}
+.dock-water{position:absolute;left:0;right:0;bottom:-1px;height:13px;background:linear-gradient(#226c8d,#124460);clip-path:polygon(0 46%,7% 56%,15% 30%,23% 28%,30% 61%,38% 47%,46% 38%,53% 56%,60% 66%,68% 28%,75% 34%,83% 54%,91% 41%,100% 47%,100% 100%,0 100%);z-index:3}
+.dock-console{position:relative;width:min(505px,100% - 2rem);margin:0 auto;padding:16px 0 24px}
+.dock-hero::after{content:'';position:absolute;z-index:-1;left:0;right:0;top:clamp(240px,53svh,410px);height:72px;background:linear-gradient(#144561,transparent)}
+.dock-help{border:none;background:none;margin:0 0 12px;padding:4px 6px;color:#b8dce8;font:12px/1.2 var(--pixel);letter-spacing:.08em}
+.dock-help:hover{color:#fff;text-decoration:underline}
+.dock-actions{display:flex;gap:9px;justify-content:center;flex-wrap:wrap}
+.dock-actions .dock-primary{flex:1 1 300px;min-height:56px;background:#142636;border:2px solid #61d7e6;color:#edfafe;box-shadow:0 0 0 2px #153545,0 4px #06131d;text-shadow:none;font:clamp(12px,3vw,16px)/1.3 var(--pixel);letter-spacing:.08em}
+.dock-shortcuts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:12px}
+.dock-shortcuts button{background:#102231;border:1px solid #365366;border-radius:2px;color:#bee4ef;padding:.55rem .15rem;font:clamp(9px,2.1vw,11px)/1.3 var(--pixel)}
+.dock-shortcuts button:hover{color:#fff;border-color:var(--r-cyan)}
+.dock-note{margin:10px 0 0;color:#a0bac7;font:17px/1.1 var(--term)}.dock-result{margin:0 0 8px;color:#d6f6fc;font:24px/1.1 var(--term)}
+.dock-extras{width:min(760px,100% - 2rem);margin:auto}.dock-related{margin:.5rem 0 1rem}
+@media(max-width:460px){body[data-krillion-screen=dock] .topnav{gap:3px}body[data-krillion-screen=dock] .icon-btn{width:29px;height:30px}body[data-krillion-screen=dock] .wordmark{gap:4px;padding:4px}body[data-krillion-screen=dock] .krill-glyph{width:17px}.dock-sky{background-position:43% 40%}.dock-hero{min-height:0}.dock-extras{padding-top:.75rem}}
+@media(prefers-reduced-motion:reduce){.dock-boat{animation:none}}
+
+@media(min-width:961px){body.is-embedded[data-krillion-screen=dock] .topbar{left:105px;right:252px}}

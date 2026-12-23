@@ -6,13 +6,19 @@
   <meta name="description" content="Guess the most obvious answers in this seven-round reverse Krillion game.">
   <title>NoKrillion</title>
   <link rel="icon" href="icon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="style.css?v=1">
+  <link rel="stylesheet" href="style.css?v=2">
   <script defer src="board.js?v=1"></script>
-  <script defer src="game.js?v=1"></script>
+  <script defer src="game.js?v=2"></script>
 </head>
 <body>
-  <header><button class="brand" id="home" type="button"><img src="icon.svg" alt="" width="44" height="44"> NoKrillion</button><span>REVERSE TRIVIA</span></header>
+  <header><button class="brand" id="home" type="button"><img src="icon.svg" alt="" width="44" height="44"> NoKrillion</button><button id="help" class="corner" type="button" aria-label="How to play">? HELP</button></header>
   <main id="game" tabindex="-1"></main>
+  <dialog id="rules" aria-labelledby="rules-title">
+    <p class="label">Field guide</p><h2 id="rules-title">How to climb</h2>
+    <p>Give the answer most people would think of first. The top answer earns 100 points; every point lifts you 10 metres.</p>
+    <p>Daily and Classic give you 25 seconds for each of seven prompts. Pick Untimed to take your time. Rankings are curated, not live poll results.</p>
+    <form method="dialog"><button type="submit">Close guide</button></form>
+  </dialog>
   <noscript>NoKrillion requires JavaScript to run.</noscript>
 </body>
 </html>

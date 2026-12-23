@@ -36,7 +36,7 @@ try {
     await page.waitForURL('**/pages/lessons/game-shell.html?**');
     assert.match(new URL(page.url()).searchParams.get('game'),/\/NoKrillion\/index\.html$/);
     const frame=page.frameLocator('#game');
-    await frame.getByRole('heading',{name:'Guess the obvious.'}).waitFor();
+    await frame.getByRole('heading',{name:'NoKrillion',exact:true}).waitFor();
     if(viewport.width<960)assert.equal((await page.locator('#game').boundingBox()).y,116);
     const bank=await frame.locator('body').evaluate(()=>{
       const b=window.NoKrillionBank;
@@ -46,7 +46,10 @@ try {
     assert.equal(bank.unique,true);
     assert.equal(new Set(bank.ids).size,7);
     assert.deepEqual(bank.scores,[100,75]);
-    await frame.getByRole('button',{name:'Play daily climb'}).click();
+    await frame.getByRole('button',{name:'How to play'}).click();
+    await frame.getByRole('dialog').waitFor();
+    await frame.getByRole('button',{name:'Close guide'}).click();
+    await frame.getByRole('button',{name:'Begin ascent'}).click();
     const answerFor=(rank)=>frame.locator('h1').evaluate((h,rank)=>{
       const b=window.NoKrillionBank;
       const board=b.boards.find(p=>p.text.replace(/\.?$/,'.')===h.textContent);
@@ -75,7 +78,8 @@ try {
     await frame.getByRole('heading',{name:'175 / 700 points'}).waitFor();
     assert.equal(await frame.locator('details').count(),7);
     await frame.locator('#home').click();
-    await frame.getByRole('button',{name:'Untimed practice'}).click();
+    await frame.getByRole('button',{name:'Untimed',exact:true}).click();
+    await frame.getByRole('button',{name:'Begin ascent'}).click();
     await frame.getByText('Untimed',{exact:true}).waitFor();
     assert.equal(await frame.locator('#clock').count(),0);
     assert.equal(await frame.locator('body').evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);

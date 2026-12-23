@@ -57,7 +57,7 @@ assert.match(html,/prompts-cosmic\.js/);
 assert.match(html,/<title>Cosmic Krillion<\/title>/);
 const localAssets=[...html.matchAll(/(?:src|href)="((?:js\/[^"?]+\.js|(?:styles|retro)\.css)(?:\?[^\"]*)?)"/g)].map(match=>match[1]);
 assert.equal(localAssets.length,19,'all game scripts and styles are accounted for');
-assert.ok(localAssets.every(asset=>asset.endsWith('?v=cosmic-krillion-v5')),'game assets must use the release cache version');
+assert.ok(localAssets.every(asset=>asset.endsWith('?v=cosmic-krillion-v6')),'game assets must use the release cache version');
 assert.equal(B.everydayPrompts.length,18);
 for (const p of B.everydayPrompts) {
   assert.ok(p.answers.length >= 29, `${p.id} has a broad answer list`);

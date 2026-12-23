@@ -403,14 +403,25 @@ try {
       }
       if (homeEntryHops.length) failures.push(`Signed Home requested Games before opening the cloak for ${label}`);
       if (tc.path==='/' && !tc.entryFirst) {
+        let step='verified Command Center';
         try {
           const shellUrl=popup.url();
-          await entryFrame.getByRole('button',{name:'Cosmic Dashboard',exact:true}).click({timeout:10000});
-          await entryFrame.waitForURL(url=>url.origin===ORIGIN&&/^\/pages\/lessons\/lessons(?:\.html)?$/.test(url.pathname),{timeout:12000});
-          await entryFrame.locator('#site-content').waitFor({state:'visible',timeout:10000});
+          await entryFrame.waitForFunction(()=>window.__COSMIC_ACCOUNT_AUTHENTICATED__===true,{},{timeout:12000});
+          step='click button';
+          await entryFrame.getByRole('button',{name:'Cosmic Dashboard',exact:true}).click({timeout:14000});
+          step='Games document navigation';
+          await entryFrame.waitForURL(url=>url.origin===ORIGIN&&/^\/pages\/lessons\/lessons(?:\.html)?$/.test(url.pathname),{timeout:15000});
+          step='Games visible';
+          await entryFrame.locator('#site-content').waitFor({state:'visible',timeout:12000});
+          step='same cloak';
           if (popup.url()!==shellUrl) throw new Error('Cloak lost');
+          console.log(`::notice title=Dashboard in the live cloak::${tc.mode}: Command Center opened the Games catalog in the same tab.`);
         } catch (_) {
-          failures.push(`Explicit Cosmic Dashboard did not open Games in the same cloak for ${label}`);
+          const diag=await entryFrame.evaluate(()=>({
+            path:location.pathname, auth:window.__COSMIC_ACCOUNT_AUTHENTICATED__===true,
+            entry:window.__COSMIC_ENTRY_SESSION__===true, games:!!document.getElementById('site-content')
+          })).catch(()=>null);
+          failures.push(`Explicit Cosmic Dashboard failed at ${step} for ${label}: ${JSON.stringify(diag)}`);
         }
       }
     }

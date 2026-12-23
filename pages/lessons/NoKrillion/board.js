@@ -45,7 +45,7 @@ const boards = [
       ["helipad", "helicopter pad"],
       ["satellite dish", "dish"],
       ["roof", "rooftop"],
-      ["air conditioning", "ac", "hvac"],
+      ["air conditioning", "ac", "hvac", "air conditioner", "air conditioning unit"],
       ["sign", "logo"],
       ["garden", "rooftop garden"],
       ["water tank", "tank"],
@@ -70,7 +70,7 @@ const boards = [
   },
   {
     id: "hamburger-extra",
-    text: "When ordering a hamburger, name something you might want extra of",
+    text: "When ordering a hamburger meal, name something you might ask for extra",
     cat: "food-drink",
     board: [
       ["cheese"],
@@ -90,14 +90,14 @@ const boards = [
     cat: "travel",
     board: [
       ["towels", "towel"],
-      ["wifi", "wi-fi", "internet"],
-      ["checkout", "check out"],
+      ["wifi", "wi-fi", "internet", "wifi password", "wi-fi password"],
+      ["checkout", "check out", "checkout time", "late checkout"],
       ["room service"],
       ["directions", "how to get there"],
       ["taxi", "cab"],
       ["extra pillows", "pillow", "pillows"],
       ["breakfast"],
-      ["key", "room key"],
+      ["key", "room key", "key card", "keycard"],
     ],
   },
   {
@@ -109,7 +109,7 @@ const boards = [
       ["close your eyes", "shut your eyes"],
       ["cross your fingers", "cross fingers"],
       ["make a wish"],
-      ["throw a coin", "coin"],
+      ["throw a coin", "coin", "toss a coin", "throw a coin in a fountain"],
       ["wish on a star", "star"],
       ["pray"],
       ["hold your breath"],
@@ -118,7 +118,7 @@ const boards = [
   },
   {
     id: "christmas-songs",
-    text: "Name something Christmas songs mention that people rarely do in real life",
+    text: "Name something you might hear about in a Christmas song",
     cat: "music",
     board: [
       ["dance", "dancing"],
@@ -134,7 +134,7 @@ const boards = [
   },
   {
     id: "type-of-bell",
-    text: "Name a type of bell",
+    text: "Name something with “bell” in its name",
     cat: "everyday",
     board: [
       ["doorbell", "door bell"],
@@ -155,7 +155,7 @@ const boards = [
     board: [
       ["read", "reading"],
       ["shelve books", "put books away", "organize books"],
-      ["check out books", "lend books", "loan books"],
+      ["check out books", "lend books", "loan books", "check books out"],
       ["whisper", "shush"],
       ["use a computer", "computer"],
       ["help someone", "help people"],
@@ -296,6 +296,18 @@ const cosmic = [
   ['after-school','Name something a student might do right after school.','Go home; Do homework; Get a snack; Play video games; Hang out with friends; Go to sports practice; Take a nap; Watch TV; Walk the dog; Go to a club'],
   ['wedding','Name something guests see at a wedding.','Wedding dress; Wedding cake; Flowers; Rings/wedding rings; Bride; Groom; Photographer; First dance; Bouquet toss; Guest book'],
   ['bedside','Name something people keep beside their bed.','Phone/cell phone; Lamp; Alarm clock; Glass of water; Book; Glasses; Tissues; Charger; Slippers; Remote control'],
+  ['popcorn','Name something people put on popcorn.','Butter; Salt; Caramel; Cheese powder/cheddar powder; Sugar; Chocolate; Chili powder; Cinnamon; Nutritional yeast; Truffle oil'],
+  ['music-lesson','Name an instrument a child might take lessons for.','Piano; Guitar; Violin; Drums; Flute; Trumpet; Cello; Clarinet; Saxophone; Ukulele'],
+  ['pool-bag','Name something you bring to a public swimming pool.','Towel; Swimsuit/bathing suit; Goggles; Sunscreen/sunblock; Flip-flops; Water bottle; Swim cap; Change of clothes; Pool float; Locker lock/padlock'],
+  ['pizza-delivery','Name a topping you can order on a pizza.','Pepperoni; Mushrooms; Sausage; Onions; Olives; Bell peppers; Bacon; Pineapple; Ham; Jalapeños'],
+  ['campfire','Name a food people cook over a campfire.','Marshmallows; Hot dogs/frankfurters; S’mores; Hamburgers/burgers; Corn on the cob; Potatoes; Bacon; Fish; Sausages; Bannock'],
+  ['bicycle','Name a part of a bicycle.','Wheel; Pedal; Handlebar; Seat/saddle; Chain; Brakes; Frame; Tire/tyre; Spoke; Kickstand'],
+  ['packed-lunch','Name a food people pack in a school lunch.','Sandwich; Apple; Chips/crisps; Crackers; Yogurt/yoghurt; Granola bar/cereal bar; Grapes; Carrot sticks; Cookies; Cheese stick/string cheese'],
+  ['concert','Name something you might see at a concert.','Stage; Crowd/audience; Singer/vocalist; Lights; Speakers; Microphone; Guitar; Drum kit/drums; Merchandise stand/merch booth; Set list'],
+  ['laundry','Name something you might find in a laundry room.','Washing machine/washer; Dryer; Detergent/laundry detergent; Hamper/laundry basket; Dryer sheets; Iron; Ironing board; Drying rack; Stain remover; Lint roller'],
+  ['kitchen-drawer','Name a utensil you could find in a kitchen drawer.','Spoon; Fork; Knife; Spatula; Whisk; Tongs; Peeler; Can opener/tin opener; Measuring spoons; Ladle'],
+  ['movie-snack','Name a snack you can buy at a movie theater.','Popcorn; Candy/sweets; Nachos; Hot dog; Pretzel; Ice cream; Chips/crisps; Cookies; Churros; French fries'],
+  ['house-moving','Name a supply you might need when moving house.','Cardboard boxes/boxes; Packing tape; Bubble wrap; Marker; Moving blankets; Hand truck/dolly; Packing paper; Box cutter; Rope; Labels'],
 ];
 for(const [id,text,answers] of cosmic)boards.push({id:'cosmic-'+id,text,cat:'everyday',board:answers.split(';').map(answer=>answer.trim().split('/'))});
 const byId=new Map(boards.map(board=>[board.id,board]));
@@ -311,6 +323,23 @@ function match(board,input){
   const matches=board.board.flatMap((aliases,i)=>aliases.some(alias=>singular(norm(alias))===simple)?[i]:[]);
   return matches.length===1?matches[0]:-1;
 }
+// Suggest a spelling only when a single ranked answer is one edit away.
+function suggest(board,input){
+  const key=norm(input);
+  if(key.length<4||key.length>80||/\p{N}/u.test(key))return null;
+  function oneEdit(alias){
+    if(alias.length<4||Math.abs(key.length-alias.length)>1)return false;
+    let i=0;
+    while(i<key.length && key[i]===alias[i])i++;
+    if(key.length<alias.length)return key.slice(i)===alias.slice(i+1);
+    if(key.length>alias.length)return key.slice(i+1)===alias.slice(i);
+    if(i===key.length)return false;
+    return key.slice(i+1)===alias.slice(i+1)||
+      (key[i]===alias[i+1]&&key[i+1]===alias[i]&&key.slice(i+2)===alias.slice(i+2));
+  }
+  const hits=board.board.filter(aliases=>aliases.some(alias=>oneEdit(norm(alias))));
+  return hits.length===1?hits[0][0]:null;
+}
 function shuffled(values,random=Math.random){
   const result=[...values];
   for(let i=result.length-1;i>0;i--){const j=Math.floor(random()*(i+1));[result[i],result[j]]=[result[j],result[i]];}
@@ -325,5 +354,5 @@ function daily(day){
   return shuffled(dailyV1,()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;}).slice(0,7);
 }
 const points=rank=>[100,75,60,45,35,25,20,15,10,5][rank]||0;
-window.NoKrillionBank={boards,byId,match,daily,shuffled,points};
+window.NoKrillionBank={boards,byId,match,suggest,daily,shuffled,points};
 })();

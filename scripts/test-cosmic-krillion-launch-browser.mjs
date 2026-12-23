@@ -69,7 +69,7 @@ try{
       throw error;
     }
     assert.equal(await game.locator('.wordmark').innerText(),'COSMIC KRILLION');
-    await game.getByRole('button',{name:/Unlimited/}).click();
+    await game.getByRole('button',{name:'Unlimited ∞',exact:true}).click();
     assert.match(await game.locator('.hint-line').innerText(),/no extra air/i);
     const answer=await game.locator('#guessInput').evaluate(el=>el.ownerDocument.defaultView.KApp.getRun().prompt.byTier.p[0].display);
     await game.locator('#guessInput').fill(answer);await game.locator('#guessInput').press('Enter');

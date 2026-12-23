@@ -42,7 +42,7 @@ try {
       const b=window.NoKrillionBank;
       return {ids:b.daily('2026-12-01').map(p=>p.id),count:b.boards.length,scores:[b.points(0),b.points(1)],unique:b.boards.every(p=>p.board.every((aliases,rank)=>aliases.every(alias=>b.match(p,alias)===rank)))};
     });
-    assert.equal(bank.count,35);
+    assert.equal(bank.count,47);
     assert.equal(bank.unique,true);
     assert.equal(new Set(bank.ids).size,7);
     assert.deepEqual(bank.scores,[100,75]);
@@ -57,10 +57,10 @@ try {
     },rank);
     async function answer(rank){
       await frame.getByRole('textbox',{name:'Your answer'}).fill(await answerFor(rank));
-      await frame.getByRole('button',{name:'Submit'}).click();
+      await frame.getByRole('button',{name:'Climb'}).click();
     }
     await frame.getByRole('textbox',{name:'Your answer'}).fill('zzzzzzqqqqq');
-    await frame.getByRole('button',{name:'Submit'}).click();
+    await frame.getByRole('button',{name:'Climb'}).click();
     await frame.getByRole('status').getByText(/not on this board/i).waitFor();
     await answer(0);
     await frame.getByRole('heading',{name:'You found the #1 answer!'}).waitFor();
@@ -78,13 +78,43 @@ try {
     await frame.getByRole('heading',{name:'175 / 700 points'}).waitFor();
     assert.equal(await frame.locator('details').count(),7);
     await frame.locator('#home').click();
-    await frame.getByRole('button',{name:'Untimed',exact:true}).click();
+    await page.clock.install();
+    await frame.getByRole('button',{name:'Unlimited',exact:true}).click();
     await frame.getByRole('button',{name:'Begin ascent'}).click();
-    await frame.getByText('Untimed',{exact:true}).waitFor();
-    assert.equal(await frame.locator('#clock').count(),0);
+    await frame.getByRole('timer').getByText('25 s',{exact:true}).waitFor();
+    const correction=await frame.locator('h1').evaluate(h=>{
+      const b=window.NoKrillionBank;
+      const p=b.boards.find(p=>p.text.replace(/\.?$/,'.')===h.textContent);
+      for(const [answer] of p.board){
+        const typo=answer+'x';
+        if(b.match(p,typo)===-1&&b.suggest(p,typo)===answer)return {typo,answer};
+      }
+      return null;
+    });
+    assert.ok(correction);
+    const guess=frame.getByRole('textbox',{name:'Your answer'}),climb=frame.getByRole('button',{name:'Climb',exact:true});
+    await guess.fill(correction.typo);await climb.click();
+    await frame.getByRole('status').getByText(/did you mean/i).waitFor();
+    assert.equal(await guess.inputValue(),correction.answer);
+    assert.equal(await frame.getByRole('button',{name:'Next prompt'}).count(),0,'a suggestion cannot score on the first click');
+    await page.clock.fastForward(5000);
+    assert.ok(parseInt(await frame.locator('#clock').innerText())<=20,'the clock continues during confirmation');
+    await climb.click();
+    await frame.getByRole('button',{name:'Next prompt'}).click();
+    await guess.fill('zzzzzzz');
+    await page.clock.fastForward(25000);
+    await frame.getByRole('heading',{name:'No points this round.'}).waitFor();
+    await frame.getByRole('button',{name:'Next prompt'}).click();
+    for(let i=3;i<=7;i++){
+      await frame.getByRole('button',{name:'Skip round'}).click();
+      await frame.getByRole('button',{name:'Next prompt'}).click();
+    }
+    await frame.getByText('Round 8',{exact:true}).waitFor();
+    await frame.getByRole('button',{name:'Finish climb'}).click();
+    assert.equal(await frame.locator('details').count(),7,'only completed rounds appear in the report');
     assert.equal(await frame.locator('body').evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
     assert.deepEqual(errors,[]);
     await context.close();
   }
-  console.log('NoKrillion: distinct Cosmic Games tile, desktop/mobile launch, rank scoring, daily resume/review, and untimed practice passed.');
+  console.log('NoKrillion: distinct Cosmic Games tile, desktop/mobile launch, rank scoring, daily resume/review, and timed Unlimited play with typo confirmation passed.');
 }finally{await browser.close();}

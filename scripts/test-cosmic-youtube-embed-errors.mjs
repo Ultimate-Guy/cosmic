@@ -6,9 +6,9 @@ const communityScript = await readFile(new URL("./cosmic-youtube-community.js", 
 const youtubeScript = await readFile(new URL("../youtube/youtube.js", import.meta.url), "utf8");
 const youtubeHtml = await readFile(new URL("../youtube/youtube.html", import.meta.url), "utf8");
 
-assert.match(communityScript, /input\.value=route\.videoUrl;link\.href=route\.launchUrl/);
-assert.match(communityScript, /target="_blank" rel="noopener"/);
-assert.doesNotMatch(communityScript, /frame\.src=route|window\.open\(/);
+assert.match(communityScript, /input\.value=route\.videoUrl/);
+assert.match(communityScript, /app\.src=route\.launchUrl/);
+assert.doesNotMatch(communityScript, /target="_blank"|window\.open\(/);
 assert.match(communityScript, /function showPlayerFailure\(message\)/,
   "YouTube player errors should show a readable notice");
 const playerFailure = communityScript.slice(
@@ -53,11 +53,10 @@ assert.match(youtubeScript, /window\.CosmicYoutubeCommunity\?\.leave\?\.\(\)/,
 
 const origin = "https://cosmicv2.v75ultimate.workers.dev";
 // YouTube retains its previously verified handoff independent of the Apps card.
-const dogehub = "https://cdn.jsdelivr.net/gh/Ultimate-Guy/dogehub-staticv2@0b0da010966226a94147d6fcb54f6577d7a4c0eb/index.svg";
-const launcher = origin + "/apps/app.html?" + new URLSearchParams({url:dogehub,name:"Cosmic Pr-xy"});
+const launcher = origin + "/apps/cosmic-pr-xy/embed";
 for(const page of [origin+"/youtube/youtube.html","https://ultimate-guy.github.io/cosmic/youtube/youtube.html"]){
   assert.deepEqual(buildYouTubePrxyFallback("WXPfcRnz9Z8",page),{launchUrl:launcher,videoUrl:"https://www.youtube.com/watch?v=WXPfcRnz9Z8"});
   assert.deepEqual(buildYouTubePrxyFallback("WXPfcRnz9Z8",page,{shorts:true}),{launchUrl:launcher,videoUrl:"https://www.youtube.com/shorts/WXPfcRnz9Z8"});
 }
 assert.throws(()=>buildYouTubePrxyFallback("bad-id",origin),/11-character/);
-console.log("Cosmic YouTube pinned DogeHub handoff and embed error handling passed.");
+console.log("Cosmic YouTube same-tab Apps handoff and embed error handling passed.");

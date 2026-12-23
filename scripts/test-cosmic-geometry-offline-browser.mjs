@@ -189,11 +189,70 @@ try{
  await card.getByRole('button',{name:'Play',exact:true}).click();
  assert.ok((await loaded).fromServiceWorker(),'the normal Play button opens the saved shell offline');
  const frame=page.locator('#cc-player-frame');
- const game=await (await frame.elementHandle()).contentFrame();
+ let game=await (await frame.elementHandle()).contentFrame();
  await page.frameLocator('#cc-player-frame').locator('body.playing').waitFor({timeout:125000});
  await game.waitForFunction(()=>window.__gdGotFrame===true&&document.body.classList.contains('playing'),null,{timeout:125000}).catch(async error=>{
   console.error({body:(await game.locator('body').innerText()).slice(0,1500)});throw error;
  });
+ if(!live){
+  // Drive the pinned WASM game, not a synthetic save. Use a fresh local test
+  // profile, then compare the real game manager file before and after playing.
+  const tap=async(x,y)=>{
+   const box=await game.locator('#canvas').boundingBox();
+   assert.ok(box);
+   await page.mouse.click(box.x+box.width*x,box.y+box.height*y,{delay:160});
+  };
+  const savedProfile=frame=>frame.evaluate(async()=>{
+   const req=indexedDB.open('gdwasm_saves',1);
+   const db=await new Promise((resolve,reject)=>{req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);});
+   try{
+    const read=db.transaction('files','readonly').objectStore('files').get('AppData/CCGameManager.dat');
+    const bytes=await new Promise((resolve,reject)=>{read.onsuccess=()=>resolve(read.result);read.onerror=()=>reject(read.error);});
+    return bytes?Array.from(new Uint8Array(bytes)):null;
+   }finally{db.close();}
+  });
+  await page.bringToFront();
+  const before=await savedProfile(game);
+  // The first tap can unlock the canvas/audio before the notice accepts input.
+  await tap(.5,.733);
+  await page.waitForTimeout(350);
+  await tap(.5,.733);
+  await page.waitForTimeout(550);
+  await tap(.5,.48); // Main Play button
+  await page.waitForTimeout(1500); // Menu animation before the level can receive a tap.
+  await tap(.5,.31); // Stereo Madness
+  await game.waitForFunction(()=>window.gdInLevel===true,null,{timeout:15000}).catch(async error=>{
+   if(process.env.COSMIC_GEOMETRY_DIAG==='1')await page.screenshot({path:'/tmp/cosmic-gd-roundtrip-timeout.png'});
+   throw error;
+  });
+  await game.evaluate(()=>{window.__gdTestStartFrame=Module._gd_frames_get();});
+  await game.waitForFunction(()=>Module._gd_frames_get()-window.__gdTestStartFrame>220,null,{timeout:30000});
+  await page.keyboard.press('Escape');
+  await game.locator('#saveBtn').waitFor({timeout:10000});
+  await tap(.58,.595); // Exit to the level selection menu.
+  await game.waitForFunction(()=>window.gdInLevel===false,null,{timeout:10000});
+  let committed;
+  for(let attempt=0;attempt<30;attempt++){
+   committed=await savedProfile(game);
+   if(committed?.length && (!before || committed.length!==before.length || committed.some((byte,index)=>byte!==before[index])))break;
+   await page.waitForTimeout(250);
+  }
+  assert.ok(committed?.length,'autosave persisted a native profile');
+  assert.notDeepEqual(committed,before,'leaving the run automatically committed changed progress');
+  await game.locator('#saveBtn').click();
+  await game.locator('#cosmic-gd-save-status[data-state="saved"]').waitFor({timeout:15000}).catch(async error=>{
+   console.error('Manual save result:',await game.locator('#cosmic-gd-save-status').getAttribute('data-state'));
+   throw error;
+  });
+  const expected=await savedProfile(game);
+  await page.locator('#cc-player-close').click();
+  await card.getByRole('button',{name:'Play',exact:true}).click();
+  await page.frameLocator('#cc-player-frame').locator('body.playing').waitFor({timeout:125000});
+  game=await (await frame.elementHandle()).contentFrame();
+  const restored=await game.evaluate(()=>Array.from(Module.FS.readFile('/AppData/CCGameManager.dat')));
+  assert.deepEqual(restored,expected,'reopening offline restored the same real profile into the game filesystem');
+  console.log('Geometry Dash native gameplay save: autosave changed the profile, the manual save committed, and offline reopen restored the committed bytes.');
+ }
  // The canvas must fit between the outer play toolbar and the inner game
  // toolbar without cropping or stretching at either desktop or mobile sizes.
  const originalViewport=page.viewportSize();

@@ -36,10 +36,10 @@ for(const p of added){
 assert.ok(total>=260);
 assert.equal(B.match(B.byId.insect,'spider').id,'spider');
 assert.match(B.byId.insect.q,/arachnid/i,'historical spider entry is factually included');
-assert.equal(B.prompts.length,536,'exactly 536 playable questions');
-assert.equal(B.openPrompts.length,165,'147 preserved open-answer prompts plus 18 classic-style prompts');
+assert.equal(B.prompts.length,544,'exactly 544 playable questions');
+assert.equal(B.openPrompts.length,173,'155 open-answer prompts plus 18 classic-style prompts');
 assert.equal(B.factPrompts.length,371);
-assert.equal(new Set(raw.map(p=>p.q)).size,536,'distinct question text');
+assert.equal(new Set(raw.map(p=>p.q)).size,544,'distinct question text');
 for(const p of B.factPrompts){
   assert.equal(p.answers.length,1,`${p.id} has one factual answer`);
   assert.ok(p.fact.length>25,`${p.id} explains the answer`);
@@ -57,8 +57,8 @@ assert.match(html,/prompts-cosmic\.js/);
 assert.match(html,/<title>Cosmic Krillion<\/title>/);
 const localAssets=[...html.matchAll(/(?:src|href)="((?:js\/[^"?]+\.js|(?:styles|retro)\.css)(?:\?[^\"]*)?)"/g)].map(match=>match[1]);
 assert.equal(localAssets.length,19,'all game scripts and styles are accounted for');
-assert.ok(localAssets.every(asset=>asset.endsWith('?v=cosmic-krillion-v6')),'game assets must use the release cache version');
-assert.equal(B.everydayPrompts.length,18);
+assert.ok(localAssets.every(asset=>asset.endsWith('?v=cosmic-krillion-v7')),'game assets must use the release cache version');
+assert.equal(B.everydayPrompts.length,26);
 for (const p of B.everydayPrompts) {
   assert.ok(p.answers.length >= 29, `${p.id} has a broad answer list`);
   assert.equal(p.byTier.p.length,5,`${p.id} has five top answers`);
@@ -71,6 +71,9 @@ for (const p of B.everydayPrompts) {
     }
   }
 }
+assert.equal(B.match(B.byId['everyday-seeds-we-eat'],'sunflwoer seed').near.display,'Sunflower Seed');
+assert.equal(B.match(B.byId['everyday-seeds-we-eat'],'sunflower seed').display,'Sunflower Seed');
+assert.ok(B.match({precise:true,index:new Map([['coat',{display:'Coat'}],['boat',{display:'Boat'}]])},'goat').ambiguous,'ties do not choose an answer for the player');
 assert.equal(B.precisePrompts.length,18);
 for(const prompt of B.precisePrompts){
   const data=raw.find(row=>row.id===prompt.id);
@@ -90,4 +93,4 @@ assert.equal(B.match(B.byId['classic-element-one'],'W')?.id,'tungsten');
 assert.equal(B.match(B.byId['classic-element-one'],'He'),null);
 assert.equal(B.match(B.byId['classic-ghibli'],'Nausicaä'),null,'pre-Ghibli production excluded');
 assert.deepEqual(Array.from(B.ORDER,B.commonPoints),[100,85,65,40,20,10]);
-console.log(`Cosmic Krillion: 536 prompts including ${B.factPrompts.length} new explained fact questions; ${total} open expansion answers; 1,000 legacy daily selections and all new aliases verified.`);
+console.log(`Cosmic Krillion: 544 prompts including ${B.factPrompts.length} new explained fact questions; ${total} open expansion answers; 1,000 legacy daily selections and all new aliases verified.`);

@@ -100,12 +100,11 @@ function check() {
       if(page.status!==200||!page.body.includes(`src="${currentFrame}"`)||page.body.includes('Page fallback:')||page.body.includes('cosmicpr0xy.p-5778.workers.dev'))
         throw new Error('Current or cached launcher link does not serve the fixed DogeHub iframe.');
     }
-    const youtubePin='https://cdn.jsdelivr.net/gh/Ultimate-Guy/dogehub-staticv2@0b0da010966226a94147d6fcb54f6577d7a4c0eb/index.svg';
     const youtube=readSignedPage('/youtube/youtube.html',cookie);
-    const youtubeFallback=readSignedPage('/scripts/cosmic-youtube-prxy-fallback.mjs?v=pinned-dogehub-v1',cookie);
+    const youtubeFallback=readSignedPage('/scripts/cosmic-youtube-prxy-fallback.mjs?v=in-page-prxy-v2',cookie);
     if(youtube.status!==200||!youtube.body.includes('id="youtubePrxyFallback" hidden')||!youtube.body.includes('id="shortPrxyFallback" hidden')||youtube.body.includes('id="youtubePrxyFrame"')||
-       youtubeFallback.status!==200||!youtubeFallback.body.includes(youtubePin))throw new Error('Deployed Cosmic YouTube handoff or pinned module is missing.');
-    console.log('::notice title=Cosmic YouTube handoff::Production Watch and Shorts load the pinned DogeHub handoff instead of the legacy proxy iframe.');
+       youtubeFallback.status!==200||!youtubeFallback.body.includes("/apps/cosmic-pr-xy/embed"))throw new Error('Deployed Cosmic YouTube handoff or Apps launcher module is missing.');
+    console.log('::notice title=Cosmic YouTube handoff::Production Watch and Shorts use the same-tab launcher for the configured Cosmic Pr-xy app.');
     const expectedLogin=readFileSync('apps/cosmic-pr-xy/login.html','utf8');
     for (const path of ['/apps/cosmic-pr-xy/login.html','/apps/cosmic-pr-xy/login']) {
       const login=parseResponse(request(path,['-H','Accept: text/html']));

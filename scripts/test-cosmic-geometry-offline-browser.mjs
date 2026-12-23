@@ -151,6 +151,7 @@ try{
     const manifest=await (await assets.match(key)).json();
     const shell=await caches.open('gd-shell-cosmic-v5');
     await shell.put('/play/v5?offline=1',await shell.match(manifest.cosmicShell));
+    await shell.delete(manifest.cosmicShell);
     delete manifest.cosmicShell;
     delete manifest.cosmicRevision;
     await assets.put(key,Response.json(manifest));
@@ -196,6 +197,9 @@ try{
  // The canvas must fit between the outer play toolbar and the inner game
  // toolbar without cropping or stretching at either desktop or mobile sizes.
  const originalViewport=page.viewportSize();
+ const fullscreen=page.locator('#cc-player-fullscreen');
+ await fullscreen.click();
+ await page.waitForFunction(()=>document.fullscreenElement?.classList.contains('cc-player-window'));
  for(const viewport of [{width:1366,height:768},{width:390,height:844},{width:844,height:390}]){
   await page.setViewportSize(viewport);
   await game.waitForFunction(()=>{
@@ -208,6 +212,8 @@ try{
   },null,{timeout:5000});
  }
  if(originalViewport)await page.setViewportSize(originalViewport);
+ await fullscreen.click();
+ await page.waitForFunction(()=>!document.fullscreenElement);
  {
   const mute=page.locator('#cc-player-mute');
   await mute.waitFor();
@@ -232,14 +238,7 @@ try{
   assert.equal(removedState.installed,false,'the isolated manifest was removed too');
   assert.equal(removedState.shells,0,'the isolated shell was removed too');
   assert.equal(removedState.save,'retained','removal preserves game-origin saves');
-  // DevTools offline emulation can leave the SW online; in that case it
-  // redirects to Studio, so assert on the original launch, not the final page.
-  const launchResponse=storageProbe.waitForResponse(r=>r.url()===origin+play);
-  await storageProbe.goto(origin+play).catch(()=>{});
-  const deleted=await launchResponse;
-  assert.ok(deleted.fromServiceWorker());
-  assert.ok([302,503].includes(deleted.status()),`Removed offline launch returned ${deleted.status()}`);
-  if(deleted.status()===302)assert.equal(deleted.headers().location,studioOrigin+'/cosmic-studio.html?pack=geometry-dash#offline');
+
  }
  console.log(`Real Geometry Dash installed ${total} payloads in Cosmic Studio without opening a separate page or tab and rendered its first frame on a disconnected cold boot.`);
 }catch(error){

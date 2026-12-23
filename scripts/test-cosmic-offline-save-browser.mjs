@@ -47,8 +47,7 @@ try {
   };
   const saved=()=>page.evaluate(()=>{const s=JSON.parse(localStorage.getItem('krillion.v1'));return Object.values(s.daily)[0].results.length;});
   await page.goto(origin+game);
-  await page.locator('#modal[open]').waitFor();
-  await page.locator('#modal [data-close]').first().click();
+  await page.getByRole('heading',{name:'Cosmic Krillion',exact:true}).waitFor();
   await page.locator('#begin').click();
   await answer();
   assert.equal(await saved(),1,'online gameplay saved one result');

@@ -184,6 +184,9 @@ try{
  }
  const storageProbe=await context.newPage();
  await storageProbe.goto(origin+'/__cosmic_revision');
+ // The storage audit opens a second tab. Trusted click/fullscreen activation
+ // belongs to the foreground Offline Packs tab, including in live Chromium.
+ await page.bringToFront();
  online=false;await context.setOffline(true);
  const loaded=page.waitForResponse(response=>response.url()===origin+play && response.request().isNavigationRequest());
  await card.getByRole('button',{name:'Play',exact:true}).click();
@@ -211,7 +214,6 @@ try{
     return bytes?Array.from(new Uint8Array(bytes)):null;
    }finally{db.close();}
   });
-  await page.bringToFront();
   const before=await savedProfile(game);
   // The first tap can unlock the canvas/audio before the notice accepts input.
   await tap(.5,.733);
@@ -258,7 +260,11 @@ try{
  const originalViewport=page.viewportSize();
  const fullscreen=page.locator('#cc-player-fullscreen');
  await fullscreen.click();
- await page.waitForFunction(()=>document.fullscreenElement?.classList.contains('cc-player-window'));
+ await page.waitForFunction(()=>document.fullscreenElement?.classList.contains('cc-player-window'),null,{timeout:10000}).catch(async error=>{
+  const fullscreenState=await page.evaluate(()=>({focused:document.hasFocus(),hidden:document.hidden,enabled:document.fullscreenEnabled,element:document.fullscreenElement?.id||null}));
+  console.error('Offline game rendered, but the fullscreen request did not complete:',fullscreenState);
+  throw error;
+ });
  for(const viewport of [{width:1366,height:768},{width:390,height:844},{width:844,height:390}]){
   await page.setViewportSize(viewport);
   await game.waitForFunction(()=>{

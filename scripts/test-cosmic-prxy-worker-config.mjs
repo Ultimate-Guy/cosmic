@@ -6,6 +6,7 @@ const origin='https://cosmicv2.v75ultimate.workers.dev';
 const cdn='https://cdn.jsdelivr.net/gh/Ultimate-Guy/dogehub-staticv2@';
 const main=cdn+'main/index.svg';
 const retired='https://cosmicpr0xy.p-5778.workers.dev/';
+const retiredGameHost='https://cosmicpr0xy.v75ultimate.workers.dev/';
 const pin=cdn+'ed711ffd25eac12377e9b64b7a4d463291600981/index.svg';
 const rollback=cdn+'86a8d8fb2872460e0cc9f6d89c31833dbd783fbb/index.svg';
 const launch=(path,url)=>origin+path+'?'+new URLSearchParams({url,name:'Cosmic Pr-xy'});
@@ -20,7 +21,7 @@ for(const bad of [versioned+'&cosmic_release='+('b'.repeat(40)),versioned+'&extr
 const env={COSMIC_PRXY_WORKER_URL:url};
 const get=(endpoint,settings=env,method='GET')=>worker.fetch(new Request(endpoint,{method}),settings);
 for(const path of ['/apps/app','/apps/app.html']){
-  for(const target of [main,pin,retired]){
+  for(const target of [main,pin,retired,retiredGameHost]){
     const res=await get(launch(path,target));
     assert.equal(res.status,200);
     const html=await res.text();
@@ -40,8 +41,8 @@ for(const path of ['/apps/app','/apps/app.html']){
   assert.ok((await prior.text()).includes(`src="${rollback}"`));
   assert.match(prior.headers.get('content-security-policy'),/; frame-src https:\/\/cdn\.jsdelivr\.net;/);
 }
-for(const route of ['embed','launch']){
-  const tilePath=origin+'/apps/cosmic-pr-xy/'+route;
+for(const suffix of ['', '/', '/index', '/index.html', '/embed', '/launch']){
+  const tilePath=origin+'/apps/cosmic-pr-xy'+suffix;
   const tile=await get(tilePath);
   assert.equal(tile.status,200);
   assert.equal(tile.headers.get('cache-control'),'no-store');
@@ -51,6 +52,7 @@ for(const route of ['embed','launch']){
   const tileHtml=await tile.text();
   assert.ok(tileHtml.includes('id="appframe" title="Cosmic Pr-xy" src="https://wrapper.test/launch?one=a&amp;two=b"'));
   assert.match(tileHtml,/aria-label="Return to Cosmic Apps"/);
+  assert.doesNotMatch(tileHtml,/data-proxy-option|notes-proxy-contract|cosmicpr0xy/);
   assert.ok(tileHtml.includes(JSON.stringify(launch('/apps/app.html',main))), 'Sign-in keeps the exact reviewed remembered launcher');
   assert.equal((await get(tilePath+'?url='+encodeURIComponent(rollback))).status,400);
   assert.equal((await get(tilePath,{})).status,503);
@@ -61,8 +63,8 @@ assert.match(status.headers.get('content-security-policy'),/frame-ancestors http
 const body=await status.text();
 assert.ok(body.includes('["https://ultimate-guy.github.io"].includes(event.origin)'));
 assert.match(body,/signedIn:false, entry:false/);
-for(const setting of [undefined,origin,'http://wrapper.test/','https://user:password@wrapper.test/','https://wrapper.test/#hash','https://wrapper.test:5000/','https://cdn.jsdelivr.net/foo','https://cosmicpr0xy.p-5778.workers.dev/']){
-  for(const target of [main,pin,retired]){
+for(const setting of [undefined,origin,'http://wrapper.test/','https://user:password@wrapper.test/','https://wrapper.test/#hash','https://wrapper.test:5000/','https://cdn.jsdelivr.net/foo',retired,retiredGameHost]){
+  for(const target of [main,pin,retired,retiredGameHost]){
     const res=await get(launch('/apps/app.html',target),{COSMIC_PRXY_WORKER_URL:setting});
     assert.equal(res.status,503);
     assert.equal(res.headers.get('cache-control'),'no-store');

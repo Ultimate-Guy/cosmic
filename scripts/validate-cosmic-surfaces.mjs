@@ -15,7 +15,6 @@ const CHROME_PATH = process.env.CHROME_PATH || '';
 assert.ok(CHROME_PATH, 'CHROME_PATH must point to Chromium');
 
 // Current release contract, not a provider count inherited from a different branch.
-const PRXY_OPTIONS = ['cosmic','doge','learnhive','query','xylora','xylora2','xylora3','xylora4','xylora6','xylora7'];
 const SURFACES = [
   { path: '/', name: 'Command Center' },
   { path: '/cosmic-studio.html', name: 'Cosmic Studio' },
@@ -23,7 +22,7 @@ const SURFACES = [
   { path: '/cosmic-features.html', name: 'Feature Center' },
   { path: '/apps/apps.html', name: 'Apps Hub' },
   { path: '/apps/cosmic-mail/index.html', name: 'Cosmic Mail' },
-  { path: '/apps/cosmic-pr-xy/index.html', name: 'Cosmic Pr-xy' },
+  { path: '/apps/cosmic-pr-xy/index.html', name: 'Cosmic Pr-xy', launcher: true },
   { path: '/youtube/youtube.html', name: 'Cosmic YouTube' },
   { path: '/settings/settings.html', name: 'Settings' },
   { path: '/chat.html', name: 'Cosmic Chat' },
@@ -108,6 +107,22 @@ try {
       return;
     }
 
+    if (surface.launcher) {
+      // This isolated launcher intentionally has no site-wide scripts. Its
+      // nested application handles the account and Entry checks.
+      const config = await context.request.get(ORIGIN + '/api/cosmic-pr-xy/return-config');
+      const {workerUrl} = config.ok() ? await config.json() : {};
+      const frame = page.locator('#appframe');
+      if (!workerUrl || await frame.count() !== 1 || await frame.getAttribute('src') !== workerUrl ||
+          !await frame.isVisible() || await page.locator('[data-proxy-option]').count()) {
+        failures.push('Cosmic Pr-xy bookmark did not render the configured launcher.');
+      } else {
+        summary.push({name:surface.name,path:surface.path,launcher:'configured iframe visible'});
+      }
+      await context.close();
+      return;
+    }
+
     // Wait for deferred guards, word filter, and authenticated surface content to render
     await page.waitForFunction(
       () => window.__COSMIC_DEVTOOLS_GUARD__ === true &&
@@ -138,22 +153,6 @@ try {
     }
     if (!diag.filterActive || diag.filterCheck !== 'ki-l g-me pr-xy') {
       failures.push(`${surface.name} (${surface.path}) failed CosmicWordFilter check on ${diag.finalPath}: "${diag.filterCheck}"`);
-    }
-
-    if (surface.path === '/apps/cosmic-pr-xy/index.html') {
-      await page.waitForFunction(() => !!window.COSMIC_PRXY, { timeout: 12000 }).catch(() => {});
-      const prxy = await page.evaluate(() => ({
-        subtitle: document.querySelector('.cn-subtitle')?.textContent || '',
-        stateText: document.getElementById('cn-proxy-state')?.textContent || '',
-        option: window.COSMIC_PRXY?.state?.proxyOption || '',
-        options: Array.from(document.querySelectorAll('[data-proxy-option]'), button => button.dataset.proxyOption).sort()
-      }));
-      if (/initializing/i.test(prxy.subtitle) || /initializing/i.test(prxy.stateText)) {
-        failures.push(`Cosmic Pr-xy is stuck on Initializing: ${JSON.stringify(prxy)}`);
-      }
-      if (JSON.stringify(prxy.options) !== JSON.stringify(PRXY_OPTIONS) || !PRXY_OPTIONS.includes(prxy.option)) {
-        failures.push(`Cosmic Pr-xy expected ${PRXY_OPTIONS.join(', ')} and a valid active option: ${JSON.stringify(prxy)}`);
-      }
     }
 
     if (surface.path === '/cosmic-studio.html') {

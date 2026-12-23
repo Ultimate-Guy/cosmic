@@ -118,6 +118,21 @@ jobs:
             fail('The route returned an empty page or an edge error document, not a usable launch response.');
           }
           console.log(`::notice::Exact configured launch route responded with HTTP ${response.status} and an HTML document through Cloudflare. URL withheld.`);
+          // Old game shells use /p/<base64url>/, not the companion's root.
+          // Verify that exact legacy contract against a fixed, public Cosmic
+          // document. A 200 wrapper or an opaque Chromium load is not a pass.
+          const id = crypto.randomUUID().replaceAll('-', '');
+          const destination = `${cosmic}/api/document-check?id=${id}`;
+          const direct = new URL(`/p/${Buffer.from(destination).toString('base64url')}/`, url);
+          try {
+            const probe = await fetch(direct,{redirect:'manual',signal:AbortSignal.timeout(10000),headers:{'Cache-Control':'no-cache'}});
+            const body = await probe.text();
+            const servedDocument = probe.ok && body.includes(`document-check:${id}`);
+            console.log(`::notice title=Existing game document contract::HTTP ${probe.status}; requested document marker ${servedDocument?'present':'absent'}; launcher iframe ${/<iframe\b/i.test(body)?'present':'absent'}.`);
+            if(!servedDocument) console.log('::warning title=Game route not verified::Do not swap the old game proxy host for this launcher without a supported destination API.');
+          } catch {
+            console.log('::warning title=Game route not verified::The existing game document contract did not return a readable response.');
+          }
           const policy = response.headers.get('content-security-policy') || '';
           const frameAncestors = [...policy.matchAll(/(?:^|[;,])\s*frame-ancestors\s+([^;,]+)/gi)];
           const explicit = frameAncestors.length > 0 && frameAncestors.every(m=>m[1].trim().split(/\s+/).includes(cosmic));

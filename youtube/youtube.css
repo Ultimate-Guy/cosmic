@@ -163,4 +163,4 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--yt-accent);outl
 
 
 .yt-prxy-handoff{display:grid;gap:8px;margin:10px 0;padding:12px;border:1px solid var(--yt-border);border-radius:10px;background:var(--yt-surface);color:var(--yt-text)}
-.yt-prxy-handoff p{margin:0;color:var(--yt-muted)}.yt-prxy-handoff label{display:grid;gap:4px}.yt-prxy-handoff input{width:100%;min-width:0}.yt-prxy-actions{display:flex;flex-wrap:wrap;gap:8px}.yt-prxy-actions a{text-decoration:none}
+.yt-prxy-handoff p{margin:0;color:var(--yt-muted)}.yt-prxy-handoff label{display:grid;gap:4px}.yt-prxy-handoff input{width:100%;min-width:0}.yt-prxy-actions{display:flex;flex-wrap:wrap;gap:8px}.yt-prxy-frame{display:block;width:100%;height:max(360px,65vh);border:1px solid var(--yt-border);border-radius:8px;background:#050b11}

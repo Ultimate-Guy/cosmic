@@ -48,13 +48,27 @@ async function showHandoff(kind,id,{manual=false,frame}={}){
  if(!shorts)state.proxyFallbackId=id;
  const request=++handoffRequests[kind];
  try{
-  const {buildYouTubePrxyFallback}=await import('./cosmic-youtube-prxy-fallback.mjs?v=pinned-dogehub-v1');
+  const {buildYouTubePrxyFallback}=await import('./cosmic-youtube-prxy-fallback.mjs?v=in-page-prxy-v2');
   if(request!==handoffRequests[kind]||view.classList.contains('hidden')||(shorts?!frame.isConnected:state.current?.id!==id))return;
   const route=buildYouTubePrxyFallback(id,location.href,{shorts});
   const card=document.createElement('section');card.className='yt-prxy-handoff';
-  card.innerHTML='<strong>Continue in Cosmic Pr-xy</strong><p>Copy the video link, open Cosmic Pr-xy, and paste the link into the app’s address bar.</p><label>Selected YouTube link<input class="inline-input" type="url" readonly></label><div class="yt-prxy-actions"><button class="text-button" type="button" data-copy>Copy link</button><a class="primary-button" target="_blank" rel="noopener">Open Cosmic Pr-xy (new tab)</a><button class="text-button" type="button" data-close>Dismiss</button></div><p role="status"></p>';
-  const input=card.querySelector('input'),link=card.querySelector('a'),status=card.querySelector('[role="status"]');
-  input.value=route.videoUrl;link.href=route.launchUrl;
+  card.innerHTML='<strong>Continue in Cosmic Pr-xy</strong><p>Open Cosmic Pr-xy here, then copy and paste the selected link into its address bar.</p><label>Selected YouTube link<input class="inline-input" type="url" readonly></label><div class="yt-prxy-actions"><button class="text-button" type="button" data-copy>Copy link</button><button class="primary-button" type="button" data-open>Open Cosmic Pr-xy here</button><button class="text-button" type="button" data-close>Dismiss</button></div><p role="status"></p>';
+  const input=card.querySelector('input'),open=card.querySelector('[data-open]'),status=card.querySelector('[role="status"]');
+  input.value=route.videoUrl;
+  open.onclick=()=>{
+   if(new URL(route.launchUrl).origin!==location.origin){
+    const hosted=new URL('/youtube/youtube.html',route.launchUrl);
+    hosted.hash=(shorts?'short=':'v=')+route.videoUrl;
+    location.assign(hosted.href);
+    return;
+   }
+   const app=document.createElement('iframe');
+   app.className='yt-prxy-frame';app.title='Cosmic Pr-xy';
+   app.src=route.launchUrl;
+   card.appendChild(app);
+   open.disabled=true;
+   status.textContent='Paste the selected link into Cosmic Pr-xy after it loads.';
+  };
   card.querySelector('[data-copy]').onclick=async()=>{
    try{await navigator.clipboard.writeText(input.value);status.textContent='Link copied.';}
    catch(_){input.focus();input.select();status.textContent='Copy the selected link manually.';}
@@ -64,7 +78,7 @@ async function showHandoff(kind,id,{manual=false,frame}={}){
    else{closePrxyFallback();$('watchProxyBtn')?.focus();}
   };
   panel.replaceChildren(card);panel.hidden=false;
-  if(manual)link.focus();
+  if(manual)open.focus();
  }catch(_){
   if(request!==handoffRequests[kind])return;
   const message='Could not prepare the Cosmic Pr-xy link. Try again.';

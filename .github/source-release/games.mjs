@@ -309,6 +309,119 @@ const geometryPanicBridge=`(()=>{
   window.parent.postMessage({type:'cosmic-geometry-ready'},origin);
 })();`;
 
+// Keep the Webport's original storage origin, database names and save format.
+// Only patch the reviewed shell; never clear saves to recover from a boot error.
+function prepareGeometryProgress(html) {
+  const replace=(from,to)=>{
+    if(html.split(from).length!==2)throw new Error('Unrecognized Geometry Dash save shell');
+    html=html.replace(from,()=>to);
+  };
+  replace('\nclearLegacyBackupKeys();\nfunction gdProfileName', '\n// Preserve earlier local saves as well as IndexedDB backups.\nfunction gdProfileName');
+  replace('window.gdLoadRestoreDone(restoreCount, restoreBytes, restoreFailed);',
+    'window.__cosmicGdRestoreFailed = restoreFailed;\nwindow.gdLoadRestoreDone(restoreCount, restoreBytes, restoreFailed);');
+  replace("say('[persist] restore transaction failed for ' + k + ': ' + e);", "restoreFailed = true; say('[persist] restore transaction failed for ' + k + ': ' + e);");
+  replace("say('[persist] restore read ' + k + ': ' + g.error);", "restoreFailed = true; say('[persist] restore read ' + k + ': ' + g.error);");
+  replace("} catch (e) { say('[persist] restore ' + k + ': ' + e); }", "} catch (e) { restoreFailed = true; say('[persist] restore ' + k + ': ' + e); }");
+  // Settings-triggered reloads must not proceed after a refused or failed write.
+  replace(`await Promise.all([
+        Promise.resolve(gdPersist()),
+        Promise.resolve(performSave())
+      ]);`, `gdPersist();
+      if (!await performSave()) throw new Error('The game could not confirm a save.');`);
+  replace('window.__gdSavesRestored = true;', `try {
+  if (!Module.FS.analyzePath('/AppData').exists) Module.FS.mkdir('/AppData');
+} catch (error) {
+  window.__cosmicGdRestoreFailed = true;
+  console.error('Could not prepare Geometry Dash save directory:', error);
+}
+window.__gdSavesRestored = true;`);
+  const saveStart=html.indexOf('function performSave() {');
+  const scheduleStart=html.indexOf('function scheduleSave(now, allowInLevel) {');
+  if(saveStart<0||scheduleStart<saveStart)throw new Error('Unrecognized Geometry Dash save scheduler');
+  html=html.slice(0,saveStart)+`function performSave() {
+if (window.__gdProgressMutation || !window.__gdRuntimeReady || !window.__gdSavesRestored ||
+    !window.__gdGotFrame || window.__cosmicGdRestoreFailed || window.gdInLevel === true ||
+    document.getElementById('errOverlay')?.classList.contains('on')) return Promise.resolve(false);
+if (gdSavePromise) {
+gdSavePending = true;
+return gdSavePromise;
+}
+function runSave() {
+gdSavePending = false;
+gdSavePromise = Promise.resolve().then(async function () {
+if (window.gdInLevel === true || window.__gdProgressMutation ||
+    document.getElementById('errOverlay')?.classList.contains('on')) return false;
+if (typeof Module._gd_request_save !== 'function') return false;
+Module._gd_request_save();
+const result = await saveAppData();
+if (result) gdLastSave = Date.now();
+return result;
+}).catch(function (error) {
+console.error('Failed to save Geometry Dash progress:', error);
+return false;
+}).then(function (result) {
+gdSavePromise = null;
+if (gdSavePending) return runSave();
+return result;
+});
+return gdSavePromise;
+}
+return runSave();
+}
+`+html.slice(scheduleStart);
+  replace('Date.now() - gdLastSave < 180000','Date.now() - gdLastSave < 25000');
+  replace('if (window.gdInLevel !== true && gdDeferredLevelSave)\nscheduleSave(true, false);',
+    "if (window.gdInLevel !== true && !/[?&]noauto(?:=|&|$)/.test(location.search)) scheduleSave(true, false);");
+  replace('if (document.hidden) scheduleSave(true, true);','if (document.hidden) scheduleSave(true, false);');
+  // Check the real write result. A partially read/failed restore must never
+  // turn missing files into an instruction to delete a previous save.
+  replace('var fs = Module.FS, files = [], paths = Object.create(null);','var fs = Module.FS, files = [], paths = Object.create(null), writeFailed = false;');
+  replace('var signature = fileSignature(stat);',
+    'var signature = fileSignature(stat);\nif (gdProfileName(normalizedKey) && !signature.size) { writeFailed = true; continue; }');
+  replace('if (sameSignature(gdSaveSignatures[normalizedKey], signature)) {',
+    'if (!gdProfileName(normalizedKey) && sameSignature(gdSaveSignatures[normalizedKey], signature)) {');
+  replace("console.error('Failed to read saved file ' + file.key + ':', e);\ncontinue;", "console.error('Failed to read saved file ' + file.key + ':', e);\nwriteFailed = true; continue;");
+  replace("console.error('Failed to save AppData file ' + file.key + ':', e);", "console.error('Failed to save AppData file ' + file.key + ':', e);\nwriteFailed = true;");
+  const deletionStart=html.indexOf('for (var ki = 0; ki < savedKeys.length; ++ki) {');
+  const deletionEnd=html.indexOf("say('[persist] saved '",deletionStart);
+  if(deletionStart<0||deletionEnd<deletionStart)throw new Error('Unrecognized Geometry Dash storage cleanup');
+  html=html.slice(0,deletionStart)+html.slice(deletionEnd);
+  replace("written.join(', '));\ndb.close();", "written.join(', '));\ndb.close();\nreturn !writeFailed && gdBackupSpecs().some(function (spec) { return paths[spec.key]; });");
+  replace("document.getElementById('saveBtn').addEventListener('click', function (e) {\ne.preventDefault(); e.stopPropagation();\nif (!window.__gdRuntimeReady) return;\nscheduleSave(true);\nthis.textContent = 'Save requested';\nvar button = this; setTimeout(function () { button.textContent = 'Save progress'; }, 3000);\n});",`var cosmicSaveButton = document.getElementById('saveBtn');
+var cosmicSaveStatus = document.createElement('span');
+cosmicSaveStatus.setAttribute('role','status');
+cosmicSaveStatus.setAttribute('data-noscramble','');
+cosmicSaveStatus.id = 'cosmic-gd-save-status';
+cosmicSaveButton.after(cosmicSaveStatus);
+var cosmicSaveOnExit = false;
+async function cosmicSaveFromButton() {
+if (!window.__gdGotFrame) { cosmicSaveStatus.dataset.state = 'not-ready'; cosmicSaveStatus.textContent = 'The game has not finished loading.'; return; }
+if (window.gdInLevel === true) {
+cosmicSaveOnExit = true;
+cosmicSaveStatus.dataset.state = 'queued';
+cosmicSaveStatus.textContent = 'Will save when you leave the level.';
+return;
+}
+cosmicSaveOnExit = false;
+if (gdSaveTimer) { clearTimeout(gdSaveTimer); gdSaveTimer = null; }
+cosmicSaveButton.disabled = true;
+cosmicSaveStatus.dataset.state = 'saving';
+cosmicSaveStatus.textContent = 'Saving…';
+try {
+var saved = await performSave();
+cosmicSaveStatus.dataset.state = saved ? 'saved' : 'failed';
+cosmicSaveStatus.textContent = saved ? 'Progress saved on this device.' : 'Could not confirm a save. Try again from the main menu.';
+} finally { cosmicSaveButton.disabled = false; }
+}
+cosmicSaveButton.addEventListener('click', function (event) {
+event.preventDefault(); event.stopPropagation(); void cosmicSaveFromButton();
+});
+window.addEventListener('gd-inlevel', function () {
+if (window.gdInLevel !== true && cosmicSaveOnExit) void cosmicSaveFromButton();
+});`);
+  return html;
+}
+
 export function prepareGeometryDash(html) {
   const manifestFetch="fetch('gd_assets.json?v=' + version(), {cache: 'no-cache'})";
   const manifestReader="cosmicGeometryManifest('gd_assets.json?v=' + version())";
@@ -317,6 +430,7 @@ export function prepareGeometryDash(html) {
     throw new Error('Unrecognized Webport asset loader');
   }
   html=html.replace(manifestFetch+parseManifest,manifestReader);
+  if(html.includes('id="saveBtn"')) html=prepareGeometryProgress(html);
   // Drop the pinned fork's parallel guard and mute script; Cosmic owns both.
   html=html.replace(/<script\b[^>]*>([\s\S]*?)<\/script>/gi,(tag,code)=>
     code.includes('function gdSafeGetGamepads()')||code.includes('window.__gdIsMuted =')?'':tag

@@ -151,7 +151,7 @@ try{
  const returning=await fresh.newPage();
  // A new top-level tab shares signed Entry/account storage, but not sessionStorage.
  // Hold the iframe HTML itself and then its account verification. The
- // opener must reach Google before either finishes; the child must not
+ // opener must reach Limit Lab before either finishes; the child must not
  // reveal Command Center before verification finishes.
  let releaseChild, requestChild, releaseAccount, requestAccount;
  const childBlock=new Promise(resolve=>releaseChild=resolve);

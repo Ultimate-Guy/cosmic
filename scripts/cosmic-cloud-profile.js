@@ -832,18 +832,21 @@ window.addEventListener('cosmic-account-authenticated',()=>{void syncAfterAuthen
 window.addEventListener('cosmic-account-authenticated',()=>{
   if(hasOfflinePendingSync())void flushOfflineSync().catch(()=>{});
 });
+// Once the opener starts the cloak, its frame owns verification and sync.
+function cloakOwnsSync(){return window.__COSMIC_ENTRY_CLOAK_HANDLED__===true&&window.top===window;}
 window.addEventListener('online',()=>{
-  void flushOfflineSync().catch(()=>{});
+  if(!cloakOwnsSync())void flushOfflineSync().catch(()=>{});
 });
 if(typeof document!=='undefined'){
   document.addEventListener('visibilitychange',()=>{
-    if(document.visibilityState==='hidden'){
+    if(document.visibilityState==='hidden'&&!cloakOwnsSync()){
       const p=local();
       if(p.username&&p.account_token)void sync().catch(()=>{});
     }
   });
 }
 window.addEventListener('pagehide',()=>{
+  if(cloakOwnsSync())return;
   const p=local();
   if(p.username&&p.account_token)void sync().catch(()=>{});
 });
@@ -851,6 +854,7 @@ window.addEventListener('pagehide',()=>{
 // different approved device may have just written a newer version.
 let lastAutomaticCheck=Date.now();
 function checkForProgress({resuming=false}={}){
+  if(cloakOwnsSync())return;
   const p=local();
   if(!p.username||!p.account_token)return;
   if(typeof navigator!=='undefined'&&navigator.onLine===false)return;

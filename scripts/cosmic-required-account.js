@@ -402,12 +402,12 @@
     mounted = !!document.getElementById('cosmic-required-account');
   }
 
-  async function ensureCloudProfileForLogout() {
+  async function ensureCloudProfile() {
     if(window.CosmicCloudProfile?.sync)return window.CosmicCloudProfile;
     const base=location.hostname.endsWith('.github.io')?'/cosmic/':'/';
     await new Promise((resolve,reject)=>{
       const script=document.createElement('script');
-      script.src=base+'scripts/cosmic-cloud-profile.js?build=profile-sync-v6';
+      script.src=base+'scripts/cosmic-cloud-profile.js?build=profile-sync-v7';
       script.async=true;
       script.onload=resolve;
       script.onerror=()=>reject(new Error('save-sync-unavailable'));
@@ -417,11 +417,23 @@
     return window.CosmicCloudProfile;
   }
 
+  // Most Cosmic tools already load Cloud Profile themselves. For protected
+  // first-party pages that do not, start the same synchronizer once their
+  // account has been verified, without adding another login flow.
+  window.addEventListener('cosmic-account-authenticated',()=>{
+    const enable=()=>{
+      if(window.__COSMIC_ACCOUNT_AUTHENTICATED__!==true||window.__COSMIC_ENTRY_CLOAK_HANDLED__||window.CosmicCloudProfile)return;
+      void ensureCloudProfile().catch(()=>{});
+    };
+    if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',enable,{once:true});
+    else enable();
+  });
+
   async function logout() {
     const account=read(ACCOUNT_KEY,{});
     const token=String(account?.account_token||account?.accountToken||'');
     if(account?.username&&token){
-      const cloud=await ensureCloudProfileForLogout();
+      const cloud=await ensureCloudProfile();
       const result=await cloud.sync();
       if(result?.direction==='conflict'){
         try{window.dispatchEvent(new CustomEvent('cosmic-account-logout-sync-conflict',{detail:{updatedAt:Number(result.updatedAt)||0}}));}catch(_){}

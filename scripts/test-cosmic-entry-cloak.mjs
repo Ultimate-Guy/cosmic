@@ -15,7 +15,7 @@ const [entryCloak,lessons,commandCenter,gameShell,indexHtml,panicScript]=await P
 
 assert.ok(indexHtml.includes('scripts/cosmic-entry-cloak.js'));
 assert.ok(panicScript.includes("sessionStorage.removeItem('cosmicCloakSessionV1')"));
-assert.ok(lessons.includes('scripts/cosmic-entry-cloak.js?v=cosmic-entry-cloak-v17-study-opener'));
+assert.ok(lessons.includes('scripts/cosmic-entry-cloak.js?v=cosmic-entry-cloak-v18-blank-opener'));
 assert.ok(lessons.includes('if(window.CosmicAutoCloak?.start())return;showGames()'),
   'Games Entry cloaks after login, before revealing games or consuming a pending destination');
 assert.ok(entryCloak.includes("entryUrl.searchParams.set('cosmicCloakShell', '1')")&&entryCloak.includes('frame.src=target'));
@@ -203,7 +203,7 @@ for (const startUrl of ['https://cosmic.example/', 'https://cosmic.example/cosmi
   assert.equal(opened[0], 'about:blank', `Auto Cloak must launch about:blank on ${startUrl} even after stale panic session keys`);
   assert.equal(replacedWith, '', 'Opener must not navigate before the popup is ready');
   ready({source:pop,origin:new URL(startUrl).origin,data:{type:'cosmic-cloak-shell-ready'}});
-  assert.equal(replacedWith, new URL('/limit-lab/',startUrl).href, `Original tab goes to math after cloaking ${startUrl}`);
+  assert.equal(replacedWith, 'https://www.google.com/', `Original tab goes to Google after cloaking ${startUrl}`);
   assert.equal(sessMap.has('cosmicCloakSessionV1'), false, `Outer uncloaked tab must not retain cosmicCloakSessionV1 for ${startUrl}`);
 }
 
@@ -315,7 +315,7 @@ for (const [mode,closePermitted,ready] of [
     listener({source:popupWindow,origin:'https://cosmic.example',data});
   }
   assert.equal(closeAttempts,0,'Keep the original tab open');
-  assert.equal(replacedWith,'https://cosmic.example/limit-lab/','Redirect only the original tab to math');
+  assert.equal(replacedWith,mode==='blank'?'https://www.google.com/':'https://cosmic.example/limit-lab/','Redirect only the original tab after the selected mode is ready');
   assert.ok(![...timers.values()].includes(deadline),'Ready must cancel the fallback timer');
 }
 

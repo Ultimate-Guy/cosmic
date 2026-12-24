@@ -215,8 +215,9 @@
         if (openerRedirected) return;
         openerRedirected = true;
         cleanupHandshake();
-        // Keep the original tab open on the existing public math site.
-        // Do not copy the Entry URL, its query, or its fragment into it.
+        // Only the original tab navigates. Do not pass the Entry URL or its
+        // query to Google, and leave Limit Lab publicly available for Blob.
+        if(mode==='blank'){location.replace('https://www.google.com/');return;}
         const studyOrigin = currentUrl.hostname.endsWith('.github.io')
           ? 'https://cosmicv2.v75ultimate.workers.dev' : currentUrl.origin;
         location.replace(new URL('/limit-lab/', studyOrigin).href);

@@ -50,7 +50,31 @@
     place(left, top);
   });
 })();
-</script><script src="../scripts/cosmic-prxy-session.js?v=account-relay-1"></script><script>const frame=document.getElementById('appframe');const params=new URLSearchParams(location.search);const url=params.get('url');let entryAccessGranted=false;try{entryAccessGranted=sessionStorage.getItem('cosmicGamesAccessGrantedV1')==='1';}catch(_){}if(url&&!entryAccessGranted){document.documentElement.style.visibility='hidden';frame.removeAttribute('src');location.replace('../pages/lessons/lessons.html');}else if(!url){document.body.insertAdjacentHTML('beforeend','<div class="error"><div><b>Cosmic Apps</b><br>Missing app URL.</div></div>')}else{try{const target=new URL(url,location.href);if(!/^https?:$/.test(target.protocol))throw new Error('Invalid protocol');if(window.bindCosmicPrxySession?.(frame,target)){frame.dataset.cosmicPrxy='1';}else{frame.src=target.href;}document.title=params.get('name')||'Cosmic App'}catch(e){document.body.insertAdjacentHTML('beforeend','<div class="error"><div><b>Cosmic Apps</b><br>Invalid app URL.</div></div>')}}</script><script src="../scripts/cosmic-wrapper-controls.js?build=wrapper-v4-dogehub"></script>
+</script><script src="../scripts/cosmic-prxy-session.js?v=account-relay-1"></script><script>
+(() => {
+  const frame=document.getElementById('appframe');
+  const params=new URLSearchParams(location.search);
+  const url=params.get('url');
+  const home='../pages/lessons/lessons.html';
+  let entryAccessGranted=false;
+  try{entryAccessGranted=sessionStorage.getItem('cosmicGamesAccessGrantedV1')==='1';}catch(_){}
+  if(url&&!entryAccessGranted){document.documentElement.style.visibility='hidden';frame.removeAttribute('src');location.replace('../pages/lessons/lessons.html');return;}
+  if(!url){document.body.insertAdjacentHTML('beforeend','<div class="error"><div><b>Cosmic Apps</b><br>Missing app URL.</div></div>');return;}
+  try{
+    const target=new URL(url,location.href);
+    if(!/^https?:$/.test(target.protocol))throw new Error('Invalid protocol');
+    document.title=params.get('name')||'Cosmic App';
+    if(window.bindCosmicPrxySession?.(frame,target)){frame.dataset.cosmicPrxy='1';return;}
+    if(target.origin!==location.origin){frame.src=target.href;return;}
+    document.addEventListener('DOMContentLoaded',async()=>{
+      const cloud=window.CosmicCloudProfile;
+      if(cloud&&!(await cloud.hydrateForLaunch())){location.replace(home);return;}
+      window.__COSMIC_SAVE_SURFACE_MOUNTED__=true;
+      frame.src=target.href;
+    },{once:true});
+  }catch(_){document.body.insertAdjacentHTML('beforeend','<div class="error"><div><b>Cosmic Apps</b><br>Invalid app URL.</div></div>');}
+})();
+</script><script defer src="../scripts/cosmic-cloud-profile.js?build=profile-sync-v7"></script><script src="../scripts/cosmic-wrapper-controls.js?build=wrapper-v4-dogehub"></script>
 <script src="../scripts/cosmic-global-state.js?v=global-state"></script>
 <script src="../scripts/cosmic-required-account.js?v=cosmic-entry-required-account-prxy-v3"></script>
 </body></html>

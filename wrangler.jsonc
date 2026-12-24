@@ -73,7 +73,6 @@
       "!/imgs/*.webp",
       "!/imgs/*.svg",
       "!/cosmic-hub.css",
-      "!/scripts/cosmic-poki-proxy.mjs",
       "!/scripts/cosmic-youtube-prxy-fallback.mjs",
       "!/apps/*.mjs"
     ]

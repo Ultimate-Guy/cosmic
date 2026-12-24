@@ -132,7 +132,7 @@ try {
  for(const [url,selector] of [
    ['/cosmic-studio.html','#studio-music-install .primary'],['/cosmic-platform.html','.hero'],
    ['/cosmic-features.html','.intro'],['/cosmic-repair.html','.intro'],
-   ['/offline.html','.card'],['/apps/cosmic-cloud-gaming/index.html','.cover'],
+   ['/offline.html','.card'],['/apps/cosmic-cloud-gaming/index.html','.player'],
    ['/apps/cosmic-mail/index.html','.auth-card'],['/apps/cosmic-pr-xy/index.html','.cn-header']
  ]){
    await catalog.goto(origin+url);

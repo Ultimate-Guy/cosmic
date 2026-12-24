@@ -15,7 +15,7 @@ const [entryCloak,lessons,commandCenter,gameShell,indexHtml,panicScript]=await P
 
 assert.ok(indexHtml.includes('scripts/cosmic-entry-cloak.js'));
 assert.ok(panicScript.includes("sessionStorage.removeItem('cosmicCloakSessionV1')"));
-assert.ok(lessons.includes('scripts/cosmic-entry-cloak.js?v=cosmic-entry-cloak-v16-games-dashboard'));
+assert.ok(lessons.includes('scripts/cosmic-entry-cloak.js?v=cosmic-entry-cloak-v17-study-opener'));
 assert.ok(lessons.includes('if(window.CosmicAutoCloak?.start())return;showGames()'),
   'Games Entry cloaks after login, before revealing games or consuming a pending destination');
 assert.ok(entryCloak.includes("entryUrl.searchParams.set('cosmicCloakShell', '1')")&&entryCloak.includes('frame.src=target'));
@@ -148,9 +148,11 @@ for (const startUrl of ['https://cosmic.example/', 'https://cosmic.example/cosmi
     }
   }
   let replacedWith = '';
+  let pop, ready;
   const sessMap = new Map([['cosmicGamesUnlocked', '1'],['cosmicGamesAccessGrantedV1','1'], ['cosmicCloakSessionV1', '1'], ['cosmicAutoCloakSkipSessionV1', '1']]);
   const loc = {
     href: startUrl,
+    origin: new URL(startUrl).origin,
     pathname: new URL(startUrl).pathname,
     search: '',
     replace(u) { replacedWith = u; }
@@ -160,9 +162,9 @@ for (const startUrl of ['https://cosmic.example/', 'https://cosmic.example/cosmi
     document: null,
     open(url) {
       opened.push(url);
-      return { document: popupDoc };
+      return pop = { document: popupDoc };
     },
-    addEventListener() {}
+    addEventListener(name, fn) { if (name === 'message') ready = fn; }
   };
   win.self = win;
   win.top = win;
@@ -186,6 +188,7 @@ for (const startUrl of ['https://cosmic.example/', 'https://cosmic.example/cosmi
     URLSearchParams,
     Blob,
     DOMParser: ShellParser,
+    setTimeout:()=>1, clearTimeout:()=>{},
     localStorage: { getItem: k => ls.get(k) ?? null, setItem: (k, v) => ls.set(k, String(v)) },
     sessionStorage: { getItem: k => sessMap.get(k) ?? null, setItem: (k, v) => sessMap.set(k, String(v)), removeItem: k => sessMap.delete(k) }
   });
@@ -198,7 +201,9 @@ for (const startUrl of ['https://cosmic.example/', 'https://cosmic.example/cosmi
   assert.equal(win.CosmicAutoCloak.start(),true);
   assert.deepEqual(mounted, [['head','icon'],['body','frame'],['script','bridge'],['script','loader']], 'mount shell in the live document before executing its scripts');
   assert.equal(opened[0], 'about:blank', `Auto Cloak must launch about:blank on ${startUrl} even after stale panic session keys`);
-  assert.equal(replacedWith, 'https://www.google.com', `Original tab must redirect after cloaking ${startUrl}`);
+  assert.equal(replacedWith, '', 'Opener must not navigate before the popup is ready');
+  ready({source:pop,origin:new URL(startUrl).origin,data:{type:'cosmic-cloak-shell-ready'}});
+  assert.equal(replacedWith, new URL('/limit-lab/',startUrl).href, `Original tab goes to math after cloaking ${startUrl}`);
   assert.equal(sessMap.has('cosmicCloakSessionV1'), false, `Outer uncloaked tab must not retain cosmicCloakSessionV1 for ${startUrl}`);
 }
 
@@ -309,8 +314,8 @@ for (const [mode,closePermitted,ready] of [
     assert.equal(replacedWith,'','Untrusted messages must not redirect the opener');
     listener({source:popupWindow,origin:'https://cosmic.example',data});
   }
-  assert.equal(closeAttempts,1,'Try to close only the original script-closable tab');
-  assert.equal(replacedWith,closePermitted?'':'https://www.google.com','Redirect immediately if the browser kept the original tab open');
+  assert.equal(closeAttempts,0,'Keep the original tab open');
+  assert.equal(replacedWith,'https://cosmic.example/limit-lab/','Redirect only the original tab to math');
   assert.ok(![...timers.values()].includes(deadline),'Ready must cancel the fallback timer');
 }
 

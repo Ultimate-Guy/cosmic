@@ -36,7 +36,6 @@ try{
   r=await get('/calculus-study/build.mjs');assert.equal(r.status,404);
   r=await get('/pages/lessons/games.json');assert.match(await r.text(),/AP Calculus AB/);
   r=await get('/scripts/cosmic-hub.js');assert.equal(r.status,200);assert.match(await r.text(),/COSMIC_HUB_RELEASE/);
-  r=await get('/scripts/cosmic-poki-proxy.mjs');assert.equal(r.status,200);assert.match(await r.text(),/proxyCandidates/);
   r=await get('/apps/cosmic-pr-xy/notes-proxy-contract.mjs');assert.equal(r.status,200);assert.match(await r.text(),/NOTES_PROXY_OPTIONS/);
   r=await get('/css/fontawesome.css');assert.equal(r.status,200);assert.match(await r.text(),/fontawesome|font-face/i);
   r=await get('/imgs/cosmic.png');assert.equal(r.status,200);assert.match(r.headers.get('content-type'),/image\/png/);

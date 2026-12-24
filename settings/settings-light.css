@@ -200,9 +200,11 @@ html[data-cosmic-color-mode="light"] [data-cosmic-light-shell="offline"] button 
 html[data-cosmic-color-mode="light"] [data-cosmic-light-shell="updates"] :is(.updates-shell,.updates-header,.update,.update-date) { background:var(--light-panel);color:var(--light-ink);border-color:var(--light-line);box-shadow:none; }
 html[data-cosmic-color-mode="light"] [data-cosmic-light-shell="updates"] :is(h1,h2,h3,p,li) { color:var(--light-ink);text-shadow:none; }
 html[data-cosmic-color-mode="light"] [data-cosmic-light-shell="mail"] { --bg-2:var(--light-soft);--panel-2:var(--light-soft);--panel-3:#e8eaee;--line-strong:var(--light-line); }
-html[data-cosmic-color-mode="light"] [data-cosmic-light-shell="cloud"] :is(.cover,.cover-card,.player-bar,.game-grid button) { background:var(--light-panel);color:var(--light-ink);border-color:var(--light-line); }
-html[data-cosmic-color-mode="light"] [data-cosmic-light-shell="cloud"] .cover::before,
-html[data-cosmic-color-mode="light"] [data-cosmic-light-shell="cloud"] .cover::after { display:none; }
+html[data-cosmic-color-mode="light"] [data-cosmic-light-shell="cloud"] .player {
+  background:var(--light-panel);color:var(--light-ink);border-color:var(--light-line);
+}
+html[data-cosmic-color-mode="light"] [data-cosmic-light-shell="cloud"] :is(.eyebrow,.hint) { color:var(--light-muted); }
+html[data-cosmic-color-mode="light"] [data-cosmic-light-shell="cloud"] .provider { background:var(--light-blue);color:#fff; }
 html[data-cosmic-color-mode="light"] [data-cosmic-light-shell="browser"] { --accent-rgb:36,77,131;--accent-contrast:#fff; }
 html[data-cosmic-color-mode="light"] [data-cosmic-light-shell="browser"] :is(.cn-header,.cn-toolbar,.cn-start,.cn-settings-page,.cn-settings-header,.cn-settings-section,.cn-devtools,.cn-devtools-header,.cn-devtools-tabs,.cn-devtools-output,.cn-devtools-network-head,.cn-page) {
   background:var(--light-panel);color:var(--light-ink);border-color:var(--light-line);

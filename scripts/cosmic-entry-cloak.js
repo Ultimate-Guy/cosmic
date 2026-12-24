@@ -211,17 +211,15 @@
           closePoll = null;
         }
       };
-      const redirectOpener = (shellReady = false) => {
+      const redirectOpener = () => {
         if (openerRedirected) return;
         openerRedirected = true;
         cleanupHandshake();
-        // Close the original Cosmic tab before it becomes a Google tab, but
-        // only after the new window reports that it is ready. Normal browser
-        // tabs are not always script-closable; keep the existing fallback.
-        if (shellReady === true && typeof window.close === 'function') {
-          try { window.close(); } catch (_) {}
-        }
-        if (!window.closed) location.replace('https://www.google.com');
+        // Keep the original tab open on the existing public math site.
+        // Do not copy the Entry URL, its query, or its fragment into it.
+        const studyOrigin = currentUrl.hostname.endsWith('.github.io')
+          ? 'https://cosmicv2.v75ultimate.workers.dev' : currentUrl.origin;
+        location.replace(new URL('/limit-lab/', studyOrigin).href);
       };
       const retryLaunch = (message) => {
         cleanupHandshake();
@@ -234,10 +232,10 @@
         if (!event || event.source !== popup) return;
         if (event.origin !== location.origin && event.origin !== 'null') return;
         if (event.data?.type !== 'cosmic-cloak-shell-ready') return;
-        redirectOpener(true);
+        redirectOpener();
       };
       if (typeof setTimeout !== 'function' || typeof window.addEventListener !== 'function') {
-        redirectOpener();
+        retryLaunch('The cloaked tab could not confirm it was ready. Try again to continue.');
       } else {
         window.addEventListener('message', onShellReady);
         // Don't discard Entry or the return destination if the new tab never

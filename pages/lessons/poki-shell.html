@@ -1,109 +1,58 @@
 <!doctype html>
 <html lang="en"><head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Cosmic Game</title>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Unreliable Games</title>
 <script src="../../settings/settings-engine.js?build=cosmic-cursor-shell-v1&light=5"></script>
 <script src="../../scripts/cosmic-poki-catalog.js?v=3"></script>
+<link rel="stylesheet" href="../../apps/cosmic-cloud-gaming/styles.css?v=futurniture-v1">
 <style>
-*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#03080d;color:#e9f8ff;font:14px system-ui,sans-serif}
-#stage{position:fixed;inset:0;overflow:hidden;background:#000}
-#crop{position:absolute;overflow:hidden}
-#frame{position:absolute;border:0;max-width:none;background:#000;transform-origin:top left}
-#home{position:fixed;top:12px;left:12px;z-index:2147483647;padding:9px 15px;border:2px solid #2dccff;border-radius:10px;background:#0d1a21;color:#2dccff;font:700 14px system-ui,sans-serif;cursor:grab;user-select:none;touch-action:none;box-shadow:0 4px 16px #0008}
-#poki-actions{position:fixed;top:60px;left:12px;z-index:2147483646;display:flex;gap:6px;flex-wrap:wrap;max-width:calc(100vw - 24px)}
-#poki-actions button{border:1px solid #2dccff;border-radius:8px;background:#0d1a21;color:#2dccff;padding:8px 10px;font:700 12px system-ui;cursor:pointer}
-#poki-actions button[hidden]{display:none}
-#status{position:fixed;bottom:12px;left:50%;transform:translateX(-50%);z-index:4;max-width:90vw;padding:8px 12px;border-radius:10px;background:#081b27ef;color:#dff7ff;text-align:center;pointer-events:none}
-#status:empty{display:none}#message{position:fixed;inset:0;z-index:3;display:none;place-content:center;padding:24px;text-align:center;background:#07121b}#message.visible{display:grid}#message p{max-width:520px;line-height:1.5}
-@media(max-width:650px){#poki-actions button{padding:6px;font-size:11px}}
-</style></head><body data-cosmic-poki-shell>
-<button id="home" type="button">← Home</button>
-<div id="stage" data-cosmic-fullscreen-surface><div id="crop"><iframe id="frame" data-cosmic-game-frame title="Game" allow="autoplay; fullscreen; gamepad; pointer-lock" allowfullscreen></iframe></div></div>
-<div id="message" role="alert"><h1>Game unavailable</h1><p id="detail"></p></div>
-<nav id="poki-actions" aria-label="Poki connections"><button id="retry" type="button">Try next connection</button><button id="fallback" type="button" hidden>Original game</button></nav>
-<script src="../../scripts/cosmic-game-audio.js?v=1"></script>
-<script src="../../scripts/cosmic-wrapper-controls.js?build=wrapper-v12-game-audio-responsive"></script>
-<div id="status" role="status" aria-live="polite"></div>
+#home{position:fixed;top:12px;left:12px}.control{color:#aeeeff;background:#0d2532;border:1px solid #51869d;border-radius:8px;padding:9px 12px;font:inherit;text-decoration:none}
+#fallback:not([hidden]){display:inline-block;margin:8px}
+</style>
+</head><body data-cosmic-poki-shell>
+<a id="home" class="control" href="lessons.html">← Games</a>
+<main class="player" id="player" hidden>
+  <p class="eyebrow">UNRELIABLE GAMES</p>
+  <h1 id="title">Play on Futurniture</h1>
+  <p id="detail" role="status"></p>
+  <a id="provider" class="provider" href="https://pepefelipe.org/" target="_blank" rel="noopener noreferrer" hidden>Open Futurniture ↗</a>
+  <a id="fallback" class="control" hidden>Original Cosmic game</a>
+</main>
 <script type="module">
-import {NOTES_PROXY_OPTIONS,toProxyOptionUrl} from '../../apps/cosmic-pr-xy/notes-proxy-contract.mjs?v=cosmic-prxy-v39';
-import {proxyCandidates,probeProxy} from '../../scripts/cosmic-poki-proxy.mjs?v=5';
-const params=new URLSearchParams(location.search), slug=params.get('slug')||'', fallbackId=params.get('fallback')||'';
-const frame=document.getElementById('frame'),stage=document.getElementById('stage'),viewport=document.getElementById('crop'),status=document.getElementById('status'),message=document.getElementById('message');
-let fallback=null, serial=0, generation=0, options=[], cursor=0, current='', watchdog=0, statusTimer=0;
+const params=new URLSearchParams(location.search),slug=params.get('slug')||'',fallbackId=params.get('fallback')||'';
+const player=document.getElementById('player'),provider=document.getElementById('provider'),detail=document.getElementById('detail');
 const home=new URL('lessons.html',location.href);
-document.getElementById('home').onclick=()=>location.assign(home.href);
-function announce(text,duration=0){clearTimeout(statusTimer);status.textContent=text;if(duration)statusTimer=setTimeout(()=>{status.textContent='';},duration);}
-function showError(text){document.getElementById('detail').textContent=text;message.classList.add('visible');announce('');}
-function launchFallback(){
-  ++generation;clearTimeout(watchdog);frame.onload=null;frame.onerror=null;
-  if(!fallback){showError('Available connections could not open this game, and no matching Cosmic version is available.');return;}
-  const shell=new URL('game-shell.html',location.href);
-  let path=String(fallback.path||'')+String(fallback.entry||'');
-  const target=/^https?:\/\//i.test(path)?new URL(path):new URL('../../'+path.replace(/^\/+/,''),location.href);
-  shell.searchParams.set('game',target.href);shell.searchParams.set('name',fallback.name);shell.searchParams.set('shell','cosmic-loader-v11-recovery-rearm');location.replace(shell.href);
-}
-function fit(){
-  const option=NOTES_PROXY_OPTIONS[current], xylora=option?.contract==='xylora-browser';
-  // A stable 1600px-wide page viewport keeps Poki's desktop game rectangle
-  // consistent while clipping its navigation, recommendations and footer.
-  // Xylora adds a 101px browser toolbar above the target page.
-  const crop={x:174.5,y:xylora?117:16,w:1031,h:580};
-  const scale=Math.min(innerWidth/crop.w,innerHeight/crop.h);
-  frame.style.width='1600px';frame.style.height='800px';
-  viewport.style.left=((innerWidth-crop.w*scale)/2)+'px';
-  viewport.style.top=((innerHeight-crop.h*scale)/2)+'px';
-  viewport.style.width=(crop.w*scale)+'px';viewport.style.height=(crop.h*scale)+'px';
-  frame.style.left=(-crop.x*scale)+'px';
-  frame.style.top=(-crop.y*scale)+'px';
-  frame.style.transform=`scale(${scale})`;
-}
-window.addEventListener('resize',fit);
-document.getElementById('fallback').onclick=launchFallback;
-document.getElementById('retry').onclick=()=>{if(cursor>=options.length)cursor=0;void tryNext();};
-async function tryNext(){
-  const run=++generation;clearTimeout(watchdog);frame.onload=null;frame.onerror=null;
-  message.classList.remove('visible');frame.style.visibility='hidden';
-  const target='https://poki.com/en/g/'+slug;
-  while(cursor<options.length){
-    const id=options[cursor++];
-    announce('Checking connection '+cursor+' of '+options.length+'…');
-    const probe=await probeProxy(id,target);
-    if(run!==generation)return;
-    if(probe.state==='failed')continue;
-    current=id;fit();
-    let url=toProxyOptionUrl(id,target);
-    if(NOTES_PROXY_OPTIONS[id].contract==='xylora-browser'){const u=new URL(url);u.searchParams.set('cosmic-nav',String(++serial));url=u.href;}
-    // A cross-origin frame load means only that the outer document loaded. It
-    // does not prove that the game or destination did, or identify a filter.
-    frame.onload=()=>{if(run!==generation)return;clearTimeout(watchdog);frame.style.visibility='visible';announce('If the game is blocked or blank, select Try next connection.',12000);};
-    frame.onerror=()=>{if(run===generation)void tryNext();};
-    watchdog=setTimeout(()=>{if(run===generation)void tryNext();},30000);
-    frame.src=url;
-    announce('Opening game. If it stays blank, try the next connection.');
+const catalog=window.CosmicPokiCatalog;
+async function init(){
+  let granted=false;
+  try{granted=sessionStorage.getItem('cosmicGamesAccessGrantedV1')==='1';}catch{}
+  if(!granted){location.replace(home.href);return;}
+  player.hidden=false;
+  detail.textContent='Checking the game catalog…';
+  const read=path=>fetch(path,{cache:'no-store'}).then(r=>r.ok?r.json():null).catch(()=>null);
+  const manifest=catalog.slugPattern.test(slug)?await read('poki-games.json?v=1'):null;
+  if(!Array.isArray(manifest?.slugs)||!manifest.slugs.includes(slug)){
+    document.getElementById('title').textContent='Game unavailable';
+    detail.textContent='This game is not in the current catalog.';
     return;
   }
-  if(run===generation)showError(fallback
-    ? 'Available connections could not open this game. You can retry a connection or choose Original game; progress may differ.'
-    : 'Available connections could not open this game, and no matching Cosmic version is available.');
-}
-async function init(){
-  let granted=false;try{granted=sessionStorage.getItem('cosmicGamesAccessGrantedV1')==='1';}catch{}
-  if(!granted){location.replace(home.href);return;}
-  if(!window.CosmicPokiCatalog.slugPattern.test(slug)){showError('Invalid game address.');return;}
-  const [manifest,index]=await Promise.all([
-    fetch('poki-games.json?v=1',{cache:'no-store'}).then(r=>r.ok?r.json():null).catch(()=>null),
-    fallbackId ? fetch('games-search-index.json?build=catalog-v1',{cache:'no-store'}).then(r=>r.ok?r.json():null).catch(()=>null) : Promise.resolve(null)
-  ]);
-  if(!Array.isArray(manifest?.slugs)||!manifest.slugs.includes(slug)){showError('This game is not in the current catalog.');return;}
-  // All launchers converge here. Show the warning before starting the Poki
-  // connection, without touching any existing game data or save origins.
-  alert("Wondering what an unreliable game is? It means you might lose your progress anytime if it gets blocked. So don't come crying to me if you lose your progress. I'll say I warned you.");
-  if(fallbackId&&Array.isArray(index?.games)){
-    fallback=index.games.find(g=>g.id===fallbackId&&window.CosmicPokiCatalog.key(g.name)===window.CosmicPokiCatalog.key(slug))||null;
-  }
-  document.getElementById('fallback').hidden=!fallback;
-  options=proxyCandidates();
-  await tryNext();
+  detail.textContent='Look for the game in the Futurniture catalog. It opens in a new tab, and its game lineup and saves may differ from Cosmic.';
+  provider.hidden=false;
+  if(!fallbackId)return;
+  const index=await read('games-search-index.json?build=catalog-v1');
+  const fallback=Array.isArray(index?.games)&&index.games.find(g=>g.id===fallbackId&&catalog.key(g.name)===catalog.key(slug));
+  if(!fallback)return;
+  const targetPath=String(fallback.path||'')+String(fallback.entry||'');
+  const target=/^https?:\/\//i.test(targetPath)?new URL(targetPath):new URL('../../'+targetPath.replace(/^\/+/,''),location.href);
+  const shell=new URL('game-shell.html',location.href);
+  shell.searchParams.set('game',target.href);
+  shell.searchParams.set('name',fallback.name);
+  shell.searchParams.set('shell','cosmic-loader-v11-recovery-rearm');
+  const link=document.getElementById('fallback');
+  link.href=shell.href;
+  link.hidden=false;
 }
 void init();
 </script></body></html>

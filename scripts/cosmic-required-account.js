@@ -407,7 +407,7 @@
     const base=location.hostname.endsWith('.github.io')?'/cosmic/':'/';
     await new Promise((resolve,reject)=>{
       const script=document.createElement('script');
-      script.src=base+'scripts/cosmic-cloud-profile.js?build=cosmic-cloud-sync-safe-v3';
+      script.src=base+'scripts/cosmic-cloud-profile.js?build=profile-sync-v6';
       script.async=true;
       script.onload=resolve;
       script.onerror=()=>reject(new Error('save-sync-unavailable'));

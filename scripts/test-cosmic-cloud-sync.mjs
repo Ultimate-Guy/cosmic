@@ -45,7 +45,7 @@ function harness({username='Alice', accountToken='token', initial={}, remote={},
   const intervals=[];
   const context = {window,document:documentMock,setInterval:(fn,ms)=>intervals.push({fn,ms}),location:{hostname:'cosmic.test',origin:'https://cosmic.test'},localStorage:storage,fetch:fetchMock,URL,Headers,encodeURIComponent,console,AbortController,crypto:webcrypto,TextEncoder,setTimeout,clearTimeout,Date:DateClass};
   vm.runInNewContext(source, context, {filename:'cosmic-cloud-profile.js'});
-  return {api:window.CosmicCloudProfile,values,calls,intervals,getRemote:()=>remoteProfile,setRemote:value=>{remoteProfile=value;}};
+  return {api:window.CosmicCloudProfile,window,values,calls,intervals,getRemote:()=>remoteProfile,setRemote:value=>{remoteProfile=value;}};
 }
 
 {
@@ -95,9 +95,11 @@ function harness({username='Alice', accountToken='token', initial={}, remote={},
   await h.api.sync();
   h.calls.length=0;
   assert.equal(h.intervals.length,1);
-  assert.equal(h.intervals[0].ms,300000,'local dirty checks stay bounded');
+  assert.equal(h.intervals[0].ms,60000,'foreground polls stay bounded');
   h.intervals[0].fn();await new Promise(resolve=>setTimeout(resolve,30));
-  assert.equal(h.calls.length,0,'unchanged idle state must not poll the server');
+  assert.equal(h.calls.length,1,'an idle visible device checks for remote changes');
+  assert.equal(h.calls[0].method,'GET','an unchanged device never uploads its old snapshot');
+  h.calls.length=0;
   h.values.set('cosmicProfile:Alice','changed by a game');
   doc.visibilityState='hidden';h.intervals[0].fn();await new Promise(resolve=>setTimeout(resolve,30));
   assert.equal(h.calls.length,0,'hidden tabs do not issue periodic checks');
@@ -236,5 +238,80 @@ assert.ok(source.includes("window.addEventListener('cosmic-account-authenticated
   assert.equal(flushed.direction,'upload','offline progress automatically uploads once online');
   assert.equal(h.api.hasOfflinePendingSync('Alice'),false,'pending offline sync flag clears after upload');
   assert.equal(h.getRemote().syncBundle.game_save_2048,'4096','game save made offline reaches Cosmic Cloud');
+}
+{
+  // Each harness represents a separate browser with the same existing account
+  // and independently issued test tokens. Copy the shared service state after
+  // each write, then exercise the actual foreground pull scheduler.
+  const visible={visibilityState:'visible',addEventListener(){}};
+  const saveKey='cosmicNoKrillionV1';
+  const a=harness({accountToken:'approved-a',documentMock:visible,initial:{[saveKey]:'{"runs":{"daily":{"score":100}}}'}});
+  await a.api.syncAfterAuthentication();
+  const b=harness({accountToken:'approved-b',documentMock:visible,initial:{theme:'light'},remote:a.getRemote()});
+  const c=harness({accountToken:'approved-c',documentMock:visible,remote:a.getRemote()});
+  await b.api.syncAfterAuthentication();
+  await c.api.syncAfterAuthentication();
+  assert.equal(b.values.get(saveKey),a.values.get(saveKey),'new device with preferences restores a game-only Cloud snapshot');
+  assert.equal(c.values.get(saveKey),a.values.get(saveKey),'third device restores the same save');
+  for(const [from,receivers,score] of [[b,[a,c],200],[c,[a,b],300],[a,[b,c],400]]){
+    const value=JSON.stringify({runs:{daily:{score}}});
+    from.values.set(saveKey,value);
+    assert.equal((await from.api.sync()).direction,'upload');
+    for(const device of receivers){
+      device.setRemote(from.getRemote());
+      device.intervals[0].fn();
+    }
+    await new Promise(resolve=>setTimeout(resolve,30));
+    for(const device of receivers)assert.equal(device.values.get(saveKey),value,'updates propagate to every visible approved device');
+  }
+}
+{
+  let release, requested;
+  const pending=new Promise(resolve=>{release=resolve;});
+  const readStarted=new Promise(resolve=>{requested=resolve;});
+  const h=harness({remote:{syncUpdatedAt:500,syncBundle:{'krillion.v1':'old account save'}},onFetch:async call=>{
+    if(call.method==='GET'){requested();await pending;}
+  }});
+  const sync=h.api.sync();
+  await readStarted;
+  h.values.set('cosmicCloudAccountV1',JSON.stringify({username:'Bob',account_token:'different-token'}));
+  release();
+  assert.equal((await sync).direction,'skipped');
+  assert.equal(h.values.has('krillion.v1'),false,'a response from an old account must not apply after switching accounts');
+  assert.ok(!h.calls.some(call=>call.method==='POST'));
+}
+{
+  const saveKey='krillion.v1';
+  const h=harness({initial:{[saveKey]:'existing browser game data'},remote:{syncUpdatedAt:500,syncBundle:{[saveKey]:'different cloud game data'}}});
+  assert.equal((await h.api.syncAfterAuthentication()).direction,'conflict');
+  assert.equal(h.values.get(saveKey),'existing browser game data','a game-only local save is not mistaken for preferences');
+}
+{
+  const key='krillion.v1';
+  const v1=JSON.stringify({daily:{today:{results:[1]}}});
+  const v2=JSON.stringify({daily:{today:{results:[1,2]}}});
+  const h=harness({initial:{[key]:v1,'cosmicProfile:Guest':'not account data'}});
+  assert.equal((await h.api.sync()).direction,'upload');
+  assert.equal(h.getRemote().syncBundle['cosmicProfile:Guest'],undefined,'Guest data is not uploaded with an authenticated account');
+  const v1Cloud=h.getRemote();
+  h.setRemote({syncUpdatedAt:v1Cloud.syncUpdatedAt+1,syncBundle:{[key]:v2,'cosmicProfile:Bob':'not this account'}});
+  h.window.__COSMIC_ACTIVE_GAME_SAVE_KEY__=key;
+  assert.equal((await h.api.sync()).direction,'deferred');
+  assert.equal(h.values.get(key),v1,'do not replace the persisted copy under a running game');
+  delete h.window.__COSMIC_ACTIVE_GAME_SAVE_KEY__;
+  assert.equal((await h.api.sync()).direction,'download');
+  assert.equal(h.values.get(key),v2,'the next launch can restore the newer save');
+  assert.equal(h.values.has('cosmicProfile:Bob'),false,'Cloud apply must not touch another user’s scoped data');
+}
+{
+  const key='cosmicNoKrillionV1';
+  const remote={syncUpdatedAt:500,syncBundle:{[key]:'{"runs":{"today":{"score":10}}}'}};
+  const h=harness({initial:{[key]:'{"runs":{"today":{"score":20}}}'},remote});
+  h.api.markOfflineProgressDirty();
+  const result=await h.api.flushOfflineSync();
+  assert.equal(result.direction,'conflict');
+  assert.equal(result.gameSaveConflict,true);
+  assert.equal(h.api.hasOfflinePendingSync(),true);
+  assert.equal(h.getRemote(),remote,'reconnect does not blindly merge divergent game saves over the Cloud copy');
 }
 console.log('Cosmic Cloud sync tests passed: newer server data, local changes, conflict preservation, baseline tracking, offline-queue upload, and empty-data protection.');

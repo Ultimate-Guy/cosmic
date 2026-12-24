@@ -136,7 +136,7 @@ try{
  const dashboard=popup.frameLocator('#cosmic-entry-frame');
  await dashboard.locator('#cc-root .cc-feature').waitFor();
  assert.deepEqual(freshNavigations,['/?cosmicCloakShell=1&cosmicCloakMode=blank'],'Home renders from the first cloak document');
- assert.deepEqual(homeHops,['/','/api/entry-auth','/','/'],'Signed Home never requests Games before or inside the cloak');
+ assert.deepEqual(homeHops,['/','/api/entry-auth','/','/','/limit-lab/'],'Signed Home never requests Games before or inside the cloak');
  assert.equal(await dashboard.locator('.cc-no-cloak, #cc-auto-none, #cosmic-entry-cloak').count(),0);
  // Settings can change future launches to Blob but cannot disable cloak.
  const settings=await fresh.newPage();
@@ -171,8 +171,8 @@ try{
  };
  await fresh.route(innerHome,delayChild);
  await fresh.route('**/api/cosmic-profile?*',delayAccount);
- const google='https://www.google.com/';
- await fresh.route(google,route=>route.fulfill({body:'Google'}));
+ const study=origin+'/limit-lab/';
+ await fresh.route(study,route=>route.fulfill({body:'Limit Lab'}));
  // Mimic a regular tab that is not script-closable and verify real navigation.
  await returning.addInitScript(()=>{
   if(window===window.top){
@@ -180,7 +180,7 @@ try{
    try{sessionStorage.setItem('cosmicGamesAccessGrantedV1','1');}catch(_){}
   }
  });
- const handoff=returning.waitForURL(google,{waitUntil:'commit',timeout:8000});
+ const handoff=returning.waitForURL(study,{waitUntil:'commit',timeout:8000});
  const expectedBlob=returning.waitForEvent('popup');
  await returning.goto(origin+'/',{waitUntil:'commit'});
  const blob=await expectedBlob;

@@ -455,7 +455,6 @@ jobs:
           node scripts/test-cosmic-iframe-validation-utils.cjs
           node scripts/test-cosmic-game-health-evidence.mjs
           node scripts/test-cosmic-poki-catalog.mjs
-          node scripts/test-cosmic-poki-proxy.mjs
           node scripts/test-cosmic-prxy-option-order.mjs
           node scripts/test-cosmic-prxy-search.mjs
           node scripts/test-cosmic-prxy-session.mjs
@@ -541,7 +540,7 @@ jobs:
         run: |
           export CHROME_PATH="$(command -v google-chrome || command -v chromium || command -v chromium-browser)"
           node scripts/test-cosmic-appearance-notice-browser.mjs
-      - name: Test launcher with a mocked external stream
+      - name: Test Cloud Gaming catalog handoff
         run: |
           export CHROME_PATH="$(command -v google-chrome || command -v chromium || command -v chromium-browser)"
           node scripts/test-cosmic-cloud-gaming-browser.mjs
@@ -549,7 +548,7 @@ jobs:
         run: |
           export CHROME_PATH="$(command -v google-chrome || command -v chromium || command -v chromium-browser)"
           node scripts/test-cosmic-prxy-mirrors-browser.mjs
-      - name: Test Poki crop and fallback with a mock provider
+      - name: Test Unreliable Games catalog handoff and fallback
         run: |
           export CHROME_PATH="$(command -v google-chrome || command -v chromium || command -v chromium-browser)"
           node scripts/test-cosmic-poki-browser.mjs
@@ -618,6 +617,7 @@ jobs:
             test-cosmic-offline-save-browser.mjs \
             test-cosmic-krillion-browser.mjs \
             test-cosmic-krillion-launch-browser.mjs \
+            test-cosmic-game-cloud-sync-browser.mjs \
             test-cosmic-nokrillion-browser.mjs \
             test-cosmic-rivals-layout-browser.mjs \
             test-cosmic-scratch-appel-browser.mjs; do

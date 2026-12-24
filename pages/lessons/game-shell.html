@@ -290,7 +290,30 @@ body.cosmic-rivals-shell{--cosmic-game-toolbar-top:98px;--cosmic-game-toolbar-ri
         canonical.port='';
       }
       if(canonical.pathname.endsWith('/')) canonical.pathname += 'index.html';
-      document.getElementById('game').src=canonical.href;
+      const syncedTrivia=canonical.origin===location.origin&&/\/pages\/lessons\/(?:Krillion|NoKrillion)\/index\.html$/i.test(canonical.pathname);
+      if(!syncedTrivia){gameFrame.src=canonical.href;return;}
+      // These games read their localStorage save at initialization. Wait for
+      // the authenticated snapshot before they mount, not after the first save.
+      document.addEventListener('DOMContentLoaded',async()=>{
+        const cloud=window.CosmicCloudProfile;
+        const account=cloud?.local();
+        if(account?.username&&account.account_token&&navigator.onLine){
+          try{
+            const result=await cloud.sync();
+            if(result?.direction==='conflict')cloud.showConflictBanner();
+          }catch(error){
+            // A network outage can use local progress; a rejected account
+            // must go through the existing sign-in gate, not mount the save.
+            if(error?.status===401||error?.status===403){location.replace(home);return;}
+          }
+          const current=cloud.local();
+          if(current.username!==account.username||current.account_token!==account.account_token){
+            location.replace(home);return;
+          }
+        }
+        window.__COSMIC_ACTIVE_GAME_SAVE_KEY__=/\/NoKrillion\//i.test(canonical.pathname)?'cosmicNoKrillionV1':'krillion.v1';
+        gameFrame.src=canonical.href;
+      },{once:true});
     }else{
       // Preserve the original external URL exactly, including its host,
       // query string, and hash.
@@ -853,6 +876,6 @@ body.cosmic-rivals-shell{--cosmic-game-toolbar-top:98px;--cosmic-game-toolbar-ri
  });
 })();
 </script>
-<script defer src="../../scripts/cosmic-cloud-profile.js?build=profile-migration-v5-fast"></script>
+<script defer src="../../scripts/cosmic-cloud-profile.js?build=profile-sync-v6"></script>
 </body>
 </html>

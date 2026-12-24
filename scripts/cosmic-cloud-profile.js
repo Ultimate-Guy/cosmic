@@ -124,7 +124,7 @@ function snapshotLocal(){
   }
   return out;
 }
-function applySnapshot(bundle){
+function applySnapshot(bundle,{includeGuest=false}={}){
   const result={applied:0,failed:[]};
   if(!bundle||typeof bundle!=='object'||Array.isArray(bundle))return result;
   const activeUser=activeAccountUsername();
@@ -133,7 +133,8 @@ function applySnapshot(bundle){
   let hasExactActiveProfile=false;
   const activeProfileKey=activeUser?'cosmicProfile:'+activeUser:'';
   Object.entries(bundle).forEach(([k,v])=>{
-    if(TRANSIENT_LOCAL_KEYS.has(k)||k.startsWith('cosmicCloudSync')||belongsToOtherAccount(k,activeLower))return;
+    const guestImport=includeGuest&&k.toLowerCase()==='cosmicprofile:guest';
+    if(TRANSIENT_LOCAL_KEYS.has(k)||k.startsWith('cosmicCloudSync')||(!guestImport&&belongsToOtherAccount(k,activeLower)))return;
     if(activeUser&&k.startsWith('cosmicProfile:')){
       const owner=k.slice('cosmicProfile:'.length).normalize('NFC').trim().toLowerCase();
       if(k===activeProfileKey)hasExactActiveProfile=true;
@@ -438,7 +439,7 @@ async function runSyncOnce(){
     const restoredHash=await snapshotHash(snapshotLocal());
     if(!isCurrentAccount(p))return {direction:'skipped'};
     writeSyncMeta(p.username,{syncedAt:remoteAt,localHash:restoredHash});
-    void recordSyncAchievement();
+    await recordSyncAchievement();
     try{window.dispatchEvent(new Event('cosmic-cloud-sync-complete'));}catch(_){}
     return {direction:'download',updatedAt:remoteAt};
   }
@@ -808,7 +809,7 @@ function extractImportBundle(rawPayload){
 }
 async function importLocalData(rawPayload,options={}){
   const {bundle,parsed}=extractImportBundle(rawPayload);
-  const result=applySnapshot(bundle);
+  const result=applySnapshot(bundle,{includeGuest:true});
   if(!result.applied&&result.failed.length){
     throw new Error('Browser storage could not save the imported Cosmic data.');
   }

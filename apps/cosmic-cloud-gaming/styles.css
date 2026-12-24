@@ -9,7 +9,4 @@ p{line-height:1.5}
 .provider{display:inline-block;margin:14px 0 4px;padding:12px 20px;border-radius:12px;background:#8ce9ff;color:#07232d;font-weight:800;text-decoration:none}
 .provider:focus-visible{outline:3px solid white;outline-offset:4px}
 .hint{color:#a6bdcf;font-size:.85rem}
-body.cosmic-light-theme .player{background:white;color:#102236}
-body.cosmic-light-theme .eyebrow,body.cosmic-light-theme .hint{color:#37556e}
-
 .provider[hidden]{display:none}

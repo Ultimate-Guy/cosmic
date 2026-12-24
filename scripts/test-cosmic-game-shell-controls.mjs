@@ -49,10 +49,10 @@ const keepWaitingHandler=shell.slice(keepWaitingStart,keepWaitingEnd);
 assert.ok(keepWaitingHandler.includes("box.style.display='none';armRecoveryWatchdog()")&&!keepWaitingHandler.includes('clearRecoveryWatchdog'),
   'Keep waiting hides recovery without disabling the watchdog, so a permanently stalled iframe can offer recovery again');
 const gameLoadRouting=shell.indexOf('const gameLoadTracker=window.__COSMIC_GAME_LOAD_TRACKER__');
-const gameSourceAssignment=shell.indexOf("document.getElementById('game').src=canonical.href");
+const gameSourceAssignments=[...shell.matchAll(/(?:gameFrame|document\.getElementById\('game'\))\.src=(?:canonical|url)\.href/g)];
 const gameLoadHandlerStart=shell.indexOf("frame.addEventListener('load',()=>{",shell.indexOf('const revealGameDocument'));
 const gameLoadHandlerEnd=shell.indexOf("\n    });",gameLoadHandlerStart);
-assert.ok(gameLoadRouting>=0&&gameSourceAssignment>gameLoadRouting,'the first-load listener is registered before assigning the game iframe URL');
+assert.ok(gameLoadRouting>=0&&gameSourceAssignments.length>=2&&gameSourceAssignments.every(match=>match.index>gameLoadRouting),'the first-load listener is registered before assigning the game iframe URL');
 assert.ok(shell.includes("firstGameDocumentLoaded=window.__COSMIC_GAME_LOAD_TRACKER__?.loaded===true")&&shell.includes('if(firstGameDocumentLoaded)return;'),'a fast first load is remembered and later frame errors cannot trigger initial-load recovery');
 assert.ok(gameLoadHandlerStart>=0&&gameLoadHandlerEnd>gameLoadHandlerStart&&!shell.slice(gameLoadHandlerStart,gameLoadHandlerEnd).includes('armRecoveryWatchdog();'),'a successful game document load never re-arms the false-failure timer');
 assert.ok(shell.includes('function readCoachAccount()')&&shell.includes("window.addEventListener('cosmic-account-authenticated'")&&shell.includes("function coachResponseText(content)"),'Game Coach refreshes account state and normalizes text responses from the AI endpoint');

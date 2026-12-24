@@ -212,11 +212,6 @@ try {
         await route.fulfill({response,body:html});
       });
     }
-    await context.route('https://www.google.com/**', route => route.fulfill({
-      status: 200,
-      contentType: 'text/html',
-      body: '<!doctype html><title>Google</title><body>Google</body>'
-    }));
     await context.route('**/api/cosmic-profile*', route => route.fulfill({
       status: 200,
       contentType: 'application/json',
@@ -281,11 +276,11 @@ try {
       if (res.status() >= 400 && !res.url().includes('favicon')) popupBadResponses.push(`${res.status()} ${res.url()}`);
     });
 
-    const openerRedirected = page.isClosed() || await page.waitForURL(u => u.hostname.includes('google.com'), { timeout: 10000 })
-      .then(() => true)
-      .catch(() => page.isClosed());
-    if (!openerRedirected) {
-      failures.push(`Auto Cloak opener did not redirect to Google for ${label} (ended at ${page.url()})`);
+    try {
+      await page.waitForURL(ORIGIN + '/limit-lab/', { timeout: 10000, waitUntil: 'domcontentloaded' });
+      await page.getByRole('heading', { name: /Calculus, one idea at a time/i }).waitFor({ timeout: 10000 });
+    } catch {
+      failures.push(`Auto Cloak opener did not stay open on Limit Lab for ${label} (ended at ${page.url()})`);
     }
 
     await popup.waitForLoadState('domcontentloaded', { timeout: 12000 }).catch(() => {});

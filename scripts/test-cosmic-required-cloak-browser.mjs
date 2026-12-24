@@ -107,6 +107,8 @@ try{
   await new Promise(resolve=>setTimeout(resolve,350));
   return route.fallback();
  });
+ const google='https://www.google.com/';
+ await fresh.route(google,route=>route.fulfill({body:'Google'}));
  const homeHops=[];
  fresh.on('request',request=>{if(request.isNavigationRequest()&&new URL(request.url()).origin===origin)homeHops.push(new URL(request.url()).pathname);});
  const original=await fresh.newPage();
@@ -136,7 +138,8 @@ try{
  const dashboard=popup.frameLocator('#cosmic-entry-frame');
  await dashboard.locator('#cc-root .cc-feature').waitFor();
  assert.deepEqual(freshNavigations,['/?cosmicCloakShell=1&cosmicCloakMode=blank'],'Home renders from the first cloak document');
- assert.deepEqual(homeHops,['/','/api/entry-auth','/','/','/limit-lab/'],'Signed Home never requests Games before or inside the cloak');
+ await original.waitForURL(google);
+ assert.deepEqual(homeHops,['/','/api/entry-auth','/','/'],'Signed Home never requests Games before or inside the cloak');
  assert.equal(await dashboard.locator('.cc-no-cloak, #cc-auto-none, #cosmic-entry-cloak').count(),0);
  // Settings can change future launches to Blob but cannot disable cloak.
  const settings=await fresh.newPage();

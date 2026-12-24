@@ -20,7 +20,10 @@
     } catch (_) { return []; }
   }
   function write(key, value) {
-    try { localStorage.setItem('cosmic-music-room-' + key, JSON.stringify(value)); } catch (_) {}
+    try {
+      localStorage.setItem('cosmic-music-room-' + key, JSON.stringify(value));
+      window.CosmicCloudProfile?.scheduleSync?.();
+    } catch (_) {}
   }
   let favorites = read('favorites'), recent = read('recent');
   const {keyFor} = player;
@@ -323,6 +326,9 @@
     updateTransport();
   });
   search.addEventListener('input',()=>{render();scheduleProviderSearch();});
+  window.addEventListener('cosmic-cloud-sync-complete',()=>{
+    favorites=read('favorites');recent=read('recent');render();
+  });
   window.addEventListener('pageshow',player.refresh);
   window.addEventListener('focus',player.refresh);
   void player.refresh();

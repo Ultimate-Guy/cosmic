@@ -618,6 +618,7 @@ jobs:
             test-cosmic-krillion-browser.mjs \
             test-cosmic-krillion-launch-browser.mjs \
             test-cosmic-game-cloud-sync-browser.mjs \
+            test-cosmic-wide-cloud-sync-browser.mjs \
             test-cosmic-nokrillion-browser.mjs \
             test-cosmic-rivals-layout-browser.mjs \
             test-cosmic-scratch-appel-browser.mjs; do

@@ -9,10 +9,11 @@ try{
  const page=await context.newPage();
  const external=[];
  const recordingVersion='a'.repeat(40);
+ let cloudProfile={};
  let syncedAudio,recordingGets=0,providerGets=0,providerDenied=false,approved=false,verificationFrames=0,verificationRequests=0;
  const allowed=new Map([
    ['/music/index.html','text/html'],['/music/listening-room.css','text/css'],['/music/library.js','text/javascript'],['/music/monochrome-download.js','text/javascript'],
-   ['/scripts/cosmic-offline-music.js','text/javascript'],['/scripts/cosmic-music-player.js','text/javascript'],
+   ['/scripts/cosmic-cloud-profile.js','text/javascript'],['/scripts/cosmic-offline-music.js','text/javascript'],['/scripts/cosmic-music-player.js','text/javascript'],
    ['/scripts/cosmic-global-state.js','text/javascript'],['/scripts/cosmic-music-popup.js','text/javascript'],
    ['/music/mini-player.css','text/css'],['/scripts/cosmic-site-exit.js','text/javascript'],['/settings/settings.html','text/html']
  ]);
@@ -42,6 +43,11 @@ try{
    if(url.origin===origin&&url.pathname==='/api/music/download-config')return route.fulfill({json:{playbackSiteKey:approved?'fixture_cosmic_site_key':null}});
    if(url.origin===origin&&url.pathname==='/api/music/catalog')return route.fulfill({json:{ok:true,tracks:url.searchParams.get('q')==='fixture song'?[{id:'123456789012345678',title:'Fixture Song',artist:'Provider Artist',album:'Provider Album',artwork:'https://apiv2.monochrome.st/default/proxy/mi/fixture.png'}]:[]}});
    if(url.origin!==origin){external.push(url.origin);return route.abort();}
+   if(url.pathname==='/api/cosmic-profile'){
+     if(route.request().method()==='POST')cloudProfile=route.request().postDataJSON().profile;
+     return route.fulfill({json:{ok:true,profile:cloudProfile}});
+   }
+   if(url.pathname==='/api/cosmic-features')return route.fulfill({json:{ok:true}});
    if(url.pathname==='/api/music/library')return route.fulfill({json:{ok:true,tracks:syncedAudio?['Catalog tone','Second signal'].map((title,i)=>({id:i?'signal':'tone',version:recordingVersion,bytes:syncedAudio.length,extension:'wav',title,artist:'Cosmic',license:'CC0-1.0',credit:'Test fixture'})):[]}});
    if(['tone','signal'].some(id=>url.pathname===`/api/music/recording/${id}/${recordingVersion}`)){
      recordingGets++;
@@ -132,7 +138,12 @@ try{
  assert.equal(await second.count(),1);
  await page.waitForFunction(()=>document.querySelector('#current-track').textContent==='Second <Track>.wav');
  assert.equal(await second.getAttribute('aria-current'),'true');
+ await page.evaluate(()=>localStorage.setItem('cosmicCloudAccountV1',JSON.stringify({username:'Fixture',account_token:'media-test-device'})));
+ const favoriteSynced=page.waitForResponse(res=>res.url()===origin+'/api/cosmic-profile'&&res.request().method()==='POST');
  await page.getByRole('button',{name:'Favorite current track'}).click();
+ await favoriteSynced;
+ assert.ok(JSON.parse(cloudProfile.syncBundle['cosmic-music-room-favorites']).some(key=>key.includes('Second <Track>.wav')));
+ assert.ok(JSON.parse(cloudProfile.syncBundle['cosmic-music-room-recent']).length>0);
  await page.getByRole('button',{name:/Favorites/}).click();
  assert.equal(await first.count(),0);
  assert.equal(await second.count(),1);

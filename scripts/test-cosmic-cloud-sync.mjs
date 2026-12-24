@@ -295,10 +295,10 @@ assert.ok(source.includes("window.addEventListener('cosmic-account-authenticated
   assert.equal(h.getRemote().syncBundle['cosmicProfile:Guest'],undefined,'Guest data is not uploaded with an authenticated account');
   const v1Cloud=h.getRemote();
   h.setRemote({syncUpdatedAt:v1Cloud.syncUpdatedAt+1,syncBundle:{[key]:v2,'cosmicProfile:Bob':'not this account'}});
-  h.window.__COSMIC_ACTIVE_GAME_SAVE_KEY__=key;
+  h.window.__COSMIC_SAVE_SURFACE_MOUNTED__=true;
   assert.equal((await h.api.sync()).direction,'deferred');
   assert.equal(h.values.get(key),v1,'do not replace the persisted copy under a running game');
-  delete h.window.__COSMIC_ACTIVE_GAME_SAVE_KEY__;
+  delete h.window.__COSMIC_SAVE_SURFACE_MOUNTED__;
   assert.equal((await h.api.sync()).direction,'download');
   assert.equal(h.values.get(key),v2,'the next launch can restore the newer save');
   assert.equal(h.values.has('cosmicProfile:Bob'),false,'Cloud apply must not touch another user’s scoped data');
@@ -313,5 +313,12 @@ assert.ok(source.includes("window.addEventListener('cosmic-account-authenticated
   assert.equal(result.gameSaveConflict,true);
   assert.equal(h.api.hasOfflinePendingSync(),true);
   assert.equal(h.getRemote(),remote,'reconnect does not blindly merge divergent game saves over the Cloud copy');
+}
+{
+  const h=harness({initial:{cosmicTheme:'aurora'},remote:{syncUpdatedAt:500,syncBundle:{unfamiliarAppSave:'existing project',unfamiliarGameSave:'level 12'}}});
+  assert.equal(await h.api.hydrateForLaunch(),true);
+  assert.equal(h.values.get('unfamiliarAppSave'),'existing project');
+  assert.equal(h.values.get('unfamiliarGameSave'),'level 12');
+  assert.equal(h.values.get('cosmicTheme'),'aurora','a fresh device can restore disjoint data without losing its existing settings');
 }
 console.log('Cosmic Cloud sync tests passed: newer server data, local changes, conflict preservation, baseline tracking, offline-queue upload, and empty-data protection.');

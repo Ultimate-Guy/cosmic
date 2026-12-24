@@ -72,7 +72,7 @@ const TRANSIENT_LOCAL_KEYS=new Set([
   'cosmicProfileSchemaVersionV1','cosmicProfileMigrationBackupV1',
   'cosmicLastPanicAt','cosmicPanicNoticeV1','cosmicAutoCloakPromptV3','cosmicOwnerAutoCloakV1',
   'cosmicOfflinePackManifestV1','cosmicAccountSignupPendingV1',
-  'cosmicPendingProtectedDestinationV1','cosmicExtensionInstallerIdV1','cosmic-music-continue-v1'
+  'cosmicPendingProtectedDestinationV1','cosmicExtensionInstallerIdV1','cosmic-music-continue-v1','cosmicYoutubeHomeCacheV3'
 ]);
 function activeAccountUsername(){
   try{
@@ -157,21 +157,6 @@ function hasGameProgress(key,value){
     return hasEntries(game.daily)||hasEntries(game.ach)||hasEntries(game.modes)||hasEntries(game.log?.found)||
       !!game.player||Number(game.practice?.played)>0||Number(game.endless?.best)>0||game.endless?.runs?.length>0;
   }catch(_){return true;} // Unknown save bytes should never be overwritten automatically.
-}
-function hasAccountProgressKeys(bundle,username){
-  const lower=String(username||'').normalize('NFC').trim().toLowerCase();
-  const scope=encodeURIComponent(lower);
-  for(const [k,v] of Object.entries(bundle||{})){
-    if(GAME_SAVE_KEYS.has(k)&&hasGameProgress(k,v))return true;
-    if(k.startsWith('cosmicProfile:')){
-      const owner=k.slice('cosmicProfile:'.length).normalize('NFC').trim().toLowerCase();
-      if((owner===lower||!lower)&&!isEmptyProfileJson(v))return true;
-    }
-    if(scope&&(k==='cosmicHubActivityIndexV1:'+scope||k==='cosmicHubRecentV1:'+scope||k.startsWith('cosmicHubActivityV1:'+scope+':'))){
-      return true;
-    }
-  }
-  return false;
 }
 async function waitForDeviceLoginApproval(requestData){
   if(!requestData?.request_id||!requestData?.request_token)throw new Error('invalid-api-response');
@@ -413,20 +398,28 @@ async function runSyncOnce(){
   // state. Older clients have no baseline hash, so treat their local data as
   // changed until a successful sync establishes one.
   const localChanged=localHasData&&(!baselineHash||baselineHash!==localHash);
-  const localHasAccountProgress=hasAccountProgressKeys(localBundle,p.username);
-  const remoteHasAccountProgress=hasAccountProgressKeys(remoteBundle,p.username);
-  const freshDevicePrefOnly=syncedAt===0&&!localHasAccountProgress&&remoteHasAccountProgress;
-  const conflictsWithGameSave=other=>[...GAME_SAVE_KEYS].some(key=>hasGameProgress(key,localBundle[key])&&other?.[key]!==undefined&&other[key]!==localBundle[key]);
-  if(remoteHasData&&localHasData&&remoteAt>syncedAt&&localChanged&&!freshDevicePrefOnly){
+  const matchesOrAdds=remoteHasData&&Object.keys(remoteBundle).every(key=>{
+    let localKey=key;
+    if(!Object.hasOwn(localBundle,key)&&key.startsWith('cosmicProfile:')){
+      localKey=Object.keys(localBundle).find(candidate=>candidate.startsWith('cosmicProfile:')&&candidate.normalize('NFC').toLowerCase()===key.normalize('NFC').toLowerCase())||key;
+    }
+    return !Object.hasOwn(localBundle,localKey)||localBundle[localKey]===remoteBundle[key]||
+      GAME_SAVE_KEYS.has(localKey)&&!hasGameProgress(localKey,localBundle[localKey]);
+  });
+  const freshDeviceCanRestore=syncedAt===0&&matchesOrAdds;
+  // Do not auto-merge unknown app/game blobs on reconnect. The few structured
+  // profile data families that mergeSnapshots knows how to combine are safe.
+  const conflictsWithGameSave=other=>Object.keys(localBundle).some(key=>other&&Object.hasOwn(other,key)&&other[key]!==localBundle[key]&&
+    !/^(?:cosmicProfile:|cosmicHub(?:Recent|Activity(?:Index|Summary)?)V1:)/.test(key));
+  if(remoteHasData&&localHasData&&remoteAt>syncedAt&&localChanged&&!freshDeviceCanRestore){
     return {direction:'conflict',updatedAt:remoteAt,localPreserved:true,cloudPreserved:true,gameSaveConflict:conflictsWithGameSave(remoteBundle)};
   }
-  // Download when this browser has no data, only has non-profile prefs on first
-  // login, or when its local snapshot is unchanged since the last acknowledged sync.
-  if(remoteHasData&&(!localHasData||freshDevicePrefOnly||remoteAt>syncedAt)){
-    // A running trivia game keeps a copy in memory. Applying newer Cloud bytes
-    // here would let its next save unknowingly overwrite them with stale data.
-    const running=window.__COSMIC_ACTIVE_GAME_SAVE_KEY__;
-    if(GAME_SAVE_KEYS.has(running)&&remoteBundle[running]!==undefined&&remoteBundle[running]!==localBundle[running]){
+  // Download into an empty browser, a fresh browser without conflicting keys,
+  // or a browser whose snapshot still matches its acknowledged baseline.
+  if(remoteHasData&&(!localHasData||freshDeviceCanRestore||remoteAt>syncedAt)){
+    // Mounted first-party apps and games may keep a copy of their save in
+    // memory. Restore before launch, never underneath the running iframe.
+    if(window.__COSMIC_SAVE_SURFACE_MOUNTED__&&Object.keys(remoteBundle).some(key=>remoteBundle[key]!==localBundle[key])){
       return {direction:'deferred',updatedAt:remoteAt};
     }
     // A game or another tab may have written while the local hash was in flight.
@@ -491,6 +484,21 @@ function sync(){
   const run=runSyncOnce();
   activeSyncPromise=run;
   return run.finally(()=>{if(activeSyncPromise===run)activeSyncPromise=null;});
+}
+
+// Only the launcher invokes this for same-origin content. Never pass a token
+// through an iframe URL or use an external app/game as a Cloud endpoint.
+async function hydrateForLaunch(){
+  const account=local();
+  if(!account.username||!account.account_token||typeof navigator!=='undefined'&&navigator.onLine===false)return true;
+  try{
+    const result=await sync();
+    if(result?.direction==='conflict'&&isCurrentAccount(account))showConflictBanner();
+  }catch(error){
+    if(error?.status===401||error?.status===403)return false;
+    // An outage must not prevent a legitimate offline/local launch.
+  }
+  return isCurrentAccount(account);
 }
 
 const OFFLINE_PENDING_PREFIX='cosmicCloudSyncPendingOfflineV1:';
@@ -845,6 +853,13 @@ if(typeof document!=='undefined'){
     }
   });
 }
+// Embedded same-origin apps and games write localStorage from another
+// document. Schedule a save right away instead of waiting for the minute poll.
+window.addEventListener('storage',event=>{
+  const key=event.key;
+  if(!window.__COSMIC_SAVE_SURFACE_MOUNTED__||!key||TRANSIENT_LOCAL_KEYS.has(key)||key.startsWith('cosmicCloudSync'))return;
+  if(event.storageArea===localStorage&&event.newValue!==event.oldValue&&!belongsToOtherAccount(key,activeAccountUsername().toLowerCase()))scheduleSync();
+});
 window.addEventListener('pagehide',()=>{
   if(cloakOwnsSync())return;
   const p=local();
@@ -876,5 +891,5 @@ window.addEventListener('online',()=>checkForProgress({resuming:true}));
 if(window.__COSMIC_ACCOUNT_AUTHENTICATED__===true){
   void syncAfterAuthentication();
 }
-window.CosmicCloudProfile={local,reserve,login,setPassword,load,syncActivity,sync,scheduleSync,syncAfterAuthentication,markOfflineProgressDirty,hasOfflinePendingSync,flushOfflineSync,inspectConflict,resolveConflict,showConflictBanner,mergeSnapshots,snapshotLocal,applySnapshot,hashSnapshot:snapshotHash,api:API,profileSchemaVersion:PROFILE_SCHEMA_VERSION,migration:()=>({...profileMigration}),exportLocalData:()=>({format:'cosmic-account-export',version:1,exportedAt:new Date().toISOString(),profileSchemaVersion:PROFILE_SCHEMA_VERSION,data:snapshotLocal()}),importLocalData};
+window.CosmicCloudProfile={local,reserve,login,setPassword,load,syncActivity,sync,scheduleSync,hydrateForLaunch,syncAfterAuthentication,markOfflineProgressDirty,hasOfflinePendingSync,flushOfflineSync,inspectConflict,resolveConflict,showConflictBanner,mergeSnapshots,snapshotLocal,applySnapshot,hashSnapshot:snapshotHash,api:API,profileSchemaVersion:PROFILE_SCHEMA_VERSION,migration:()=>({...profileMigration}),exportLocalData:()=>({format:'cosmic-account-export',version:1,exportedAt:new Date().toISOString(),profileSchemaVersion:PROFILE_SCHEMA_VERSION,data:snapshotLocal()}),importLocalData};
 })();

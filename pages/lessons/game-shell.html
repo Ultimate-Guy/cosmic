@@ -290,28 +290,14 @@ body.cosmic-rivals-shell{--cosmic-game-toolbar-top:98px;--cosmic-game-toolbar-ri
         canonical.port='';
       }
       if(canonical.pathname.endsWith('/')) canonical.pathname += 'index.html';
-      const syncedTrivia=canonical.origin===location.origin&&/\/pages\/lessons\/(?:Krillion|NoKrillion)\/index\.html$/i.test(canonical.pathname);
-      if(!syncedTrivia){gameFrame.src=canonical.href;return;}
-      // These games read their localStorage save at initialization. Wait for
-      // the authenticated snapshot before they mount, not after the first save.
+      if(canonical.origin!==location.origin){gameFrame.src=canonical.href;return;}
+      // Prepare the game bridge now; mount the same-origin game after Cloud
+      // has had a chance to restore its browser-backed state.
+      gameFrame.dataset.cosmicLaunchUrl=canonical.href;
       document.addEventListener('DOMContentLoaded',async()=>{
         const cloud=window.CosmicCloudProfile;
-        const account=cloud?.local();
-        if(account?.username&&account.account_token&&navigator.onLine){
-          try{
-            const result=await cloud.sync();
-            if(result?.direction==='conflict')cloud.showConflictBanner();
-          }catch(error){
-            // A network outage can use local progress; a rejected account
-            // must go through the existing sign-in gate, not mount the save.
-            if(error?.status===401||error?.status===403){location.replace(home);return;}
-          }
-          const current=cloud.local();
-          if(current.username!==account.username||current.account_token!==account.account_token){
-            location.replace(home);return;
-          }
-        }
-        window.__COSMIC_ACTIVE_GAME_SAVE_KEY__=/\/NoKrillion\//i.test(canonical.pathname)?'cosmicNoKrillionV1':'krillion.v1';
+        if(cloud&&!(await cloud.hydrateForLaunch())){location.replace(home);return;}
+        window.__COSMIC_SAVE_SURFACE_MOUNTED__=true;
         gameFrame.src=canonical.href;
       },{once:true});
     }else{
@@ -329,7 +315,7 @@ body.cosmic-rivals-shell{--cosmic-game-toolbar-top:98px;--cosmic-game-toolbar-ri
   const frame=document.getElementById('game');
   if(!frame||!window.CosmicGameBridge)return;
   let expectedOrigin='';
-  try{const source=new URL(frame.src);if(source.protocol!=='https:'&&source.protocol!=='http:')return;expectedOrigin=source.origin;}catch(_){return;}
+  try{const source=new URL(frame.dataset.cosmicLaunchUrl||frame.src);if(source.protocol!=='https:'&&source.protocol!=='http:')return;expectedOrigin=source.origin;}catch(_){return;}
   let bridge;
   try{bridge=window.CosmicGameBridge.create({frame,origin:expectedOrigin,onEvent:event=>window.dispatchEvent(new CustomEvent('cosmic-game-bridge-event',{detail:event})),onReject:detail=>window.dispatchEvent(new CustomEvent('cosmic-game-bridge-rejected',{detail}))});}catch(_){return;}
   window.CosmicGameBridgeSession=bridge;
@@ -666,6 +652,7 @@ body.cosmic-rivals-shell{--cosmic-game-toolbar-top:98px;--cosmic-game-toolbar-ri
       showRecovery('The browser reported a game-frame loading error. Retry the game or report it so the source package can be checked.');
     });
     frame.addEventListener('load',()=>{
+      if(!frame.getAttribute('src'))return;
       firstGameDocumentLoaded=true;
       clearRecoveryWatchdog();
       window.clearInterval(statusTimer);
@@ -876,6 +863,6 @@ body.cosmic-rivals-shell{--cosmic-game-toolbar-top:98px;--cosmic-game-toolbar-ri
  });
 })();
 </script>
-<script defer src="../../scripts/cosmic-cloud-profile.js?build=profile-sync-v6"></script>
+<script defer src="../../scripts/cosmic-cloud-profile.js?build=profile-sync-v7"></script>
 </body>
 </html>

@@ -10,17 +10,22 @@ const companion='https://prxy-fixture.example/';
 const worker=(await import('data:text/javascript;base64,'+(await readFile('worker.js')).toString('base64'))).default;
 const files=new Map([
   ['/youtube/youtube.html','text/html'],['/youtube/youtube.css','text/css'],['/youtube/youtube.js','text/javascript'],
-  ['/scripts/cosmic-youtube-community.js','text/javascript'],['/scripts/cosmic-youtube-prxy-fallback.mjs','text/javascript']
+  ['/scripts/cosmic-cloud-profile.js','text/javascript'],['/scripts/cosmic-youtube-community.js','text/javascript'],['/scripts/cosmic-youtube-prxy-fallback.mjs','text/javascript']
 ]);
 const browser=await chromium.launch({executablePath:process.env.CHROME_PATH,headless:true,args:['--no-sandbox']});
 try{
  const context=await browser.newContext({viewport:{width:1366,height:900},permissions:['clipboard-read','clipboard-write']});
  const requests=[],errors=[];
+ let cloudProfile={};
  await context.route('**/*',async route=>{
   const url=new URL(route.request().url());requests.push(url.href);
   if(url.href===launchUrl){
    const response=await worker.fetch(new Request(url),{COSMIC_PRXY_WORKER_URL:companion});
    return route.fulfill({status:response.status,headers:Object.fromEntries(response.headers),body:await response.text()});
+  }
+  if(url.origin===origin&&url.pathname==='/api/cosmic-profile'){
+   if(route.request().method()==='POST')cloudProfile=route.request().postDataJSON().profile;
+   return route.fulfill({json:{ok:true,profile:cloudProfile}});
   }
   if(url.href===companion)return route.fulfill({contentType:'text/html',body:'<title>Companion fixture</title><input aria-label="Address bar">'});
   if(url.origin===origin&&files.has(url.pathname))return route.fulfill({contentType:files.get(url.pathname),body:await readFile('.'+url.pathname)});
@@ -33,6 +38,13 @@ try{
  await page.goto(pageUrl);
  const watch=page.locator('#youtubePrxyFallback'), player=page.locator('#youtubePlayer');
  const direct=await player.getAttribute('src');assert.match(direct,/youtube-nocookie\.com\/embed/);
+ await page.evaluate(()=>localStorage.setItem('cosmicCloudAccountV1',JSON.stringify({username:'Fixture',account_token:'media-test-device'})));
+ const saveSynced=page.waitForResponse(res=>res.url()===origin+'/api/cosmic-profile'&&res.request().method()==='POST');
+ await page.locator('#watchSaveBtn').click();
+ await saveSynced;
+ assert.equal(JSON.parse(cloudProfile.syncBundle.cosmicSavedYouTube)[0].id,id);
+ assert.equal(JSON.parse(cloudProfile.syncBundle.cosmicYoutubeHistoryV2)[0].id,id);
+ assert.equal(cloudProfile.syncBundle.cosmicYoutubeHomeCacheV3,undefined);
  await page.locator('#watchProxyBtn').click();
  const open=watch.getByRole('button',{name:'Open Cosmic Pr-xy here'});
  await open.waitFor();assert.equal(await player.getAttribute('src'),direct);

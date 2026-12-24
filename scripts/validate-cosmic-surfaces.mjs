@@ -204,6 +204,7 @@ try {
     const label = `${tc.path} [${tc.mode}, entryFirst=${tc.entryFirst}]`;
     const context = await browser.newContext({ viewport: { width: 1365, height: 768 }, serviceWorkers: 'block' });
     await context.addCookies([LIVE_SESSION]);
+    if(tc.mode==='blank')await context.route('https://www.google.com/',route=>route.fulfill({body:'Google'}));
     if(studioCandidate&&tc.path==='/cosmic-studio.html'){
       await context.route(url=>url.origin===ORIGIN&&/^\/cosmic-studio(?:\.html)?$/.test(url.pathname),async route=>{
         const response=await route.fetch({maxRedirects:0});
@@ -277,10 +278,11 @@ try {
     });
 
     try {
-      await page.waitForURL(ORIGIN + '/limit-lab/', { timeout: 10000, waitUntil: 'domcontentloaded' });
-      await page.getByRole('heading', { name: /Calculus, one idea at a time/i }).waitFor({ timeout: 10000 });
+      const landing = tc.mode==='blank' ? 'https://www.google.com/' : ORIGIN + '/limit-lab/';
+      await page.waitForURL(landing, { timeout: 10000, waitUntil: 'commit' });
+      if(tc.mode==='blob')await page.getByRole('heading', { name: /Calculus, one idea at a time/i }).waitFor({ timeout: 10000 });
     } catch {
-      failures.push(`Auto Cloak opener did not stay open on Limit Lab for ${label} (ended at ${page.url()})`);
+      failures.push(`Auto Cloak opener did not reach the expected page for ${label} (ended at ${page.url()})`);
     }
 
     await popup.waitForLoadState('domcontentloaded', { timeout: 12000 }).catch(() => {});

@@ -1,0 +1,33 @@
+{
+  "pages/lessons/NoKrillion/index.html": {
+    "mode": "slot",
+    "surface": "nokrillion",
+    "adapter": "pages/lessons/NoKrillion/game.js",
+    "test": "scripts/test-cosmic-game-cloud-sync-browser.mjs",
+    "reason": "New saves use the account's slot; existing unscoped saves stay in the legacy path to avoid claiming them for the wrong account."
+  },
+  "pages/lessons/Krillion/index.html": {
+    "mode": "legacy-local-storage",
+    "reason": "Existing browser save restored by the first-party game shell."
+  },
+  "pages/lessons/Animal Crossing/index.html": {
+    "mode": "local-only",
+    "reason": "Emscripten memory cards need an account-isolated filesystem and bounded native save adapter. The ROM is not progress."
+  },
+  "pages/lessons/Hollow Knight Working/index.html": {
+    "mode": "local-only",
+    "reason": "Unity native save path is unverified. Its cachedb/files database is bundled assets, not progress."
+  },
+  "pages/lessons/poki-shell.html": {
+    "mode": "provider-owned",
+    "reason": "Unreliable Games are intentionally outside Cosmic Cloud save coverage."
+  },
+  "apps/cosmic-mail/index.html": {
+    "mode": "local-only",
+    "reason": "The mailbox vault contains private data and provider credentials and is explicitly excluded."
+  },
+  "cosmic-features.html": {
+    "mode": "server-owned",
+    "reason": "Chat and social records already live under their existing Cosmic account APIs. They do not need duplicate browser snapshots."
+  }
+}

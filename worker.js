@@ -24,6 +24,26 @@ function validatePinnedExtensionEntry(entryUrl, owner, repository, commitSha) {
 }
 
 
+const COSMIC_SAVE_SLOT_PREFIX='cosmicSaveSlotV1:';
+const COSMIC_BROWSER_ONLY_SNAPSHOT_KEYS=new Set(['nullmail.vault.v1','cosmicPrxySessionV1']);
+function filterCosmicProfileSnapshot(profile,accountKey){
+  const bundle=profile?.syncBundle;
+  if(!bundle||typeof bundle!=='object'||Array.isArray(bundle))return profile;
+  const prefix=COSMIC_SAVE_SLOT_PREFIX+encodeURIComponent(accountKey)+':';
+  const syncBundle=Object.fromEntries(Object.entries(bundle).filter(([key])=>
+    !COSMIC_BROWSER_ONLY_SNAPSHOT_KEYS.has(key)&&(!key.startsWith(COSMIC_SAVE_SLOT_PREFIX)||key.startsWith(prefix))));
+  return {...profile,syncBundle};
+}
+function preserveCosmicSaveSlots(profile,previous,accountKey){
+  const clean=filterCosmicProfileSnapshot(profile,accountKey);
+  const prior=filterCosmicProfileSnapshot(previous,accountKey)?.syncBundle||{};
+  const retained=Object.fromEntries(Object.entries(prior).filter(([key])=>key.startsWith(COSMIC_SAVE_SLOT_PREFIX)));
+  // Absence is not deletion. Older clients and manual profile backups may
+  // omit slots created by newer clients; persist an explicit empty save instead.
+  if(!Object.keys(retained).length)return clean;
+  return {...clean,syncBundle:{...retained,...(clean.syncBundle||{})}};
+}
+
 function cosmicChatMessageReward(channel,peer='') {
   const canonical=String(channel||'');
   const hasPeer=!!String(peer||'').trim();
@@ -1638,7 +1658,7 @@ class UsernameRegistry {
     const profile=await this.state.storage.sql.exec('SELECT value FROM profiles WHERE username = ?',key).toArray()[0];
     let value={};
     if(profile?.value){try{value=JSON.parse(profile.value)||{}}catch(_){value={};}}
-    return this.json({ok:true,profile:value});
+    return this.json({ok:true,profile:filterCosmicProfileSnapshot(value,key)});
   }
   async cloudProfileWrite(request) {
     const parsed=await this.readLimitedJson(request,4.5*1024*1024);
@@ -1650,22 +1670,23 @@ class UsernameRegistry {
     if(!auth)return this.json({ok:false,error:'unauthorized'},401);
     const key=auth.key;
     let nextProfile=body?.profile&&typeof body.profile==='object'&&!Array.isArray(body.profile)?body.profile:{};
-    const incomingBundle=nextProfile.syncBundle&&typeof nextProfile.syncBundle==='object'&&!Array.isArray(nextProfile.syncBundle)?nextProfile.syncBundle:null;
-    if(incomingBundle){
-      const stored=await this.state.storage.sql.exec('SELECT value FROM profiles WHERE username = ?',key).toArray()[0];
-      let existing={};
-      if(stored?.value){try{existing=JSON.parse(stored.value)||{}}catch(_){existing={};}}
+    const stored=this.state.storage.sql.exec('SELECT value FROM profiles WHERE username = ?',key).toArray()[0];
+    let existing={};
+    if(stored?.value){try{existing=JSON.parse(stored.value)||{}}catch(_){existing={};}}
+    if(nextProfile.syncBundle&&typeof nextProfile.syncBundle==='object'&&!Array.isArray(nextProfile.syncBundle)){
       const existingBundle=existing.syncBundle&&typeof existing.syncBundle==='object'&&!Array.isArray(existing.syncBundle)?existing.syncBundle:null;
       const existingAt=Number(existing.syncUpdatedAt||0);
       const expectedAt=Number(nextProfile.syncBaseUpdatedAt);
       // Compare against the timestamp this client actually read, not its fresh
       // upload timestamp. A concurrent newer Cloud write must win.
       if(existingBundle&&Number.isFinite(expectedAt)&&existingAt>expectedAt){
-        return this.json({ok:true,profile:existing,syncConflict:true});
+        return this.json({ok:true,profile:filterCosmicProfileSnapshot(existing,key),syncConflict:true});
       }
       delete nextProfile.syncBaseUpdatedAt;
     }
+    nextProfile=preserveCosmicSaveSlots(nextProfile,existing,key);
     const value=JSON.stringify(nextProfile);
+    if(new TextEncoder().encode(value).byteLength>4.5*1024*1024)return this.json({ok:false,error:'snapshot-too-large'},413);
     await this.state.storage.sql.exec('INSERT INTO profiles (username,value,updated_at) VALUES (?,?,?) ON CONFLICT(username) DO UPDATE SET value=excluded.value,updated_at=excluded.updated_at',key,value,Date.now());
     return this.json({ok:true,profile:JSON.parse(value),syncConflict:false});
   }
@@ -1683,7 +1704,7 @@ class UsernameRegistry {
       if(!bundle)return this.json({ok:false,error:'missing-local-snapshot'},400);
       const keys=Object.keys(bundle);
       if(keys.length>5000)return this.json({ok:false,error:'snapshot-too-large'},413);
-      for(const key of keys)if(typeof key!=='string'||key.length>240||key==='cosmicCloudAccountV1'||key==='cosmicAccountsV1'||key==='cosmicCurrentUserV1'||key.startsWith('cosmicCloudSync')||typeof bundle[key]!=='string'||bundle[key].length>3*1024*1024)return this.json({ok:false,error:'invalid-snapshot-key'},400);
+      for(const key of keys)if(typeof key!=='string'||key.length>(key.startsWith(COSMIC_SAVE_SLOT_PREFIX)?1800:240)||key==='cosmicCloudAccountV1'||key==='cosmicAccountsV1'||key==='cosmicCurrentUserV1'||key.startsWith('cosmicCloudSync')||typeof bundle[key]!=='string'||bundle[key].length>3*1024*1024)return this.json({ok:false,error:'invalid-snapshot-key'},400);
       let serialized;try{serialized=JSON.stringify(bundle)}catch(_){return this.json({ok:false,error:'invalid-local-snapshot'},400);}
       if(serialized.length>3.5*1024*1024)return this.json({ok:false,error:'snapshot-too-large'},413);
       const now=Math.max(Date.now(),expectedAt+1);
@@ -1691,19 +1712,22 @@ class UsernameRegistry {
         const stored=this.state.storage.sql.exec('SELECT value FROM profiles WHERE username=?',auth.key).toArray()[0];
         let profile={};try{profile=JSON.parse(stored?.value||'{}')||{}}catch(_){}
         const currentAt=Number(profile.syncUpdatedAt||0);
-        if(currentAt!==expectedAt)return {conflict:true,profile};
-        profile.syncBundle=bundle;
+        if(currentAt!==expectedAt)return {conflict:true,profile:filterCosmicProfileSnapshot(profile,auth.key)};
+        profile=preserveCosmicSaveSlots({...profile,syncBundle:bundle},profile,auth.key);
         profile.syncUpdatedAt=now;
         delete profile.syncBaseUpdatedAt;
         const value=JSON.stringify(profile);
+        if(new TextEncoder().encode(value).byteLength>4.5*1024*1024)return {tooLarge:true};
         this.state.storage.sql.exec('INSERT INTO profiles (username,value,updated_at) VALUES (?,?,?) ON CONFLICT(username) DO UPDATE SET value=excluded.value,updated_at=excluded.updated_at',auth.key,value,now);
         return {conflict:false,profile:JSON.parse(value)};
       });
+      if(result.tooLarge)return this.json({ok:false,error:'snapshot-too-large'},413);
       if(result.conflict)return this.json({ok:false,error:'sync-conflict-changed',syncConflict:true,profile:result.profile},409);
       return this.json({ok:true,choice,profile:result.profile,resolved_at:now});
     }
     const stored=await this.state.storage.sql.exec('SELECT value FROM profiles WHERE username=?',auth.key).toArray()[0];
     let profile={};try{profile=JSON.parse(stored?.value||'{}')||{}}catch(_){}
+    profile=filterCosmicProfileSnapshot(profile,auth.key);
     const currentAt=Number(profile.syncUpdatedAt||0);
     if(currentAt!==expectedAt)return this.json({ok:false,error:'sync-conflict-changed',syncConflict:true,profile},409);
     const bundle=profile.syncBundle&&typeof profile.syncBundle==='object'&&!Array.isArray(profile.syncBundle)?profile.syncBundle:{};
@@ -2284,7 +2308,7 @@ class UsernameRegistry {
       format:'cosmic-account-archive',version:2,exported_at:exportedAt,
       manifest:{sections:['account','sessions','profile','game_activity','chat_messages','groups','chat_preferences','chat_bookmarks','chat_nicknames','profile_likes','friends','friend_requests','blocks','moderation_warnings','mutes','chat_bans','role_suspensions','quiz_attempts','quiz_duels','guides','guide_revisions','youtube_playlists','youtube_items','youtube_comments','youtube_comment_reports','spaces_workspaces','accessibility_profiles','sync_preferences','achievements','custom_achievements','counters','social_preferences','social_activity','hidden_activity','notifications','push_preferences','public_profile','favorites','submissions','reviews','source_lockfiles','support_tickets','site_ban_appeals'],pagination:{page_size:500,page_parameter:'page',description:'Every listed collection is retrieved in pages; the exporter follows next_page until has_more is false.'}},
       account:{username:auth.account.username,created_at:auth.account.created_at},sessions,
-      profile:scrub(profile),profile_updated_at:profileRow?.updated_at||null,activity,submissions,reviews,
+      profile:scrub(filterCosmicProfileSnapshot(profile,auth.key)),profile_updated_at:profileRow?.updated_at||null,activity,submissions,reviews,
       source_lockfiles:locks.map(row=>({...row,lockfile:(()=>{try{return JSON.parse(row.value)}catch(_){return {}}})(),value:undefined})),
       chat:{profile:chatProfile?{...chatProfile,avatar_data:chatProfile.avatar_data||''}:null,messages:chatMessages,group_messages:groupMessages,groups,bookmarks:chatBookmarks,nicknames:chatNicknames,profile_likes_received:profileLikes,profile_likes_given:profileLikesGiven,badges:chatBadges,reactions:chatReactions,warnings,mutes,bans:chatBans,role_suspensions:roleSuspensions},friends:friends.map(row=>({...row,friend:row.user_a===username?row.user_b:row.user_a})),friend_requests:friendRequests,blocks,
       quiz_attempts:quizAttempts,quiz_duels:quizDuels,guides,guide_revisions:guideRevisions,youtube:{playlists,items:youtubeItems,comments:ownComments,reactions:commentReactions,reports_filed:commentReports},spaces_workspaces:workspaces,

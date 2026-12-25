@@ -1,4 +1,4 @@
-(function(){
+(async function(){
 'use strict';
 const {boards,byId,match,suggest,daily,shuffled,points}=window.NoKrillionBank;
 const KEY='cosmicNoKrillionV1', ROUND_MS=25000;
@@ -8,13 +8,54 @@ const $=id=>document.getElementById(id);
 const esc=text=>String(text).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const utcDay=()=>new Date().toISOString().slice(0,10);
 const fmt=n=>n.toLocaleString('en-US');
-let state={runs:{},practiceBest:0}, run, timer, selected='daily';
+let state={runs:{},practiceBest:0}, run, timer, selected='daily', slot, accountIsCurrent=()=>true;
+const saveError=$('save-error');
+const hasProgress=value=>value?.runs&&typeof value.runs==='object'&&!Array.isArray(value.runs);
+const reportSaveError=()=>{saveError.hidden=false;};
 try {
-  const stored=JSON.parse(localStorage.getItem(KEY));
-  if(stored?.runs && typeof stored.runs==='object')state=stored;
-} catch (_) {}
+  let wrapperCloud;
+  try { if(window.parent!==window)wrapperCloud=window.parent.CosmicCloudProfile; } catch (_) {}
+  if(!wrapperCloud&&!window.CosmicCloudProfile){
+    const source=new URL('../../../scripts/cosmic-cloud-profile.js?build=profile-sync-v8',document.baseURI);
+    await new Promise(resolve=>{
+      const script=document.createElement('script');
+      script.onload=script.onerror=resolve;
+      script.src=source.href;
+      document.head.append(script);
+    });
+  }
+  const cloud=wrapperCloud||window.CosmicCloudProfile;
+  const openedAs=cloud?.local();
+  accountIsCurrent=()=>{
+    const current=cloud?.local();
+    return openedAs?.username===current?.username&&openedAs?.account_token===current?.account_token;
+  };
+  if(!wrapperCloud&&cloud){
+    if(!(await cloud.hydrateForLaunch()))throw new Error('account-not-approved');
+    window.__COSMIC_SAVE_SURFACE_MOUNTED__=true;
+  }
+  slot=cloud?.openSaveSlot?.('nokrillion');
+  const saved=slot?.read();
+  // Preserve old unscoped saves in place. Do not upload one into a new
+  // account-specific slot: there is no reliable record of who created it.
+  if(hasProgress(saved))state=saved;
+  else{
+    const legacy=JSON.parse(localStorage.getItem(KEY));
+    if(hasProgress(legacy)&&(Object.keys(legacy.runs).length||legacy.practiceBest)){
+      state=legacy;
+      slot=null;
+    }
+  }
+} catch (_) { reportSaveError(); }
 const valid=r=>r?.ids?.length===7 && r.ids.every(id=>byId.has(id)) && Array.isArray(r.results) && r.results.length<=7;
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(state));}catch(_){}};
+const save=()=>{
+  if(!saveError.hidden)return;
+  try{
+    if(!accountIsCurrent())throw new Error('account-changed');
+    if(slot)slot.write(state);
+    else localStorage.setItem(KEY,JSON.stringify(state));
+  }catch(_){reportSaveError();}
+};
 const stop=()=>clearInterval(timer);
 const isUnlimited=()=>run?.mode==='unlimited';
 const finishButton=()=>isUnlimited()?'<button id="finish">Finish climb</button>':'';
@@ -34,7 +75,7 @@ function home(){
   const dailyLabel=valid(saved)?saved.results.length===7?'View daily result':'Resume daily climb':'Begin ascent';
   show(`<div class="scene-title"><h1>NoKrillion</h1><p class="label" id="mode-title"></p>
     <p class="scene-line" id="mode-copy"></p></div><div class="scene-open" aria-hidden="true"></div>
-    <div class="launch"><p class="save-note">${state.practiceBest?`Classic best: ${fmt(state.practiceBest)} / 700`:'Your progress is saved on this device'}</p>
+    <div class="launch"><p class="save-note">${state.practiceBest?`Classic best: ${fmt(state.practiceBest)} / 700`:slot?'Progress saves automatically to Cosmic Cloud when online':'Your progress is saved on this device'}</p>
     <div class="actions" role="group" aria-label="Climb mode">${modes.map(([id,label])=>`<button type="button" data-climb="${id}">${label}</button>`).join('')}</div>
     <button id="launch" class="primary" type="button"></button>
     <p class="meta" id="mode-note"></p></div>`);

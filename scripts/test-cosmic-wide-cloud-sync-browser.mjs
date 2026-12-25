@@ -81,5 +81,80 @@ try{
     assert.equal(reads,expectedReads,'wrapper does not hydrate an external target');
     await context.close();
   }
-  console.log('Same-origin games and apps restore generic localStorage before mounting and keep external launchers separate.');
+  // A future app explicitly adapts one IndexedDB record without copying its
+  // whole database. Use independent browser profiles to prove Cloud restore.
+  const nativePath='/apps/fixture-native/index.html';
+  const nativeShell=origin+'/apps/app.html?'+new URLSearchParams({url:origin+nativePath});
+  const nativeSlot='cosmicSaveSlotV1:fixture:native-fixture:main';
+  let cloud={};
+  const nativeApp=`<h1 id="state">Opening</h1><button id="save" disabled>Checkpoint</button><script>
+    const slot=parent.CosmicCloudProfile.openSaveSlot('native-fixture');
+    const idb=indexedDB.open('future-native-db',1);
+    idb.onupgradeneeded=()=>idb.result.createObjectStore('records');
+    idb.onsuccess=()=>{
+      const db=idb.result;
+      function commit(progress,done){
+        const tx=db.transaction('records','readwrite'), store=tx.objectStore('records');
+        store.put(progress,'progress');
+        store.put('LARGE LOCAL ROM - DO NOT SYNC','asset');
+        tx.oncomplete=done;
+      }
+      const saved=slot.read()??{level:0};
+      commit(saved,()=>{
+        const request=db.transaction('records').objectStore('records').get('progress');
+        request.onsuccess=()=>{
+          const level=request.result.level;
+          document.querySelector('#state').textContent='Level '+level;
+          const button=document.querySelector('#save');
+          button.disabled=false;
+          button.onclick=()=>{
+            const checkpoint={level:level+1};
+            commit(checkpoint,()=>slot.write(checkpoint));
+          };
+        };
+      });
+    };
+  </script>`;
+  async function nativeDevice(token){
+    const context=await browser.newContext({serviceWorkers:'block'});
+    await context.addInitScript(deviceToken=>{
+      localStorage.setItem('cosmicCloudAccountV1',JSON.stringify({username:'Fixture',account_token:deviceToken}));
+      sessionStorage.setItem('cosmicGamesAccessGrantedV1','1');
+    },token);
+    await context.route('**/*',async route=>{
+      const req=route.request(),url=new URL(req.url());
+      if(url.origin!==origin)return route.abort();
+      if(url.pathname==='/api/cosmic-profile'){
+        if(req.method()==='POST'){
+          const body=req.postDataJSON();
+          assert.equal(body.account_token,token);
+          assert.equal(body.profile.syncBaseUpdatedAt,cloud.syncUpdatedAt||0);
+          cloud=body.profile;
+        }else assert.equal(req.headers().authorization,'Bearer '+token);
+        return route.fulfill({json:{ok:true,profile:cloud}});
+      }
+      if(url.pathname.startsWith('/api/'))return route.fulfill({json:{ok:true}});
+      if(url.pathname===nativePath)return route.fulfill({contentType:'text/html',body:nativeApp});
+      if(url.pathname==='/scripts/cosmic-required-account.js')return route.fulfill({contentType:'text/javascript',body:''});
+      const file=path.resolve('.'+url.pathname);
+      if(!file.startsWith(process.cwd()+path.sep))return route.abort();
+      try{return route.fulfill({body:await fs.readFile(file),contentType:types[path.extname(file)]||'application/octet-stream'});}
+      catch{return route.fulfill({status:404,body:''});}
+    });
+    const page=await context.newPage();
+    await page.goto(nativeShell);
+    return {context,page,app:page.frameLocator('#appframe')};
+  }
+  const first=await nativeDevice('first-native-device');
+  await first.app.getByRole('heading',{name:'Level 0'}).waitFor();
+  const uploaded=first.page.waitForResponse(response=>response.url()===origin+'/api/cosmic-profile'&&response.request().method()==='POST');
+  await first.app.getByRole('button',{name:'Checkpoint'}).click();
+  await uploaded;
+  assert.equal(JSON.parse(cloud.syncBundle[nativeSlot]).data.level,1);
+  assert.ok(!JSON.stringify(cloud).includes('LARGE LOCAL ROM'));
+  const second=await nativeDevice('second-native-device');
+  await second.app.getByRole('heading',{name:'Level 1'}).waitFor();
+  await first.context.close();
+  await second.context.close();
+  console.log('Same-origin games and apps restore generic localStorage before mounting and a declared IndexedDB save before mounting; external launchers stay separate.');
 }finally{await browser.close();}

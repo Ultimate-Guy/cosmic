@@ -8,10 +8,11 @@
   <link rel="icon" href="icon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="style.css?v=2">
   <script defer src="board.js?v=2"></script>
-  <script defer src="game.js?v=3"></script>
+  <script defer src="game.js?v=4"></script>
 </head>
 <body>
   <header><button class="brand" id="home" type="button"><img src="icon.svg" alt="" width="44" height="44"> NoKrillion</button><button id="help" class="corner" type="button" aria-label="How to play">? HELP</button></header>
+  <p id="save-error" role="status" hidden>Progress could not be saved. Reopen NoKrillion to load the latest save before continuing.</p>
   <main id="game" tabindex="-1"></main>
   <dialog id="rules" aria-labelledby="rules-title">
     <p class="label">Field guide</p><h2 id="rules-title">How to climb</h2>

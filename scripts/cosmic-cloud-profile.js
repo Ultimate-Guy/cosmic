@@ -3,6 +3,9 @@
 if(window.CosmicCloudProfile)return;
 const API=location.hostname.endsWith('.github.io')?'https://cosmicv2.v75ultimate.workers.dev':location.origin;
 const KEY='cosmicCloudAccountV1';
+const MANAGED_SAVE_PREFIX='cosmicSaveSlotV1:';
+const MAX_SAVE_BYTES=256*1024;
+const MAX_SLOT_BASELINE=128;
 const GAME_SAVE_KEYS=new Set(['krillion.v1','cosmicNoKrillionV1']);
 const ACTIVE_SYNC_INTERVAL_MS=60000;
 const RESUME_SYNC_MIN_MS=15000;
@@ -71,6 +74,7 @@ const TRANSIENT_LOCAL_KEYS=new Set([
   'cosmicCloudAccountV1','cosmicAccountsV1','cosmicCurrentUserV1','cosmicDeviceIdV1',
   'cosmicProfileSchemaVersionV1','cosmicProfileMigrationBackupV1',
   'cosmicLastPanicAt','cosmicPanicNoticeV1','cosmicAutoCloakPromptV3','cosmicOwnerAutoCloakV1',
+  'nullmail.vault.v1','cosmicPrxySessionV1',
   'cosmicOfflinePackManifestV1','cosmicAccountSignupPendingV1',
   'cosmicPendingProtectedDestinationV1','cosmicExtensionInstallerIdV1','cosmic-music-continue-v1','cosmicYoutubeHomeCacheV3'
 ]);
@@ -93,6 +97,7 @@ function isEmptyProfileJson(raw){
   }catch(_){return false;}
 }
 function belongsToOtherAccount(key,activeKey){
+  if(key.startsWith(MANAGED_SAVE_PREFIX))return !activeKey||!key.startsWith(MANAGED_SAVE_PREFIX+encodeURIComponent(activeKey)+':');
   if(!activeKey)return false;
   if(key.startsWith('cosmicProfile:')){
     const owner=key.slice('cosmicProfile:'.length).normalize('NFC').trim().toLowerCase();
@@ -111,11 +116,13 @@ function belongsToOtherAccount(key,activeKey){
 }
 function snapshotLocal(){
   const out={};
+  const account=local();
+  const canUseSlots=!!(account.username&&account.account_token);
   const activeKey=activeAccountUsername().toLowerCase();
   for(let i=0;i<localStorage.length;i++){
     const k=localStorage.key(i);
     if(!k||TRANSIENT_LOCAL_KEYS.has(k)||k.startsWith('cosmicCloudSync'))continue;
-    if(belongsToOtherAccount(k,activeKey))continue;
+    if(!canUseSlots&&k.startsWith(MANAGED_SAVE_PREFIX)||belongsToOtherAccount(k,activeKey))continue;
     try{
       const v=localStorage.getItem(k);
       if(v===null)continue;
@@ -129,12 +136,14 @@ function applySnapshot(bundle,{includeGuest=false}={}){
   if(!bundle||typeof bundle!=='object'||Array.isArray(bundle))return result;
   const activeUser=activeAccountUsername();
   const activeLower=activeUser.toLowerCase();
+  const account=local();
+  const canUseSlots=!!(account.username&&account.account_token);
   let matchedCaseProfileValue=null;
   let hasExactActiveProfile=false;
   const activeProfileKey=activeUser?'cosmicProfile:'+activeUser:'';
   Object.entries(bundle).forEach(([k,v])=>{
     const guestImport=includeGuest&&k.toLowerCase()==='cosmicprofile:guest';
-    if(TRANSIENT_LOCAL_KEYS.has(k)||k.startsWith('cosmicCloudSync')||(!guestImport&&belongsToOtherAccount(k,activeLower)))return;
+    if(TRANSIENT_LOCAL_KEYS.has(k)||k.startsWith('cosmicCloudSync')||(!canUseSlots&&k.startsWith(MANAGED_SAVE_PREFIX))||(!guestImport&&belongsToOtherAccount(k,activeLower)))return;
     if(activeUser&&k.startsWith('cosmicProfile:')){
       const owner=k.slice('cosmicProfile:'.length).normalize('NFC').trim().toLowerCase();
       if(k===activeProfileKey)hasExactActiveProfile=true;
@@ -378,13 +387,86 @@ function isCurrentAccount(account){
   const current=local();
   return current.username===account.username&&current.account_token===account.account_token;
 }
+// Every first-party feature can use the same account-bound JSON slot. The
+// feature owns the schema and decides what progress is safe to serialize.
+function openSaveSlot(surface,slot='main',{schema=1}={}){
+  const identifier=/^[a-z][a-z0-9-]{0,47}$/;
+  if(!identifier.test(surface)||!identifier.test(slot)||!Number.isSafeInteger(schema)||schema<1)throw new TypeError('Invalid Cosmic save slot');
+  const account=local();
+  if(!account.username||!account.account_token)return null;
+  const scope=activeAccountUsername().toLowerCase();
+  const key=MANAGED_SAVE_PREFIX+encodeURIComponent(scope)+':'+surface+':'+slot;
+  const assertAccount=()=>{if(!isCurrentAccount(account))throw new Error('account-changed');};
+  let observed;
+  function decode(raw){
+    if(raw===null)return null;
+    const saved=JSON.parse(raw);
+    if(!saved||saved.schema!==schema||!Object.hasOwn(saved,'data'))throw new Error('unsupported-save-schema');
+    return saved.data;
+  }
+  return Object.freeze({
+    read(){assertAccount();observed=localStorage.getItem(key);return decode(observed);},
+    write(data){
+      assertAccount();
+      const present=localStorage.getItem(key);
+      if(observed===undefined)throw new Error('read-save-before-writing');
+      if(present!==observed)throw new Error('save-changed-since-read');
+      decode(present); // Never overwrite a newer or unrecognized schema.
+      const encoded=JSON.stringify({schema,data});
+      if(!Object.hasOwn(JSON.parse(encoded),'data'))throw new TypeError('Save data must be JSON');
+      if(new TextEncoder().encode(encoded).byteLength>MAX_SAVE_BYTES)throw new RangeError('Cosmic save exceeds the slot limit');
+      if(encoded===present)return false;
+      localStorage.setItem(key,encoded);
+      observed=encoded;
+      scheduleSync();
+      return true;
+    }
+  });
+}
+const saveSlotKeys=bundle=>Object.keys(bundle||{}).filter(key=>key.startsWith(MANAGED_SAVE_PREFIX));
+const legacySaveHash=bundle=>snapshotHash(Object.fromEntries(Object.entries(bundle||{}).filter(([key])=>!key.startsWith(MANAGED_SAVE_PREFIX))));
+const slotHash=value=>snapshotHash({value});
+async function makeSyncBaseline(bundle,syncedAt,localHash){
+  const result={syncedAt,localHash};
+  const keys=saveSlotKeys(bundle);
+  if(keys.length<=MAX_SLOT_BASELINE){
+    result.legacyHash=await legacySaveHash(bundle);
+    result.slotHashes=Object.fromEntries(await Promise.all(keys.map(async key=>[key,await slotHash(bundle[key])])));
+  }
+  return result;
+}
+async function reconcileManagedSlots(localBundle,remoteBundle,meta,scope){
+  if(!meta.slotHashes||!meta.legacyHash)return null;
+  const localKeys=saveSlotKeys(localBundle),remoteKeys=saveSlotKeys(remoteBundle);
+  if(!localKeys.length&&!remoteKeys.length)return null;
+  const keys=new Set([...localKeys,...remoteKeys,...Object.keys(meta.slotHashes)]);
+  if(keys.size>MAX_SLOT_BASELINE||[...keys].some(key=>!key.startsWith(MANAGED_SAVE_PREFIX)||belongsToOtherAccount(key,scope)))return null;
+  const cloudLegacy=await legacySaveHash(remoteBundle);
+  if(cloudLegacy!==meta.legacyHash&&cloudLegacy!==await legacySaveHash(localBundle))return null;
+  const merged={...localBundle};
+  const pulled=Object.create(null);
+  for(const key of keys){
+    const here=localBundle[key],there=remoteBundle[key];
+    if(here===there)continue;
+    const prior=meta.slotHashes[key];
+    // A missing slot is not an instruction to delete an established save.
+    if(prior&&(here===undefined||there===undefined))return null;
+    if(here===undefined||prior&&await slotHash(here)===prior){
+      merged[key]=there;
+      pulled[key]=there;
+    }else if(there!==undefined&&(!prior||await slotHash(there)!==prior))return null;
+  }
+  return {merged,pulled};
+}
 async function runSyncOnce(){
   const p=local();
   if(!p.username||!p.account_token)throw new Error('Log in to your Cloud Account first.');
   const d=await requestJson(API+'/api/cosmic-profile?username='+encodeURIComponent(p.username),{headers:{Authorization:'Bearer '+p.account_token}});
   if(!isCurrentAccount(p))return {direction:'skipped'};
   const remote=d.profile&&typeof d.profile==='object'&&!Array.isArray(d.profile)?d.profile:{};
-  const remoteBundle=remote.syncBundle&&typeof remote.syncBundle==='object'&&!Array.isArray(remote.syncBundle)?remote.syncBundle:null;
+  const scope=activeAccountUsername().toLowerCase();
+  const remoteBundle=remote.syncBundle&&typeof remote.syncBundle==='object'&&!Array.isArray(remote.syncBundle)
+    ?Object.fromEntries(Object.entries(remote.syncBundle).filter(([key])=>!TRANSIENT_LOCAL_KEYS.has(key)&&!key.startsWith('cosmicCloudSync')&&!belongsToOtherAccount(key,scope))):null;
   const localBundle=snapshotLocal();
   const remoteHasData=!!remoteBundle&&Object.keys(remoteBundle).length>0;
   const localHasData=Object.keys(localBundle).length>0;
@@ -411,12 +493,15 @@ async function runSyncOnce(){
   // profile data families that mergeSnapshots knows how to combine are safe.
   const conflictsWithGameSave=other=>Object.keys(localBundle).some(key=>other&&Object.hasOwn(other,key)&&other[key]!==localBundle[key]&&
     !/^(?:cosmicProfile:|cosmicHub(?:Recent|Activity(?:Index|Summary)?)V1:)/.test(key));
+  let reconciled=null;
   if(remoteHasData&&localHasData&&remoteAt>syncedAt&&localChanged&&!freshDeviceCanRestore){
-    return {direction:'conflict',updatedAt:remoteAt,localPreserved:true,cloudPreserved:true,gameSaveConflict:conflictsWithGameSave(remoteBundle)};
+    reconciled=await reconcileManagedSlots(localBundle,remoteBundle,meta,scope);
+    if(!isCurrentAccount(p))return {direction:'skipped'};
+    if(!reconciled)return {direction:'conflict',updatedAt:remoteAt,localPreserved:true,cloudPreserved:true,gameSaveConflict:conflictsWithGameSave(remoteBundle)};
   }
   // Download into an empty browser, a fresh browser without conflicting keys,
   // or a browser whose snapshot still matches its acknowledged baseline.
-  if(remoteHasData&&(!localHasData||freshDeviceCanRestore||remoteAt>syncedAt)){
+  if(!reconciled&&remoteHasData&&(!localHasData||freshDeviceCanRestore||remoteAt>syncedAt)){
     // Mounted first-party apps and games may keep a copy of their save in
     // memory. Restore before launch, never underneath the running iframe.
     if(window.__COSMIC_SAVE_SURFACE_MOUNTED__&&Object.keys(remoteBundle).some(key=>remoteBundle[key]!==localBundle[key])){
@@ -429,9 +514,16 @@ async function runSyncOnce(){
     }
     const restored=applySnapshot(remoteBundle);
     if(restored.failed.length)throw new Error('local-storage-write-failed');
-    const restoredHash=await snapshotHash(snapshotLocal());
+    const restoredBundle=snapshotLocal();
+    // A fresh browser can restore disjoint Cloud keys without marking its
+    // own new slots as already uploaded.
+    const pending=saveSlotKeys(restoredBundle).filter(key=>!Object.hasOwn(remoteBundle,key));
+    const acknowledged={...restoredBundle};
+    for(const key of pending)delete acknowledged[key];
+    const baseline=await makeSyncBaseline(acknowledged,remoteAt,await snapshotHash(acknowledged));
     if(!isCurrentAccount(p))return {direction:'skipped'};
-    writeSyncMeta(p.username,{syncedAt:remoteAt,localHash:restoredHash});
+    writeSyncMeta(p.username,baseline);
+    if(pending.length)scheduleSync();
     await recordSyncAchievement();
     try{window.dispatchEvent(new Event('cosmic-cloud-sync-complete'));}catch(_){}
     return {direction:'download',updatedAt:remoteAt};
@@ -441,7 +533,7 @@ async function runSyncOnce(){
     return {direction:'noop',updatedAt:remoteAt};
   }
 
-  const uploadBundle=compactBundleForUpload(localBundle);
+  const uploadBundle=compactBundleForUpload(reconciled?.merged||localBundle);
   const uploadHash=uploadBundle===localBundle?localHash:await snapshotHash(uploadBundle);
   if(!isCurrentAccount(p))return {direction:'skipped'};
   const now=Math.max(Date.now(),remoteAt+1);
@@ -458,7 +550,21 @@ async function runSyncOnce(){
   if(saved.syncConflict){
     return {direction:'conflict',updatedAt:acceptedAt||remoteAt,localPreserved:true,cloudPreserved:true,gameSaveConflict:!accepted||conflictsWithGameSave(accepted.syncBundle)};
   }
-  writeSyncMeta(p.username,{syncedAt:acceptedAt||now,localHash:uploadHash});
+  const confirmedBundle=accepted?.syncBundle||uploadBundle;
+  const incomingSlots=Object.fromEntries(saveSlotKeys(confirmedBundle)
+    .filter(key=>confirmedBundle[key]!==localBundle[key]&&(!Object.hasOwn(uploadBundle,key)||Object.hasOwn(reconciled?.pulled||{},key)))
+    .map(key=>[key,confirmedBundle[key]]));
+  // A racing runtime write to an incoming slot is a real conflict. Keep both
+  // copies, and don't acknowledge the newer Cloud baseline on this device.
+  const latest=snapshotLocal();
+  if(Object.keys(incomingSlots).some(key=>latest[key]!==localBundle[key])){
+    return {direction:'conflict',updatedAt:acceptedAt||now,localPreserved:true,cloudPreserved:true,gameSaveConflict:true};
+  }
+  if(applySnapshot(incomingSlots).failed.length)throw new Error('local-storage-write-failed');
+  const baseline=await makeSyncBaseline(confirmedBundle,acceptedAt||now,confirmedBundle===uploadBundle?uploadHash:await snapshotHash(confirmedBundle));
+  if(!isCurrentAccount(p))return {direction:'skipped'};
+  writeSyncMeta(p.username,baseline);
+  if(Object.keys(incomingSlots).length)try{window.dispatchEvent(new Event('cosmic-cloud-sync-complete'));}catch(_){}
   await recordSyncAchievement();
   return {direction:'upload',updatedAt:acceptedAt||now};
 }
@@ -622,9 +728,11 @@ async function resolveConflict(choice,details){
     const body={username:p.username,account_token:p.account_token,choice:'keep-local',expected_updated_at:expectedAt,local_bundle:mergedBundle};
     const d=await requestJson(API+'/api/cosmic-profile/resolve',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
     const profile=d.profile&&typeof d.profile==='object'&&!Array.isArray(d.profile)?d.profile:{};
-    const localHash=await snapshotHash(snapshotLocal());
+    const bundle=snapshotLocal();
     const updatedAt=Number(profile.syncUpdatedAt||d.resolved_at||expectedAt);
-    writeSyncMeta(p.username,{syncedAt:updatedAt,localHash});
+    const baseline=await makeSyncBaseline(bundle,updatedAt,await snapshotHash(bundle));
+    if(!isCurrentAccount(p))throw new Error('account-changed');
+    writeSyncMeta(p.username,baseline);
     try{window.dispatchEvent(new Event('cosmic-cloud-sync-resolved'));}catch(_){}
     try{window.dispatchEvent(new Event('cosmic-cloud-sync-complete'));}catch(_){}
     return {choice:'merge',updatedAt,localPreserved:true,cloudPreserved:true};
@@ -648,7 +756,7 @@ async function resolveConflict(choice,details){
       const protectedKeys=new Set(['cosmicCloudAccountV1','cosmicAccountsV1','cosmicCurrentUserV1']);
       let rollbackFailures=0;
       for(const key of Object.keys(bundle)){
-        if(protectedKeys.has(key)||originalKeys.has(key))continue;
+        if(protectedKeys.has(key)||TRANSIENT_LOCAL_KEYS.has(key)||key.startsWith('cosmicCloudSync')||belongsToOtherAccount(key,activeAccountUsername().toLowerCase())||originalKeys.has(key))continue;
         try{localStorage.removeItem(key)}catch(_){rollbackFailures++;}
       }
       const restore={};
@@ -660,9 +768,11 @@ async function resolveConflict(choice,details){
       throw new Error('Browser storage could not apply every Cloud value. The attempted merge was rolled back; local-only keys were preserved. Free browser storage space and retry.');
     }
   }
-  const localHash=await snapshotHash(snapshotLocal());
+  const bundle=snapshotLocal();
   const updatedAt=Number(profile.syncUpdatedAt||d.resolved_at||expectedAt);
-  writeSyncMeta(p.username,{syncedAt:updatedAt,localHash});
+  const baseline=await makeSyncBaseline(bundle,updatedAt,await snapshotHash(bundle));
+  if(!isCurrentAccount(p))throw new Error('account-changed');
+  writeSyncMeta(p.username,baseline);
   try{window.dispatchEvent(new Event('cosmic-cloud-sync-resolved'));}catch(_){}
   try{window.dispatchEvent(new Event('cosmic-cloud-sync-complete'));}catch(_){}
   return {choice,updatedAt,localPreserved:choice==='keep-local'||Number(review.localOnlyCount)>0,cloudPreserved:true};
@@ -766,12 +876,11 @@ function extractImportBundle(rawPayload){
   if(!parsed||typeof parsed!=='object'||Array.isArray(parsed)){
     throw new Error('The selected file does not contain a Cosmic export object.');
   }
-  const blocked=new Set(['cosmicCloudAccountV1','cosmicAccountsV1','cosmicCurrentUserV1','cosmicDeviceIdV1','cosmicProfileSchemaVersionV1','cosmicProfileMigrationBackupV1']);
   const bundle={};
   const mergeRecord=(record)=>{
     if(!record||typeof record!=='object'||Array.isArray(record))return;
     for(const [k,v] of Object.entries(record)){
-      if(!k||blocked.has(k)||k.startsWith('cosmicCloudSync')||v===undefined||v===null)continue;
+      if(!k||TRANSIENT_LOCAL_KEYS.has(k)||k.startsWith('cosmicCloudSync')||v===undefined||v===null)continue;
       bundle[k]=typeof v==='string'?v:JSON.stringify(v);
     }
   };
@@ -891,5 +1000,5 @@ window.addEventListener('online',()=>checkForProgress({resuming:true}));
 if(window.__COSMIC_ACCOUNT_AUTHENTICATED__===true){
   void syncAfterAuthentication();
 }
-window.CosmicCloudProfile={local,reserve,login,setPassword,load,syncActivity,sync,scheduleSync,hydrateForLaunch,syncAfterAuthentication,markOfflineProgressDirty,hasOfflinePendingSync,flushOfflineSync,inspectConflict,resolveConflict,showConflictBanner,mergeSnapshots,snapshotLocal,applySnapshot,hashSnapshot:snapshotHash,api:API,profileSchemaVersion:PROFILE_SCHEMA_VERSION,migration:()=>({...profileMigration}),exportLocalData:()=>({format:'cosmic-account-export',version:1,exportedAt:new Date().toISOString(),profileSchemaVersion:PROFILE_SCHEMA_VERSION,data:snapshotLocal()}),importLocalData};
+window.CosmicCloudProfile={local,reserve,login,setPassword,load,syncActivity,sync,scheduleSync,openSaveSlot,hydrateForLaunch,syncAfterAuthentication,markOfflineProgressDirty,hasOfflinePendingSync,flushOfflineSync,inspectConflict,resolveConflict,showConflictBanner,mergeSnapshots,snapshotLocal,applySnapshot,hashSnapshot:snapshotHash,api:API,profileSchemaVersion:PROFILE_SCHEMA_VERSION,migration:()=>({...profileMigration}),exportLocalData:()=>({format:'cosmic-account-export',version:1,exportedAt:new Date().toISOString(),profileSchemaVersion:PROFILE_SCHEMA_VERSION,data:snapshotLocal()}),importLocalData};
 })();

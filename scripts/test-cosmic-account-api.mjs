@@ -356,7 +356,7 @@ assert.ok(cloudProfile.includes('function syncMetaKey(username)') && cloudProfil
 assert.ok(cloudProfile.includes("if(saved.syncConflict){") && cloudProfile.includes("return {direction:'conflict'") &&
   cloudProfile.includes('syncBaseUpdatedAt:remoteAt') && cloudProfile.includes('snapshotHash') &&
   worker.includes('if(existingBundle&&Number.isFinite(expectedAt)&&existingAt>expectedAt)') &&
-  worker.includes('profile:existing,syncConflict:true'),
+  worker.includes('profile:filterCosmicProfileSnapshot(existing,key),syncConflict:true'),
   'Cloud sync must detect concurrent writes and preserve both local and server snapshots instead of overwriting either copy');
 const cloudReserveStart=cloudProfile.indexOf('async function reserve('),cloudLoginStart=cloudProfile.indexOf('async function login(');
 assert.ok(cloudProfile.includes("window.addEventListener('cosmic-account-authenticated',()=>{void syncAfterAuthentication()})") &&

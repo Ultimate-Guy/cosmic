@@ -5,7 +5,7 @@ import {webcrypto} from 'node:crypto';
 
 const source = fs.readFileSync(new URL('./cosmic-cloud-profile.js', import.meta.url), 'utf8');
 
-function harness({username='Alice', accountToken='token', initial={}, remote={}, postResponse, onFetch, documentMock, DateClass=Date}={}) {
+function harness({username='Alice', accountToken='token', initial={}, remote={}, postResponse, onFetch, documentMock, navigatorMock, DateClass=Date}={}) {
   const values = new Map(Object.entries({
     cosmicCloudAccountV1: JSON.stringify({username, account_token:accountToken}),
     cosmicCurrentUserV1: username,
@@ -43,7 +43,7 @@ function harness({username='Alice', accountToken='token', initial={}, remote={},
   // and window timeout functions to exist in the VM sandbox.
   const window = {setTimeout,clearTimeout,addEventListener(){},dispatchEvent(){}};
   const intervals=[];
-  const context = {window,document:documentMock,setInterval:(fn,ms)=>intervals.push({fn,ms}),location:{hostname:'cosmic.test',origin:'https://cosmic.test'},localStorage:storage,fetch:fetchMock,URL,Headers,encodeURIComponent,console,AbortController,crypto:webcrypto,TextEncoder,setTimeout,clearTimeout,Date:DateClass};
+  const context = {window,navigator:navigatorMock,document:documentMock,setInterval:(fn,ms)=>intervals.push({fn,ms}),location:{hostname:'cosmic.test',origin:'https://cosmic.test'},localStorage:storage,fetch:fetchMock,URL,Headers,encodeURIComponent,console,AbortController,crypto:webcrypto,TextEncoder,setTimeout,clearTimeout,Date:DateClass};
   vm.runInNewContext(source, context, {filename:'cosmic-cloud-profile.js'});
   return {api:window.CosmicCloudProfile,window,values,calls,intervals,getRemote:()=>remoteProfile,setRemote:value=>{remoteProfile=value;}};
 }
@@ -320,5 +320,74 @@ assert.ok(source.includes("window.addEventListener('cosmic-account-authenticated
   assert.equal(h.values.get('unfamiliarAppSave'),'existing project');
   assert.equal(h.values.get('unfamiliarGameSave'),'level 12');
   assert.equal(h.values.get('cosmicTheme'),'aurora','a fresh device can restore disjoint data without losing its existing settings');
+}
+{
+  const preferences='cosmicSaveSlotV1:alice:workbench:preferences';
+  const projects='cosmicSaveSlotV1:alice:workbench:projects';
+  const first=harness({initial:{'nullmail.vault.v1':'do not upload','cosmicPrxySessionV1':'private tabs'}});
+  const prefs=first.api.openSaveSlot('workbench','preferences');
+  assert.throws(()=>prefs.write({}),/read-save-before-writing/);
+  assert.equal(prefs.read(),null);
+  assert.equal(prefs.write({theme:'dark'}),true);
+  assert.equal(prefs.write({theme:'dark'}),false);
+  assert.throws(()=>prefs.write('x'.repeat(256*1024)),/slot limit/);
+  const firstProjects=first.api.openSaveSlot('workbench','projects');
+  firstProjects.read();
+  firstProjects.write({count:1});
+  await first.api.sync();
+  const oldCloud=first.getRemote();
+  assert.deepEqual(Object.keys(oldCloud.syncBundle).sort(),[preferences,projects]);
+
+  const network={onLine:true};
+  const second=harness({remote:oldCloud,accountToken:'device-2',navigatorMock:network});
+  assert.equal(await second.api.hydrateForLaunch(),true);
+  const secondPrefs=second.api.openSaveSlot('workbench','preferences');
+  const secondProjects=second.api.openSaveSlot('workbench','projects');
+  assert.equal(secondPrefs.read().theme,'dark');
+  assert.equal(secondProjects.read().count,1);
+  network.onLine=false;
+  secondProjects.write({count:2});
+  assert.ok(second.api.hasOfflinePendingSync());
+  prefs.write({theme:'light'});
+  await first.api.sync();
+  second.setRemote(first.getRemote());
+  network.onLine=true;
+  assert.equal((await second.api.flushOfflineSync()).direction,'upload');
+  assert.equal(second.api.hasOfflinePendingSync(),false);
+  assert.throws(()=>secondPrefs.write({theme:'stale runtime state'}),/save-changed-since-read/);
+  assert.equal(secondPrefs.read().theme,'light');
+  assert.equal(JSON.parse(second.getRemote().syncBundle[projects]).data.count,2);
+
+  first.setRemote(second.getRemote());
+  assert.equal((await first.api.sync()).direction,'download');
+  firstProjects.read();
+  firstProjects.write({count:3});
+  secondProjects.write({count:4});
+  await second.api.sync();
+  first.setRemote(second.getRemote());
+  assert.equal((await first.api.sync()).direction,'conflict');
+  assert.equal(firstProjects.read().count,3);
+  assert.equal(JSON.parse(first.getRemote().syncBundle[projects]).data.count,4);
+  assert.throws(()=>first.api.openSaveSlot('workbench','projects',{schema:2}).read(),/unsupported-save-schema/);
+
+  first.values.set('cosmicCloudAccountV1',JSON.stringify({username:'Bob',account_token:'bob-device'}));
+  assert.throws(()=>firstProjects.read(),/account-changed/);
+  assert.throws(()=>firstProjects.write({count:7}),/account-changed/);
+  const bob=first.api.openSaveSlot('workbench','projects');
+  assert.equal(bob.read(),null);
+  bob.write({count:8});
+  assert.deepEqual(Object.keys(first.api.snapshotLocal()),['cosmicSaveSlotV1:bob:workbench:projects']);
+  first.values.delete('cosmicCloudAccountV1');
+  // A stale cosmetic username indicator does not authorize saving.
+  assert.equal(first.api.openSaveSlot('workbench'),null);
+}
+{
+  const slotKey='cosmicSaveSlotV1:alice:future-tool:main';
+  const otherKey='cosmicSaveSlotV1:bob:future-tool:main';
+  const h=harness({remote:{syncUpdatedAt:50,syncBundle:{[otherKey]:'wrong-account','nullmail.vault.v1':'old vault', [slotKey]:'{"schema":1,"data":42}'}}});
+  assert.equal((await h.api.sync()).direction,'download');
+  assert.equal(h.api.openSaveSlot('future-tool').read(),42);
+  assert.equal(h.values.has(otherKey),false);
+  assert.equal(h.values.has('nullmail.vault.v1'),false);
 }
 console.log('Cosmic Cloud sync tests passed: newer server data, local changes, conflict preservation, baseline tracking, offline-queue upload, and empty-data protection.');

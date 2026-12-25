@@ -101,7 +101,9 @@ try {
   const uploadNo=a.waitForResponse(r=>r.url()===origin+'/api/cosmic-profile'&&r.request().method()==='POST');
   await a.clock.fastForward(60000);
   await uploadNo;
-  const noState=JSON.parse(cloud.syncBundle.cosmicNoKrillionV1);
+  const noSave=Object.entries(cloud.syncBundle).find(([key])=>key.startsWith('cosmicSaveSlotV1:')&&key.endsWith(':nokrillion:main'));
+  assert.ok(noSave,'NoKrillion writes declared progress into an account-scoped slot');
+  const noState=JSON.parse(noSave[1]).data;
   assert.ok(Object.values(noState.runs).some(run=>run.results.length===1));
   for(const page of [b,c]){
     await page.goto(noShell);

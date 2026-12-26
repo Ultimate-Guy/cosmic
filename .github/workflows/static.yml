@@ -280,6 +280,7 @@ jobs:
           cp wrangler.jsonc _site/wrangler.jsonc
           # Hash game content before injecting deploy-specific script versions.
           python3 scripts/build-offline-pack-revisions.py _site
+          python3 scripts/build-command-center-updates.py _site
           BUILD_TAG="${GITHUB_SHA:0:12}" python3 - <<'PY'
           from pathlib import Path
           import json, os, re, sys

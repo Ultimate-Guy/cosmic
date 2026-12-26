@@ -399,6 +399,17 @@ try {
       }
       if (homeEntryHops.length) failures.push(`Signed Home requested Games before opening the cloak for ${label}`);
       if (tc.path==='/' && !tc.entryFirst) {
+        if (!studioCandidate) {
+          try {
+            const feed=entryFrame.getByRole('region',{name:'Cosmic updates history'});
+            for (const title of ['Auto Save Cloud Storage','Auto Cloak Is Easier to Get Into','NoKrillion Is Here']) {
+              await feed.getByText(title,{exact:true}).waitFor({state:'visible',timeout:5000});
+            }
+            console.log(`::notice title=Updates in the live cloak::${tc.mode}: the latest cards appeared in the Command Center sidebar.`);
+          } catch (_) {
+            failures.push(`Latest Updates cards did not appear in Command Center for ${label}`);
+          }
+        }
         let step='verified Command Center';
         try {
           const shellUrl=popup.url();

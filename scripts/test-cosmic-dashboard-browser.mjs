@@ -46,7 +46,7 @@ try{
     }catch(_){}
   });
   await context.route('https://**',r=>r.abort());
-  await context.route('**/api/**',r=>r.fulfill({contentType:'application/json',headers:{'access-control-allow-origin':base,'access-control-allow-credentials':'true'},body:JSON.stringify({ok:true,profile:{username:'TheDevilAngel'},notifications:[],global:{}})}));
+  await context.route('**/api/**',r=>r.fulfill({contentType:'application/json',headers:{'access-control-allow-origin':base,'access-control-allow-credentials':'true'},body:JSON.stringify({ok:true,profile:{username:'TheDevilAngel'},preferred_name:'Smoke Test',notifications:[],global:{}})}));
   const page=await context.newPage();
   await page.goto(base+'/fixture');
   await page.evaluate(()=>localStorage.setItem('savedCloak','classroom'));
@@ -85,6 +85,13 @@ try{
   await popup.evaluate(()=>window.dispatchEvent(new Event('afterprint')));
   await popup.locator('#calculus-study-sheet').waitFor({state:'detached',timeout:5000});
   assert.equal(await inner.locator('#site-content').isVisible(),true,'Games dashboard resumes after printing');
+  const cloakUrl=popup.url();
+  await inner.getByRole('link',{name:'Updates',exact:true}).click();
+  await inner.getByRole('heading',{name:'Auto Save Cloud Storage'}).waitFor({state:'visible'});
+  assert.equal(await inner.locator('.update#limit-lab').count(),0);
+  assert.equal(popup.url(),cloakUrl,'Updates open inside the existing cloak');
+  await inner.getByRole('link',{name:'Back to Games',exact:true}).click();
+  await inner.locator('#site-content').waitFor({state:'visible'});
   assert.equal(await popup.title(),'Home','printing restores the selected tab title');
   const settings=await context.newPage();
   await settings.goto(base+'/settings/settings.html');

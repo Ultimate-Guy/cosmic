@@ -2839,7 +2839,8 @@ class UsernameRegistry {
       for(const item of clean){
         const key=(item.kind+':'+item.name).toLowerCase();
         const idx=merged.findIndex(x=>(x.kind+':'+x.name).toLowerCase()===key);
-        if(idx>=0)merged[idx]=item;else merged.push(item);
+        if(idx>=0)merged[idx]={...item,added_at:merged[idx].added_at??null};
+        else merged.push({...item,added_at:now});
       }
       state.imported=merged.slice(-250);
     } else if(action==='global_notice_set'||action==='site_banner_set'||action==='global_message_set'||action==='broadcast_set'){
@@ -8442,6 +8443,31 @@ async function handleAdminAccounts(request, env) {
   return jsonResponse(request, { ok: false, error: 'not-found' }, 404);
 }
 
+const GAME_CATALOG_HISTORY_ASSET='/game-catalog-history.json';
+async function handleAdminGameHistory(request,env){
+  if(request.method!=='GET')return jsonResponse(request,{ok:false,error:'method-not-allowed'},405);
+  if(!/^Bearer \S+$/.test(request.headers.get('Authorization')||'')||!(await verifyAdminSession(request,env))){
+    return jsonResponse(request,{ok:false,error:'unauthorized'},401);
+  }
+  try{
+    const asset=await env.ASSETS.fetch(new Request(new URL(GAME_CATALOG_HISTORY_ASSET,request.url)));
+    const data=asset.ok?await asset.json():null;
+    if(data?.schemaVersion!==1||!Array.isArray(data.games))throw new Error('invalid-history');
+    // Include owner-imported games that do not come from a Git catalog file.
+    // Old imports did not store a date: report unknown instead of guessing.
+    const stateResponse=await handleSiteState(request,env);
+    const state=await stateResponse.json();
+    const imported=(Array.isArray(state.imported)?state.imported:[]).filter(x=>x?.kind==='game').map(x=>({
+      name:String(x.name||'Untitled game'),kind:'manual',
+      addedAt:Number.isFinite(x.added_at)&&x.added_at>0&&x.added_at<=Date.now()?new Date(x.added_at).toISOString():null,
+      commit:null,source:{label:'Manual import · code source not recorded',providerUrl:x.path}
+    }));
+    const response=jsonResponse(request,{ok:true,games:[...data.games,...imported]});
+    response.headers.set('Cache-Control','private, no-store');
+    return response;
+  }catch(_){return jsonResponse(request,{ok:false,error:'game-history-unavailable'},503);}
+}
+
 async function handleAdminGlobal(request, env) {
   if (!(await verifyAdminSession(request, env))) return jsonResponse(request, { ok: false, error: 'unauthorized' }, 401);
   let body;
@@ -11317,6 +11343,10 @@ async function handleCosmicPrxySearch(request, env) {
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
+    // The generated file is reachable only through the owner API above.
+    let decodedAssetPath=url.pathname;
+    try{decodedAssetPath=decodeURIComponent(decodedAssetPath);}catch(_){}
+    if(decodedAssetPath.replace(/^\/+|\/+$/g,'').toLowerCase()===GAME_CATALOG_HISTORY_ASSET.slice(1))return new Response(null,{status:404});
     if ((request.method==='GET' || request.method==='HEAD') &&
         ['/apps/cosmic-pr-xy','/apps/cosmic-pr-xy/','/apps/cosmic-pr-xy/index','/apps/cosmic-pr-xy/index.html',
           '/apps/cosmic-pr-xy/embed','/apps/cosmic-pr-xy/launch'].includes(url.pathname)) {
@@ -11469,6 +11499,7 @@ export default {
     if (url.pathname === '/api/prxy/search') return handleCosmicPrxySearch(request,env);
     if (url.pathname === '/api/site-state') return handleSiteState(request, env);
     if (url.pathname === '/api/admin/site-state') return handleAdminSiteState(request, env);
+    if (url.pathname === '/api/admin/game-history') return handleAdminGameHistory(request,env);
     if (url.pathname === '/api/admin/global') return handleAdminGlobal(request, env);
     if (url.pathname === '/api/deployment-status') return handleDeploymentStatus(request, env);
     if (url.pathname === '/api/developer/sysinfo') return handleDeveloperSysinfo(request, env);

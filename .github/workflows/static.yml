@@ -149,6 +149,7 @@ jobs:
           node scripts/test-cosmic-quick-exit.mjs
           node --check scripts/cosmic-notification-toasts.js
           node scripts/test-cosmic-dev-command-flow.mjs
+          node scripts/test-game-catalog-history.mjs
           node --check scripts/cosmic-profile-widget.js
           node --check scripts/cosmic-admin-guard.js
           node --check scripts/calculus-learning.js
@@ -247,6 +248,13 @@ jobs:
           file_pattern: 'pages/lessons/**'
           skip_dirty_check: false
           skip_fetch: true
+      - name: Build first-listed game history from Git
+        run: |
+          set -euo pipefail
+          if [ "$(git rev-parse --is-shallow-repository)" = true ]; then
+            git fetch --no-tags --filter=blob:none --unshallow origin "${GITHUB_SHA}"
+          fi
+          node scripts/build-game-catalog-history.mjs
       - name: Build release safety and regression evidence
         run: |
           set -euo pipefail
@@ -301,7 +309,7 @@ jobs:
           index_html=index_html.replace(index_cc_old, f'scripts/cosmic-command-center.js?build={build_tag}', 1)
 
           index_page.write_text(index_html,encoding='utf-8')
-          required_assets=['.assetsignore','collections.json','cosmic-features.html','catalog-provenance.json','verified-game-metadata.json','cosmic-hub.css','cosmic-hub.html','cosmic-sw.js','css/fontawesome.css','css/otherpages.css','css/webfonts/fa-solid-900.woff2','css/webfonts/fa-solid-900.ttf','css/webfonts/jetbrains.ttf','favicon.ico','imgs/cosmic.png','index.html','manifest.json','offline.html','offline-packs.html','scripts/cosmic-offline-music.js','pages/lessons/games-search-index.json','pages/lessons/game-stable-launch-paths.json','pages/lessons/game-shell.html','scripts/cosmic-entry-cloak.js','scripts/cosmic-command-center.js','scripts/cosmic-features.js','scripts/cosmic-expanded-community.js','scripts/cosmic-game-bridge.js','scripts/cosmic-hub.js','scripts/cosmic-hub-preflight.js','scripts/cosmic-hub-repair.js','scripts/cosmic-chat.js','scripts/cosmic-cloud-profile.js','scripts/cosmic-spaces.js','scripts/cosmic-repair.js','scripts/cosmic-notification-toasts.js','scripts/calculus-learning.js','sw.js']
+          required_assets=['.assetsignore','collections.json','cosmic-features.html','catalog-provenance.json','game-catalog-history.json','verified-game-metadata.json','cosmic-hub.css','cosmic-hub.html','cosmic-sw.js','css/fontawesome.css','css/otherpages.css','css/webfonts/fa-solid-900.woff2','css/webfonts/fa-solid-900.ttf','css/webfonts/jetbrains.ttf','favicon.ico','imgs/cosmic.png','index.html','manifest.json','offline.html','offline-packs.html','scripts/cosmic-offline-music.js','pages/lessons/games-search-index.json','pages/lessons/game-stable-launch-paths.json','pages/lessons/game-shell.html','scripts/cosmic-entry-cloak.js','scripts/cosmic-command-center.js','scripts/cosmic-features.js','scripts/cosmic-expanded-community.js','scripts/cosmic-game-bridge.js','scripts/cosmic-hub.js','scripts/cosmic-hub-preflight.js','scripts/cosmic-hub-repair.js','scripts/cosmic-chat.js','scripts/cosmic-cloud-profile.js','scripts/cosmic-spaces.js','scripts/cosmic-repair.js','scripts/cosmic-notification-toasts.js','scripts/calculus-learning.js','sw.js']
           absent=[path for path in required_assets if not (site/path).is_file()]
           if absent: raise SystemExit('Cloudflare staging is missing hub assets: '+', '.join(absent))
 
@@ -532,7 +540,7 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p "$RUNNER_TEMP/cosmic-pages"
-          rsync -a --delete --delete-excluded --exclude-from=_site/.assetsignore _site/ "$RUNNER_TEMP/cosmic-pages/"
+          rsync -a --delete --delete-excluded --exclude='/game-catalog-history.json' --exclude-from=_site/.assetsignore _site/ "$RUNNER_TEMP/cosmic-pages/"
           for path in worker.js wrangler.jsonc deploy-worker.sh supabase docs; do
             test ! -e "$RUNNER_TEMP/cosmic-pages/$path"
           done

@@ -412,6 +412,13 @@ try {
           step='same cloak';
           if (popup.url()!==shellUrl) throw new Error('Cloak lost');
           console.log(`::notice title=Dashboard in the live cloak::${tc.mode}: Command Center opened the Games catalog in the same tab.`);
+          if(!studioCandidate){
+            step='open Updates from Games';
+            await entryFrame.getByRole('link',{name:'Updates',exact:true}).click({timeout:10000});
+            await entryFrame.getByRole('heading',{name:'Auto Save Cloud Storage',exact:true}).waitFor({state:'visible',timeout:10000});
+            assert.equal(await entryFrame.locator('.updates-feed article#limit-lab').count(),0);
+            assert.equal(popup.url(),shellUrl,'updates should stay in the current Cosmic tab');
+          }
         } catch (_) {
           const diag=await entryFrame.evaluate(()=>({
             path:location.pathname, auth:window.__COSMIC_ACCOUNT_AUTHENTICATED__===true,

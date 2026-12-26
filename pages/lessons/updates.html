@@ -72,6 +72,7 @@ body{
   letter-spacing:.08em;
   text-transform:uppercase;
 }
+.updates-back{color:var(--accent);font-size:.78rem;font-weight:700}
 .updates-header p{
   margin:3px 0 0;
   color:var(--muted);
@@ -151,7 +152,7 @@ body{
 @media(max-width:600px){
   .updates-card{width:94vw;max-height:84vh}
   .updates-shell{max-height:84vh;border-radius:16px}
-  .updates-header{padding:14px}
+  .updates-header{padding:14px;gap:12px;flex-wrap:wrap}
   .updates-feed{padding:10px}
   .update{padding:13px}
 }
@@ -193,9 +194,66 @@ body{
 <p>Latest changes and announcements</p>
 </div>
 </div>
+<a class="updates-back" href="lessons.html">Back to Games</a>
 </header>
 
 <section class="updates-feed" aria-label="Cosmic updates">
+
+<!-- Release dates use UTC and refer to the feature's rollout, not this card's edit date. -->
+<article class="update" id="auto-save-cloud-storage">
+<h2>Auto Save Cloud Storage</h2>
+<p>Switching devices? Sign in to the same Cosmic account and pick up where you left off in supported games and apps. Your settings, YouTube saves, and Music favorites can come with you too. No save files to move around.</p>
+<p>Played offline? Supported progress catches up when you're back online. Unreliable Games and some games with their own save systems still save separately.</p>
+<time class="update-date" datetime="2026-12-24">Dec 24 2026 · Cosmic Cloud</time>
+</article>
+
+<article class="update" id="auto-cloak-retry">
+<h2>Auto Cloak Is Easier to Get Into</h2>
+<p>When Cosmic opens in About:Blank, the original tab goes to Google. If your browser blocks the popup, just hit <strong>Open Cosmic</strong> to try again.</p>
+<time class="update-date" datetime="2026-12-24">Dec 24 2026 · Cosmic</time>
+</article>
+
+<article class="update" id="nokrillion">
+<h2>NoKrillion Is Here</h2>
+<p>Krillion sends you diving for the rarest answers. NoKrillion flips it: guess the most popular answers to climb higher. Try the Daily, take on a Classic run, or see how far you can get in Unlimited.</p>
+<time class="update-date" datetime="2026-12-23">Dec 23 2026 · Games</time>
+</article>
+
+<article class="update" id="offline-pack-updates">
+<h2>Your Offline Games Stay Ready</h2>
+<p>Installed game packs can refresh when you're back online, so you don't have to reinstall them yourself. You can also mute game sound from the toolbar and report a game that won't load.</p>
+<time class="update-date" datetime="2026-12-20">Dec 20 2026 · Offline Packs</time>
+</article>
+
+<article class="update" id="geometry-dash-offline">
+<h2>Real Geometry Dash Goes Offline</h2>
+<p>Grab the Real Geometry Dash pack in <strong>Studio → Offline Game Packs</strong> and play local levels without Wi-Fi. Online levels and custom songs still need a connection.</p>
+<time class="update-date" datetime="2026-12-17">Dec 17 2026 · Games</time>
+</article>
+
+<article class="update" id="youtube-watch-shorts">
+<h2>More Ways to Open YouTube Videos</h2>
+<p>Watch and Shorts can hand off a video when it won't play in Cosmic. If it doesn't open right away, you can copy the exact video link and try it in the other player.</p>
+<time class="update-date" datetime="2026-12-17">Dec 17 2026 · YouTube</time>
+</article>
+
+<article class="update" id="music-offline-library">
+<h2>Take Your Cosmic Music Offline</h2>
+<p>Save tracks to your library before you lose Wi-Fi, then play them from Music whenever you want. Build a queue, keep your favorites handy, and let your music keep playing while you use Cosmic.</p>
+<time class="update-date" datetime="2026-12-14">Dec 14 2026 · Music</time>
+</article>
+
+<article class="update" id="offline-packs-page">
+<h2>One Place for Offline Packs</h2>
+<p>Open <strong>Studio → Offline Game Packs</strong> to find downloads and see what's already saved. Install something while you're online so it's ready for the next time you're without Wi-Fi.</p>
+<time class="update-date" datetime="2026-12-10">Dec 10 2026 · Offline Packs</time>
+</article>
+
+<article class="update" id="unreliable-games">
+<h2>More Games to Try</h2>
+<p>There are more titles in Games now. Look for the <strong>Unreliable</strong> label: those games may not always load and don't use Cosmic Cloud saves. Your original Cosmic versions are still there.</p>
+<time class="update-date" datetime="2026-12-05">Dec 05 2026 · Games</time>
+</article>
 
 <article class="update">
 <h2>Cosmic Music &amp; Cosmic Krillion</h2>
@@ -267,6 +325,8 @@ body{
 <span class="update-date">Nov 22 2026 · Cosmic upgrades</span>
 </article>
 
+<article class="update">
+<h2>More Ways to Connect and Learn</h2>
 <p>Cosmic is getting new ways to connect, learn, share work, and keep your account running smoothly:</p>
 <ul>
 <li><strong>Cosmic Communities:</strong> Create private communities with channels, invitations, and owner, admin, moderator, and member roles.</li>

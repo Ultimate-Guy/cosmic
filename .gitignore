@@ -16,3 +16,6 @@ node_modules/
 
 # Generated Limit Lab pages for the Cosmic Worker
 /limit-lab/
+
+# Generated owner-only game catalog history
+/game-catalog-history.json

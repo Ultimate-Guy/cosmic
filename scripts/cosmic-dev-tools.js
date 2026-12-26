@@ -165,6 +165,7 @@
       ['/count','GLOBAL — shows current game/app counts.'],
       ['/gamecount','GLOBAL — shows server-side game/app counts.'],
       ['/gameinfo [name]','GLOBAL — shows server registry details for a game/app.'],
+      ['/gamehistory','OWNER — browse every game, its first-listed date and time, and its code source.'],
       ['/topgames','GLOBAL — shows the most-opened games.'],
       ['/recentgames','GLOBAL — shows recently opened games.'],
       ['/gameannounce [game]','GLOBAL — publishes a shared announcement for one game.'],
@@ -459,8 +460,88 @@
       m.addEventListener('click',e=>{if(e.target===m||e.target.closest('[data-dev-close]'))m.remove();});
       document.body.appendChild(m);
     }
+    delete m.dataset.gameHistory;
     m.innerHTML='<div style="width:min(720px,94vw);max-height:86vh;overflow:auto;padding:20px;border:1px solid #2dccff;border-radius:18px;background:#07131a;color:#f2f7fa;box-shadow:0 25px 80px rgba(0,0,0,.65)"><button data-dev-close style="float:right;border:1px solid #2dccff;border-radius:9px;background:rgba(45,204,255,.08);color:#2dccff;padding:6px 10px;cursor:pointer">×</button><h2 style="margin-top:0;color:#2dccff">'+safe(title)+'</h2>'+body+'</div>';
     m.style.display='grid';
+  }
+
+  function historyLink(href,label){
+    try{
+      const url=new URL(href);
+      if(/^https?:$/.test(url.protocol)&&!url.username&&!url.password){
+        return '<a target="_blank" rel="noopener noreferrer" style="color:#9ee8ff" href="'+safe(url.href)+'">'+safe(label)+'</a>';
+      }
+    }catch(_){}
+    return safe(label);
+  }
+
+  async function gameHistory(query=''){
+    let token=await adminToken();
+    if(!token)return;
+    try{
+      const request=()=>fetch(API+'/api/admin/game-history',{headers:{Authorization:'Bearer '+token},cache:'no-store'});
+      let response=await request();
+      if(response.status===401){
+        token=await adminToken(true);
+        if(!token)return;
+        response=await request();
+      }
+      const data=await response.json();
+      if(!response.ok||!data.ok||!Array.isArray(data.games))throw new Error('Could not load the game catalog history.');
+      if(!isDeveloper())return;
+      const games=data.games;
+      closePanel();
+      showModal('Cosmic • Game history', '<p>First listed in Cosmic, not the original release or latest source update. Times are UTC.</p>'+
+        '<div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center"><label>Search games or sources <input data-history-search type="search"></label>'+
+        '<label>Sort by <select data-history-sort><option value="new">Newest first</option><option value="old">Oldest first</option><option value="name">Name</option></select></label>'+
+        '<button data-history-download type="button">Download all (JSON)</button></div>'+
+        '<p data-history-count aria-live="polite"></p><div style="overflow:auto"><table style="width:100%;text-align:left;line-height:1.45"><thead><tr><th>Game</th><th>First listed (UTC)</th><th>Code source</th></tr></thead><tbody data-history-rows></tbody></table></div>'+
+        '<nav aria-label="Game history pages" style="display:flex;gap:10px;margin-top:12px"><button data-history-prev type="button">Previous</button><button data-history-next type="button">Next</button></nav>');
+      const modal=document.getElementById('cosmic-dev-info-modal');
+      modal.dataset.gameHistory='1';
+      const find=name=>modal.querySelector('[data-history-'+name+']');
+      const search=find('search'),sort=find('sort'),count=find('count'),rows=find('rows'),previous=find('prev'),next=find('next');
+      const pageSize=50;
+      let page=0,matches=[];
+      function render(){
+        const start=page*pageSize,end=Math.min(start+pageSize,matches.length);
+        count.textContent=matches.length?`${start+1}–${end} of ${matches.length.toLocaleString()} matching games`:'No matching games.';
+        previous.disabled=page===0;
+        next.disabled=end>=matches.length;
+        rows.innerHTML=matches.slice(start,end).map(game=>{
+          const {source={},addedAt,commit}=game;
+          const date=addedAt?String(addedAt).replace('T',' ').replace(/\.\d{3}Z$/,''):'Not recorded';
+          const evidence=/^[0-9a-f]{40}$/i.test(commit||'')?historyLink('https://github.com/Ultimate-Guy/cosmic/commit/'+commit,date):safe(date);
+          const label=source.label||'Code source not recorded';
+          const link=source.codeUrl?historyLink(source.codeUrl,label):safe(label);
+          const provider=source.providerUrl&&!source.codeUrl?' · '+historyLink(source.providerUrl,'listing'):'';
+          return '<tr><td style="padding:5px 8px 5px 0">'+safe(game.name)+'</td><td style="padding-right:8px">'+evidence+'</td><td>'+link+provider+'</td></tr>';
+        }).join('');
+      }
+      function filter(){
+        const term=search.value.trim().toLowerCase();
+        matches=games.filter(game=>[game.name,game.source?.label,game.source?.codeUrl].some(value=>String(value||'').toLowerCase().includes(term)));
+        const byName=(a,b)=>String(a.name).localeCompare(String(b.name));
+        matches.sort((a,b)=>{
+          if(sort.value==='name')return byName(a,b);
+          if(!a.addedAt||!b.addedAt)return Number(!a.addedAt)-Number(!b.addedAt)||byName(a,b);
+          return String(a.addedAt).localeCompare(String(b.addedAt))*(sort.value==='old'?1:-1)||byName(a,b);
+        });
+        page=0;render();
+      }
+      search.value=query;
+      search.addEventListener('input',filter);
+      sort.addEventListener('change',filter);
+      previous.addEventListener('click',()=>{if(page>0){page--;render();}});
+      next.addEventListener('click',()=>{if((page+1)*pageSize<matches.length){page++;render();}});
+      find('download').addEventListener('click',()=>{
+        if(!isDeveloper())return;
+        const href=URL.createObjectURL(new Blob([JSON.stringify({games},null,2)],{type:'application/json'}));
+        const a=document.createElement('a');a.href=href;a.download='cosmic-game-history.json';a.click();
+        setTimeout(()=>URL.revokeObjectURL(href),1000);
+      });
+      filter();search.focus();
+    }catch(error){showToast('Game history: '+(error?.message||'request failed'));}
   }
 
   async function sysinfo() {
@@ -1101,6 +1182,7 @@
     if(!isDeveloper())return;
     switch(command){
       case '/sysinfo': return sysinfo();
+      case '/gamehistory': return gameHistory(args);
       case '/toggledebug': return toggleDebug();
       case '/flushcache': return flushCache();
       case '/theme': return themeCommand(args);
@@ -1323,6 +1405,7 @@
   }
 
   const removeDeveloperMenu=()=>{
+    document.querySelector('#cosmic-dev-info-modal[data-game-history]')?.remove();
     document.getElementById('cosmic-dev-panel')?.remove();
     document.getElementById('cosmic-dev-fab')?.remove();
     document.getElementById('cosmic-dev-tools-style')?.remove();
@@ -1348,7 +1431,7 @@
   window.addEventListener('cosmic-games-page-ready',syncDeveloperMenu);
   window.addEventListener('cosmic-account-changed',syncDeveloperMenu);
   window.addEventListener('storage',e=>{
-    if(e.key===SESSION_KEY || e.key===TOKEN_KEY || e.key===null) syncDeveloperMenu();
+    if(e.key===SESSION_KEY || e.key==='cosmicCloudAccountV1' || e.key===TOKEN_KEY || e.key===null) syncDeveloperMenu();
   });
   window.addEventListener('pageshow',syncDeveloperMenu);
   // Entry and account lifecycle events cover the Hub gate; avoid a page-wide

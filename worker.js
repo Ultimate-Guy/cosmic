@@ -11079,6 +11079,11 @@ function cosmicPrxySearchResults(items) {
   }
   return results;
 }
+// Stable entry points; DogeHub allocates its Scramjet route at navigation time.
+const COSMIC_PRXY_DAILY_APPS=new Map([
+  ['?game=krillion',{name:'Krillion.io',target:'http://krillion.io/'}],
+  ['?game=nokrillion',{name:'NoKrillion (Official)',target:'http://playdaily.org/noillirk'}]
+]);
 const COSMIC_PRXY_CHECK_PATH='/apps/cosmic-pr-xy/session-check.html';
 const COSMIC_PRXY_CDN_ANCESTOR='https://cdn.jsdelivr.net';
 const COSMIC_DOGEHUB_COPY='Ultimate-Guy/dogehub-staticv2';
@@ -11321,7 +11326,7 @@ const COSMIC_PRXY_PARENT_HANDOFF=String.raw`function cosmicPrxyParentHandoff(con
   window.addEventListener('pagehide',()=>{if(active)clear(active,true);});
 }`;
 
-function cosmicDogeHubLauncher(request,env,frame,{fromApps=false}={}) {
+function cosmicDogeHubLauncher(request,env,frame,{fromApps=false,dailyApp=null}={}) {
   // Only this one public launcher bypasses page injection and the outer Apps
   // gate. The DogeHub engine still asks Cosmic to verify account plus Entry.
   const source=new URL(frame);
@@ -11348,8 +11353,20 @@ function cosmicDogeHubLauncher(request,env,frame,{fromApps=false}={}) {
   const cloakUI=handoff?`<style nonce="${nonce}">#prxy-cloak-prompt{position:fixed;z-index:2147483647;inset:auto 12px 12px auto;max-width:min(25rem,calc(100% - 48px));padding:14px 16px;background:#091a24;color:#eefaff;border:2px solid #2dccff;border-radius:12px;font:600 15px system-ui}#prxy-cloak-prompt button,#prxy-cloak-prompt a{margin:8px 8px 0 0;color:#02131b;background:#88e7ff;border:0;border-radius:6px;padding:8px 12px;font:inherit}#prxy-cloak-message{margin:0}</style>
 <section id="prxy-cloak-prompt" aria-label="Cosmic Pr-xy Auto Cloak" hidden><p id="prxy-cloak-message" role="status"></p><button id="prxy-cloak-open" type="button">Open Cosmic Pr-xy</button><button id="prxy-cloak-cancel" type="button">Cancel</button><a id="prxy-cloak-fallback" href="https://www.google.com/" hidden>Continue to Google</a></section>
 <script nonce="${nonce}" data-cosmic-prxy-parent-handoff>(${COSMIC_PRXY_PARENT_HANDOFF})(${JSON.stringify({shell:shell.href,check:check+'?parent-handoff=1',nonce})},${COSMIC_PRXY_POPUP_BRIDGE});</script>`:'';
+  // The official addresses are fixed and only shown in Cosmic's own UI.
+  // They are not sent to an untrusted frame or spliced into a stale route ID.
+  const dailyUI=dailyApp?`<style nonce="${nonce}">#prxy-daily{position:fixed;z-index:2147483646;inset:auto 12px 12px auto;width:min(25rem,calc(100% - 56px));padding:12px 16px;border:1px solid #2dccff;border-radius:12px;background:#091a24;color:#eefaff;font:600 14px system-ui}#prxy-daily label{display:block;margin:8px 0}#prxy-daily input{box-sizing:border-box;width:100%;padding:7px;margin-top:4px;color:#091a24;background:#eefaff;border-radius:5px}#prxy-daily button{padding:6px 10px;border:0;border-radius:5px;color:#02131b;background:#88e7ff;font:inherit}#prxy-daily p{margin:6px 0}#prxy-daily-status:empty{display:none}</style>
+<details id="prxy-daily" open><summary>${dailyApp.name}</summary><p>Copy the official address and paste it into Cosmic Pr-xy’s address bar.</p><label>Official game address<input id="prxy-daily-url" readonly value="${dailyApp.target}"></label><button id="prxy-daily-copy" type="button">Copy game address</button><p id="prxy-daily-status" role="status"></p></details>
+<script nonce="${nonce}">
+  document.getElementById('prxy-daily-copy').addEventListener('click',async()=>{
+    const input=document.getElementById('prxy-daily-url');
+    const message=document.getElementById('prxy-daily-status');
+    try{await navigator.clipboard.writeText(input.value);message.textContent='Copied. Paste into Cosmic Pr-xy and press Enter.';}
+    catch(_){input.focus();input.select();message.textContent='Address selected. Use your browser’s Copy command.';}
+  });
+</script>`:'';
   // Keep this inline control in sync with apps/app.html; the public shell cannot load Entry-gated scripts.
-  const page=`<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Cosmic Pr-xy</title><style nonce="${nonce}">html,body{margin:0;height:100%;overflow:hidden;background:#050b11}iframe{position:fixed;inset:0;display:block;width:100%;height:100%;border:0}</style><style nonce="${nonce}" data-cosmic-games-button>.home{position:fixed;top:12px;left:12px;z-index:2147483647;padding:8px 14px;border:2px solid #2dccff;border-radius:10px;background:#0d1a21;color:#2dccff;font:700 14px system-ui,sans-serif;cursor:grab;user-select:none;touch-action:none;box-shadow:0 4px 16px rgba(0,0,0,.55)}.home:hover{background:#16303b}.home:active{cursor:grabbing}</style><script nonce="${nonce}" data-dogehub-return>try{sessionStorage.setItem('cosmicDogeHubLauncherReturnV1',${remembered});}catch(_){}</script><button type="button" class="home" id="home" aria-label="${backLabel}">${backText}</button><iframe id="appframe" title="Cosmic Pr-xy" src="${frameAttribute}" referrerpolicy="no-referrer" sandbox="allow-scripts allow-same-origin allow-top-navigation-by-user-activation"></iframe><script nonce="${nonce}" data-cosmic-games-button>
+  const page=`<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${dailyApp?.name||'Cosmic Pr-xy'}</title><style nonce="${nonce}">html,body{margin:0;height:100%;overflow:hidden;background:#050b11}iframe{position:fixed;inset:0;display:block;width:100%;height:100%;border:0}</style><style nonce="${nonce}" data-cosmic-games-button>.home{position:fixed;top:12px;left:12px;z-index:2147483647;padding:8px 14px;border:2px solid #2dccff;border-radius:10px;background:#0d1a21;color:#2dccff;font:700 14px system-ui,sans-serif;cursor:grab;user-select:none;touch-action:none;box-shadow:0 4px 16px rgba(0,0,0,.55)}.home:hover{background:#16303b}.home:active{cursor:grabbing}</style><script nonce="${nonce}" data-dogehub-return>try{sessionStorage.setItem('cosmicDogeHubLauncherReturnV1',${remembered});}catch(_){}</script><button type="button" class="home" id="home" aria-label="${backLabel}">${backText}</button><iframe id="appframe" title="Cosmic Pr-xy" src="${frameAttribute}" referrerpolicy="no-referrer" sandbox="allow-scripts allow-same-origin allow-top-navigation-by-user-activation"></iframe><script nonce="${nonce}" data-cosmic-games-button>
 (() => {
   const home = document.getElementById('home');
   const frame = document.getElementById('appframe');
@@ -11398,7 +11415,7 @@ ${fromApps?"    home.style.right = 'auto';\n    home.style.bottom = 'auto';\n":'
     place(left, top);
   });
 })();
-</script>${cloakUI}</html>`;
+</script>${dailyUI}${cloakUI}</html>`;
   return new Response(request.method==='HEAD'?null:page,{headers});
 }
 async function handleCosmicPrxyStatusPage(request,env) {
@@ -11524,6 +11541,13 @@ export default {
     if ((request.method==='GET' || request.method==='HEAD') &&
         ['/apps/cosmic-pr-xy','/apps/cosmic-pr-xy/','/apps/cosmic-pr-xy/index','/apps/cosmic-pr-xy/index.html',
           '/apps/cosmic-pr-xy/embed','/apps/cosmic-pr-xy/launch'].includes(url.pathname)) {
+      const dailyApp=url.pathname==='/apps/cosmic-pr-xy/embed'?COSMIC_PRXY_DAILY_APPS.get(url.search):null;
+      if(dailyApp) {
+        if(!await hasValidEntrySession(request,env))return studyDecoyHtmlResponse();
+        const companion=cosmicPrxyWorkerUrl(env,url.origin);
+        return companion?cosmicDogeHubLauncher(request,env,companion.href,{fromApps:true,dailyApp})
+          :cosmicPrxyLauncherError(request,503,'Cosmic Pr-xy is temporarily unavailable. Try again from Apps.');
+      }
       // Old bookmarked app documents must not expose the retired provider
       // picker. Keep the same bounded launch and sign-in path as the Apps tile.
       if (url.search) return cosmicPrxyLauncherError(request,400,'Open Cosmic Pr-xy from Apps.');
@@ -11534,6 +11558,13 @@ export default {
     }
     if ((request.method==='GET' || request.method==='HEAD') && /^\/apps\/app(?:\.html)?$/.test(url.pathname)) {
       const targets=url.searchParams.getAll('url');
+      if(targets.length===1){
+        const dailyUrl=[...COSMIC_PRXY_DAILY_APPS.keys()].find(query=>targets[0]===url.origin+'/apps/cosmic-pr-xy/embed'+query);
+        if(dailyUrl){
+          if(!await hasValidEntrySession(request,env))return studyDecoyHtmlResponse();
+          return new Response(null,{status:302,headers:{Location:'/apps/cosmic-pr-xy/embed'+dailyUrl,'Cache-Control':'no-store'}});
+        }
+      }
       // The label is presentation only. Saved links with an old label or
       // extra metadata still resolve to the fixed server-configured Worker.
       if (targets.some(isCurrentCosmicPrxyTarget)) {

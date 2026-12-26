@@ -239,6 +239,21 @@ try{
   }
   assert.deepEqual(directForms.forms,[{method:'POST',data:'post-fixture'},{method:'GET',data:'get-fixture'}]);
   await directForms.context.close();
+  // The official Apps open the existing authorized launcher. Verify the
+  // configured Worker and CDN frame load without a copied, stale SJ2 route.
+  const daily=await setup();
+  await daily.context.grantPermissions(['clipboard-read','clipboard-write'],{origin:cosmic});
+  for(const [game,address] of [['krillion','http://krillion.io/'],['nokrillion','http://playdaily.org/noillirk']]) {
+    // Actual redirects are covered by test-cosmic-asset-routing (Wrangler).
+    await daily.page.goto(app+'?game='+game);
+    assert.equal(daily.page.url(),app+'?game='+game);
+    const cdnLauncher=daily.page.frameLocator('#appframe').frameLocator('#appframe');
+    await cdnLauncher.getByText('Fixture launcher').waitFor();
+    assert.equal(await daily.page.getByRole('textbox',{name:'Official game address'}).inputValue(),address);
+    await daily.page.getByRole('button',{name:'Copy game address'}).click();
+    assert.equal(await daily.page.evaluate(()=>navigator.clipboard.readText()),address);
+  }
+  await daily.context.close();
   const login=await setup({username:null});
   await login.page.goto(wrapper+'/');
   const direct=login.page.frame({url:new RegExp('^'+cdn)});
@@ -248,5 +263,5 @@ try{
   await login.page.getByLabel('Password').fill('fixture');
   await Promise.all([login.page.waitForURL(wrapper+'/'),login.page.getByRole('button',{name:'Log in',exact:true}).click()]);
   await login.context.close();
-  console.log(`Pr-xy top-level handoff passed in Chromium (${candidate?'reviewed DogeHub Worker candidate':'companion protocol fixture'}): both modes, user gesture, forgery, denial, sign-out, blocked/closed/cancelled popup, in-frame form policy, and exact sign-in return.`);
+  console.log(`Pr-xy top-level handoff passed in Chromium (${candidate?'reviewed DogeHub Worker candidate':'companion protocol fixture'}): both modes, user gesture, forgery, denial, sign-out, blocked/closed/cancelled popup, in-frame form policy, official Apps, and exact sign-in return.`);
 } finally {await browser.close();}

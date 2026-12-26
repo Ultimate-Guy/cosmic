@@ -137,6 +137,29 @@ try{
     r=await get(path,{headers:{cookie}});
     assert.equal(r.status,404,`${path} must not be published even to a normal Entry session`);
   }
+  const dailyApps=JSON.parse(readFileSync('apps/apps.json','utf8')).filter(app=>app.path==='/apps/cosmic-pr-xy/embed');
+  assert.equal(dailyApps.length,2);
+  for(const [entry,address] of [['?game=krillion','http://krillion.io/'],['?game=nokrillion','http://playdaily.org/noillirk']]) {
+    const app=dailyApps.find(item=>item.entry===entry);
+    assert.ok(app,'the fixed launch is in the Apps catalog');
+    const path=app.path+entry;
+    const generic='/apps/app.html?'+new URLSearchParams({url:base+path,name:app.name});
+    for(const url of [generic,path]) {
+      r=await get(url,{redirect:'manual'});
+      assert.equal(r.status,200);
+      assert.doesNotMatch(await r.text(),/prxy-daily-url|companion\.test/,'daily Apps remain Entry-gated');
+    }
+    r=await get(generic,{headers:{cookie},redirect:'manual'});
+    assert.equal(r.status,302);
+    assert.equal(r.headers.get('location'),path);
+    r=await get(path,{headers:{cookie}});
+    assert.equal(r.status,200);
+    const html=await r.text();
+    assert.ok(html.includes(`id="prxy-daily-url" readonly value="${address}"`));
+    assert.match(html,/id="appframe"[^>]+src="https:\/\/companion\.test\/"[^>]+sandbox="allow-scripts allow-same-origin allow-top-navigation-by-user-activation"/);
+    assert.doesNotMatch(html,/sj2-route|fvt75q45|vbs5oq2i/);
+    assert.equal((await get(path+'&url=https://example.com',{headers:{cookie}})).status,400);
+  }
   r=await get('/api/admin/accounts',{headers:{cookie}});
   assert.equal(r.status,401,'Entry alone must not authorize the admin account API');
   r=await get('/music/index.html',{headers:{cookie}});assert.equal(r.status,200);assert.match(await r.text(),/Cosmic Music/);

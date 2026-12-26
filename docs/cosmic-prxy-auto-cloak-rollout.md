@@ -61,6 +61,25 @@ permission change scoped to the intended surface, confirm accepted destinations
 and CSRF protections, and test GET/POST and frame versus top-level targets in
 staging before release.
 
+## Official Krillion apps
+
+The Krillion.io and NoKrillion Apps use the configured Pr-xy Worker and its
+verified CDN launcher behind Cosmic Entry. Each shows its fixed official
+address with a copy button. They leave the original Cosmic games unchanged.
+
+A DogeHub Scramjet navigation looks like
+`sj2-route/<controller-id>/<frame-id>/<encoded-url>?%24io=<encoded-origin>`.
+DogeHub generates the controller and frame IDs at runtime and registers the
+service worker to handle those navigations under `sj2-route/`. The sample chess
+URL identifies a particular existing frame, not a public or reusable game
+address. Don't hard-code those IDs or construct a direct static CDN iframe
+from them. The user pastes the official address into the existing signed-in
+Pr-xy launcher, which generates the navigation in its own active frame. For a
+one-click launch, DogeHub would need to support a reviewed fixed destination
+identifier that it consumes only after the normal login and Entry checks.
+Browser tests confirm the launch path and copy behavior with a fixture CDN
+launcher; actual game loading and interaction remain upstream checks.
+
 ## Release order and gates
 
 1. Review and test the Cosmic change and DogeHub candidate independently. A

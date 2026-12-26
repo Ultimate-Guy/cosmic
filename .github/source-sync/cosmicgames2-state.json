@@ -4,7 +4,7 @@
   "cosmicgames2": {
     "repository": "Ultimate-Guy/cosmicgames2",
     "branch": "main",
-    "commit": "568ef84b81470690711481f1ed8e3379f4cc21ad"
+    "commit": "3e724c78afb92f23700141dfc54775b67d283dfb"
   },
   "cosmicgames": {
     "repository": "Ultimate-Guy/cosmicgames",
@@ -20,10 +20,10 @@
     "assetsCommit": "c8f5546090b32139780e32c9f9f0a59cd6d63609",
     "htmlRepository": "freebuisness/html",
     "htmlBranch": "main",
-    "htmlCommit": "3e724c78afb92f23700141dfc54775b67d283dfb",
+    "htmlCommit": "2e99bc5f2c5d67e26311675668ccba5c242eeeb9",
     "sourceGameCount": 907,
-    "importedGameCount": 111,
-    "duplicateGameCount": 792,
+    "importedGameCount": 105,
+    "duplicateGameCount": 798,
     "blockedGameCount": 3,
     "catalogStatus": "individual games imported"
   }

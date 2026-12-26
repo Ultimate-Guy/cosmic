@@ -441,6 +441,7 @@ jobs:
           node scripts/test-cosmic-extension-runtime.mjs
           node scripts/test-cosmic-chat.mjs
           node scripts/test-cosmic-account-api.mjs
+          node scripts/test-game-catalog-history.mjs
           node scripts/test-cosmic-device-login-approval.mjs
           node scripts/test-cosmic-account-request-decisions.mjs
           node scripts/test-cosmic-managed-account.mjs
@@ -627,6 +628,7 @@ jobs:
             test-cosmic-krillion-launch-browser.mjs \
             test-cosmic-game-cloud-sync-browser.mjs \
             test-cosmic-wide-cloud-sync-browser.mjs \
+            test-cosmic-game-history-browser.mjs \
             test-cosmic-nokrillion-browser.mjs \
             test-cosmic-rivals-layout-browser.mjs \
             test-cosmic-scratch-appel-browser.mjs; do

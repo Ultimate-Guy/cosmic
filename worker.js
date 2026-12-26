@@ -11171,6 +11171,156 @@ function cosmicPrxyLauncherError(request,status,message) {
     'Content-Type':'text/plain; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'
   }});
 }
+// Runs inside the Cosmic-owned popup. Only the exact sandboxed Worker child
+// may announce readiness; the opener separately authenticates this window.
+const COSMIC_PRXY_POPUP_BRIDGE=String.raw`function cosmicPrxyPopupBridge(workerOrigin,parentOrigin,requestId) {
+  const frame=document.getElementById('cosmic-cloak-worker');
+  const ready=event=>{
+    if(!event.isTrusted || event.origin!==workerOrigin || event.source!==frame.contentWindow ||
+      event.data?.type!=='dogehub-cloak-shell-ready') return;
+    window.removeEventListener('message',ready);
+    window.opener?.postMessage({type:'cosmic-prxy-popup-ready',requestId},parentOrigin);
+  };
+  window.addEventListener('message',ready);
+}`;
+
+// Serialized into the configured Cosmic launcher; no user-provided URL or
+// client-stored account identity is consumed here.
+// Keep this as literal browser code: bundler helpers are not in the document.
+const COSMIC_PRXY_PARENT_HANDOFF=String.raw`function cosmicPrxyParentHandoff(config,popupBridge) {
+  if (window!==window.top) return;
+  const frame=document.getElementById('appframe');
+  const prompt=document.getElementById('prxy-cloak-prompt');
+  const message=document.getElementById('prxy-cloak-message');
+  const openButton=document.getElementById('prxy-cloak-open');
+  const cancelButton=document.getElementById('prxy-cloak-cancel');
+  const fallback=document.getElementById('prxy-cloak-fallback');
+  const workerOrigin=new URL(config.shell).origin;
+  const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+  let active=null;
+  function reply(request,status) {
+    frame.contentWindow?.postMessage({type:'dogehub-cloak-parent-result',requestId:request.id,status},workerOrigin);
+  }
+  async function entitled() {
+    try {
+      const res=await fetch(config.check,{method:'POST',credentials:'same-origin',cache:'no-store',
+        redirect:'error',signal:AbortSignal.timeout(2200)});
+      return res.ok && (await res.json()).allowAutoCloak===true;
+    } catch (_) { return false; }
+  }
+  function clear(request,close) {
+    clearTimeout(request.timeout);
+    clearInterval(request.watch);
+    if(request.blob)URL.revokeObjectURL(request.blob);
+    if(close)try{request.popup?.close();}catch(_){}
+    if(active===request)active=null;
+    prompt.hidden=true;
+  }
+  function stop(request,status) {
+    if(active!==request)return;
+    clear(request,true);
+    reply(request,status);
+  }
+  function bridgeScript(request) {
+    return '('+popupBridge.toString()+')('+[workerOrigin,location.origin,request.id].map(value=>JSON.stringify(value)).join(',')+');';
+  }
+  const popupCss='html,body,iframe{box-sizing:border-box;width:100%;height:100%;margin:0;border:0;background:#050b11}iframe{display:block}';
+  const sandbox='allow-scripts allow-same-origin allow-top-navigation-by-user-activation';
+  function popupHtml(request) {
+    // Use only fixed configuration plus the validated UUID. Include a
+    // restrictive policy for the new document without broadening any iframe.
+    const escape=value=>value.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    const policy="default-src 'none'; script-src 'nonce-"+config.nonce+"'; style-src 'nonce-"+config.nonce+"'; frame-src "+workerOrigin+"; base-uri 'none'; form-action 'none'";
+    return '<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'+
+      '<meta http-equiv="Content-Security-Policy" content="'+escape(policy)+'"><meta name="referrer" content="no-referrer"><title>Cosmic Pr-xy</title>'+
+      '<style nonce="'+config.nonce+'">'+popupCss+'</style>'+
+      '<iframe id="cosmic-cloak-worker" title="Cosmic Pr-xy" sandbox="'+sandbox+'" src="'+escape(config.shell)+'"></iframe>'+
+      '<script nonce="'+config.nonce+'">'+bridgeScript(request)+'</scr'+'ipt></html>';
+  }
+  window.addEventListener('message',async event=>{
+    if(!event.isTrusted)return;
+    const data=event.data;
+    if (event.source===frame.contentWindow && event.origin===workerOrigin && data?.type==='dogehub-cloak-parent-request') {
+      if(active || !['blank','blob'].includes(data.mode) || typeof data.requestId!=='string' ||
+        !uuid.test(data.requestId) || Object.keys(data).length!==3)return;
+      const request=active={id:data.requestId,mode:data.mode,phase:'checking'};
+      const allowed=await entitled();
+      if(active!==request)return;
+      if(!allowed){stop(request,'failed');return;}
+      request.phase='prompted';
+      request.timeout=setTimeout(()=>stop(request,'cancelled'),115000);
+      message.textContent='Open Cosmic Pr-xy in '+(request.mode==='blank'?'About:Blank':'Blob')+'?';
+      fallback.hidden=true;
+      openButton.hidden=false;
+      cancelButton.hidden=false;
+      prompt.hidden=false;
+      reply(request,'prompted');
+      return;
+    }
+    const request=active;
+    if (!request || request.phase!=='opening' || event.source!==request.popup || event.origin!==location.origin ||
+        data?.type!=='cosmic-prxy-popup-ready' || data.requestId!==request.id) return;
+    request.phase='verifying';
+    const allowed=await entitled();
+    if(active!==request)return;
+    if(!allowed || request.popup.closed){stop(request,'failed');return;}
+    try{request.popup.opener=null;}catch(_){}
+    clear(request,false);
+    // The top-level tab can navigate itself. If navigation is blocked or
+    // cancelled by the browser, preserve the working popup and offer a link.
+    const showFallback=()=>{
+      if(active)return;
+      message.textContent='Cosmic Pr-xy is ready in the new tab. You can leave this tab using the link below.';
+      openButton.hidden=true;
+      cancelButton.hidden=true;
+      fallback.hidden=false;
+      prompt.hidden=false;
+      reply(request,'navigation-blocked');
+    };
+    try{location.replace(fallback.href);setTimeout(showFallback,1500);}catch(_){showFallback();}
+  });
+  openButton.addEventListener('click',async event=>{
+    const request=active;
+    if(!event.isTrusted || !navigator.userActivation?.isActive || request?.phase!=='prompted')return;
+    // Reserve a window synchronously, but don't load the Worker shell until
+    // the server rechecks entitlement (which may have changed since prompt).
+    try{request.popup=window.open('about:blank','_blank');}catch(_){}
+    if(!request.popup || request.popup.closed){stop(request,'blocked');return;}
+    request.phase='authorizing';
+    openButton.hidden=true;
+    message.textContent='Opening Cosmic Pr-xy…';
+    clearTimeout(request.timeout);
+    request.timeout=setTimeout(()=>stop(request,'failed'),20000);
+    request.watch=setInterval(()=>{if(request.popup.closed)stop(request,'cancelled');},200);
+    const allowed=await entitled();
+    if(active!==request)return;
+    if(!allowed || request.popup.closed){stop(request,'failed');return;}
+    request.phase='opening';
+    try {
+      if(request.mode==='blank'){
+        // document.open() can copy the opener's URL into the blank tab.
+        // Build the inherited-origin document directly so it stays about:blank.
+        const doc=request.popup.document;
+        doc.title='Cosmic Pr-xy';
+        const style=doc.createElement('style');
+        style.nonce=config.nonce;style.textContent=popupCss;doc.head.append(style);
+        const child=doc.createElement('iframe');
+        child.id='cosmic-cloak-worker';child.title='Cosmic Pr-xy';child.referrerPolicy='no-referrer';
+        child.setAttribute('sandbox',sandbox);
+        doc.body.append(child);
+        const script=doc.createElement('script');
+        script.nonce=config.nonce;script.textContent=bridgeScript(request);doc.body.append(script);
+        child.src=config.shell;
+      }else{
+        request.blob=URL.createObjectURL(new Blob([popupHtml(request)],{type:'text/html'}));
+        request.popup.location.replace(request.blob);
+      }
+    } catch (_) { stop(request,'failed'); }
+  });
+  cancelButton.addEventListener('click',event=>{if(event.isTrusted&&active)stop(active,'cancelled');});
+  window.addEventListener('pagehide',()=>{if(active)clear(active,true);});
+}`;
+
 function cosmicDogeHubLauncher(request,env,frame,{fromApps=false}={}) {
   // Only this one public launcher bypasses page injection and the outer Apps
   // gate. The DogeHub engine still asks Cosmic to verify account plus Entry.
@@ -11179,8 +11329,13 @@ function cosmicDogeHubLauncher(request,env,frame,{fromApps=false}={}) {
   // the one reviewed @main DogeHub path (checked by the release browser probe).
   const frameAttribute=source.href.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const nonce=base64url(crypto.getRandomValues(new Uint8Array(18)));
+  const launcherOrigin=new URL(request.url).origin;
+  const configured=cosmicPrxyWorkerUrl(env,launcherOrigin);
+  const handoff=source.href===configured?.href && source.pathname==='/' && !source.search;
+  const check=launcherOrigin+COSMIC_PRXY_CHECK_PATH;
+  const shell=handoff?new URL('/?cosmic_cloak_shell=1',source):null;
   const headers={'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store','Referrer-Policy':'no-referrer','X-Content-Type-Options':'nosniff',
-    'Content-Security-Policy':`default-src 'none'; script-src 'nonce-${nonce}'; style-src 'nonce-${nonce}'; frame-src ${source.origin}; frame-ancestors 'self'; base-uri 'none'; form-action 'none'`};
+    'Content-Security-Policy':`default-src 'none'; script-src 'nonce-${nonce}'; style-src 'nonce-${nonce}'; frame-src ${source.origin};${handoff?' connect-src '+check+';':''} frame-ancestors 'self'; base-uri 'none'; form-action 'none'`};
   if (/^[a-f0-9]{40}$/.test(COSMIC_DEPLOYMENT_COMMIT)) headers['X-Cosmic-Commit']=COSMIC_DEPLOYMENT_COMMIT;
   if (env.COSMIC_VERSION_METADATA?.id) headers['X-Cosmic-Worker-Version']=env.COSMIC_VERSION_METADATA.id;
   const remembered=fromApps
@@ -11190,6 +11345,9 @@ function cosmicDogeHubLauncher(request,env,frame,{fromApps=false}={}) {
   const backText=fromApps?'← Apps':'← g-mes';
   const backPath=fromApps?'/apps/apps.html':'../pages/lessons/lessons.html';
   if(fromApps)headers['CDN-Cache-Control']='no-store';
+  const cloakUI=handoff?`<style nonce="${nonce}">#prxy-cloak-prompt{position:fixed;z-index:2147483647;inset:auto 12px 12px auto;max-width:min(25rem,calc(100% - 48px));padding:14px 16px;background:#091a24;color:#eefaff;border:2px solid #2dccff;border-radius:12px;font:600 15px system-ui}#prxy-cloak-prompt button,#prxy-cloak-prompt a{margin:8px 8px 0 0;color:#02131b;background:#88e7ff;border:0;border-radius:6px;padding:8px 12px;font:inherit}#prxy-cloak-message{margin:0}</style>
+<section id="prxy-cloak-prompt" aria-label="Cosmic Pr-xy Auto Cloak" hidden><p id="prxy-cloak-message" role="status"></p><button id="prxy-cloak-open" type="button">Open Cosmic Pr-xy</button><button id="prxy-cloak-cancel" type="button">Cancel</button><a id="prxy-cloak-fallback" href="https://www.google.com/" hidden>Continue to Google</a></section>
+<script nonce="${nonce}" data-cosmic-prxy-parent-handoff>(${COSMIC_PRXY_PARENT_HANDOFF})(${JSON.stringify({shell:shell.href,check:check+'?parent-handoff=1',nonce})},${COSMIC_PRXY_POPUP_BRIDGE});</script>`:'';
   // Keep this inline control in sync with apps/app.html; the public shell cannot load Entry-gated scripts.
   const page=`<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Cosmic Pr-xy</title><style nonce="${nonce}">html,body{margin:0;height:100%;overflow:hidden;background:#050b11}iframe{position:fixed;inset:0;display:block;width:100%;height:100%;border:0}</style><style nonce="${nonce}" data-cosmic-games-button>.home{position:fixed;top:12px;left:12px;z-index:2147483647;padding:8px 14px;border:2px solid #2dccff;border-radius:10px;background:#0d1a21;color:#2dccff;font:700 14px system-ui,sans-serif;cursor:grab;user-select:none;touch-action:none;box-shadow:0 4px 16px rgba(0,0,0,.55)}.home:hover{background:#16303b}.home:active{cursor:grabbing}</style><script nonce="${nonce}" data-dogehub-return>try{sessionStorage.setItem('cosmicDogeHubLauncherReturnV1',${remembered});}catch(_){}</script><button type="button" class="home" id="home" aria-label="${backLabel}">${backText}</button><iframe id="appframe" title="Cosmic Pr-xy" src="${frameAttribute}" referrerpolicy="no-referrer" sandbox="allow-scripts allow-same-origin allow-top-navigation-by-user-activation"></iframe><script nonce="${nonce}" data-cosmic-games-button>
 (() => {
@@ -11240,13 +11398,17 @@ ${fromApps?"    home.style.right = 'auto';\n    home.style.bottom = 'auto';\n":'
     place(left, top);
   });
 })();
-</script></html>`;
+</script>${cloakUI}</html>`;
   return new Response(request.method==='HEAD'?null:page,{headers});
 }
 async function handleCosmicPrxyStatusPage(request,env) {
   const headers={'Cache-Control':'private, no-store','CDN-Cache-Control':'no-store','Referrer-Policy':'no-referrer','X-Content-Type-Options':'nosniff','X-Robots-Tag':'noindex'};
   if (request.method==='POST') {
     if(request.headers.get('Origin')!==new URL(request.url).origin) return new Response(null,{status:403,headers});
+    if(new URL(request.url).search==='?parent-handoff=1') {
+      const [session,entry]=await Promise.all([readCosmicPrxyStatusSession(request,env),hasValidEntrySession(request,env)]);
+      return Response.json({allowAutoCloak:session.signedIn && entry && session.allowAutoCloak},{headers});
+    }
     return new Response(null,{status:204,headers:{...headers,'Set-Cookie':cosmicPrxyStatusCookie('',0)}});
   }
   if (request.method!=='GET' && request.method!=='HEAD') return new Response(null,{status:405,headers});

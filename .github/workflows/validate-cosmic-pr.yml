@@ -595,7 +595,7 @@ jobs:
       - name: Test DogeHub sandbox and first-party sign-in navigation
         run: |
           export CHROME_PATH="$(command -v google-chrome || command -v chromium || command -v chromium-browser)"
-          for test in test-cosmic-dogehub-sandbox-browser test-cosmic-prxy-login-browser; do
+          for test in test-cosmic-dogehub-sandbox-browser test-cosmic-prxy-login-browser test-cosmic-prxy-parent-handoff-browser; do
             if ! node "scripts/$test.mjs" 2> "$RUNNER_TEMP/prxy-browser-error.log"; then
               cat "$RUNNER_TEMP/prxy-browser-error.log"
               echo "::error title=$test::$(head -n 22 "$RUNNER_TEMP/prxy-browser-error.log" | tr '\n' ' ' | cut -c1-1400 | sed 's/%/%25/g')"

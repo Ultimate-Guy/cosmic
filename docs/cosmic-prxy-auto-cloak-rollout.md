@@ -9,6 +9,34 @@ checks, and exact configured Worker-root login return are unchanged. No
 account identifier or credential is added to the reply. The relay JWT is a
 separate interface and is unchanged.
 
+## Cosmic top-level handoff
+
+The configured Worker can send the candidate's `dogehub-cloak-parent-request`
+to the top-level Cosmic launcher. Cosmic checks the actual iframe window and
+exact configured origin, then checks entitlement through a same-origin POST to
+the existing status-cookie path. The POST returns only the boolean and does
+not alter cookies. The launcher checks again before loading the popup and
+before redirecting. Both modes require a trusted click in Cosmic's own prompt.
+The only popup destination is the configured Worker root with
+`?cosmic_cloak_shell=1`. Pinned rollback launchers and configurations with a
+non-root Worker URL do not opt into this protocol.
+
+The popup checks readiness against the exact Worker origin and iframe window.
+The opener then checks the popup window, Cosmic origin and request UUID. The
+original tab only navigates to the fixed Google URL after readiness and the
+final entitlement check. A blocked redirect leaves a normal link. A failed or
+cancelled open leaves the original tab in place. The same sandbox rules apply
+in both popup modes; a Cosmic launcher already nested in another frame does
+not act as a top-level coordinator.
+
+Chromium protocol coverage is in
+`scripts/test-cosmic-prxy-parent-handoff-browser.mjs`. To check the reviewed
+DogeHub Worker module as well as the local fallback fixture, set
+`COSMIC_DOGEHUB_CANDIDATE_FILE` to the downloaded `release-worker.mjs` at PR #40
+commit `d8a9e62243c14ddf0534e3880d7a4c7322d74348`. This executes the actual
+companion CSP and relay with a simulated CDN child and accounts; it is not a
+live rollout check. Keep both changes on hold pending the release checks below.
+
 ## Release order and gates
 
 1. Review and test the Cosmic change and DogeHub candidate independently. A
@@ -48,7 +76,8 @@ separate interface and is unchanged.
 - A browser may block a popup without a recent user gesture; a click-to-retry
   path is needed. Cosmic's current Apps iframe does not grant `allow-popups`,
   so the embedded companion cannot open a popup there, even with a click. Test
-  the direct Worker-root path separately rather than widening the iframe sandbox.
+  the direct Worker-root path separately. In a top-level Cosmic launcher, use
+  Cosmic's own trusted-gesture prompt rather than widening the iframe sandbox.
 - Nested top navigation can require a user click or be blocked; use the
   candidate's user-initiated fallback where supported. Don't promise a
   hands-free redirect.

@@ -95,7 +95,7 @@ try {
     },viewport,{timeout:5000});
   }
   await page.setViewportSize({width:1366,height:768});
-  assert.equal(await page.locator('script:not([data-dogehub-return],[data-cosmic-games-button]),meta[http-equiv],#cosmic-required-account').count(),0);
+  assert.equal(await page.locator('script:not([data-dogehub-return],[data-cosmic-games-button],[data-cosmic-prxy-parent-handoff]),meta[http-equiv],#cosmic-required-account').count(),0);
   const reloaded=await (await page.frameLocator('#appframe').locator('iframe').elementHandle()).contentFrame();
   await reloaded.waitForURL(dogehub,{waitUntil:'domcontentloaded'});
   assert.equal(await reloaded.evaluate(()=>window.receivedFromCosmic),0);

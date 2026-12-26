@@ -1743,6 +1743,19 @@ class UsernameRegistry {
     return this.accountForToken(username,token,request);
   }
 
+  async prxyStatusSession(request) {
+    const id=await request.text();
+    if (!COSMIC_PRXY_STATUS_ID.test(id)) return new Response(null,{status:404});
+    // This internal route receives only the session ID from the verified
+    // status cookie. Compare the persisted account, never a browser claim.
+    const active=this.state.storage.sql.exec(
+      'SELECT CASE WHEN s.username=? THEN 1 ELSE 0 END AS allow_auto_cloak FROM account_sessions s JOIN accounts a ON a.username=s.username WHERE s.id=? AND s.revoked_at IS NULL',
+      cosmicUsernameKey(COSMIC_DEVELOPER_USERNAME),id
+    ).toArray()[0];
+    if (!active) return new Response(null,{status:404});
+    return new Response(null,{status:204,headers:{'X-Cosmic-Prxy-Allow-Auto-Cloak':active.allow_auto_cloak===1?'1':'0'}});
+  }
+
   async cosmicPrxySession(request) {
     if (!/^Bearer [^\s]+$/.test(request.headers.get('Authorization')||'')) {
       return cosmicPrxySessionReply({error:'unauthorized'},401);
@@ -6889,12 +6902,7 @@ if(action==='public_profile_save'){
       return this.json({ ok: true, startup_error: value });
     }
     if (url.pathname==='/prxy-status-session' && request.method==='POST') {
-      const id=await request.text();
-      if (!COSMIC_PRXY_STATUS_ID.test(id)) return new Response(null,{status:404});
-      const active=this.state.storage.sql.exec(
-        'SELECT 1 FROM account_sessions s JOIN accounts a ON a.username=s.username WHERE s.id=? AND s.revoked_at IS NULL',id
-      ).toArray()[0];
-      return new Response(null,{status:active?204:404});
+      return this.prxyStatusSession(request);
     }
     if(url.pathname==='/chat-realtime'&&request.method==='GET')return this.chatRealtimeConnect(request);
     if (url.pathname === '/reserve' && request.method === 'POST') {
@@ -11131,19 +11139,22 @@ async function withCosmicPrxyStatusCookie(request,response,env) {
   } catch (_) { /* Optional status must not break normal sign-in. */ }
   return response;
 }
-async function hasCosmicPrxyStatusSession(request,env) {
+const COSMIC_PRXY_SIGNED_OUT=Object.freeze({signedIn:false,allowAutoCloak:false});
+async function readCosmicPrxyStatusSession(request,env) {
   const match=(request.headers.get('Cookie')||'').match(/(?:^|;\s*)__Secure-cosmic_prxy_status=([a-f0-9-]{36})\.(\d{10})\.([A-Za-z0-9_-]{43})(?=;|$)/);
-  if (!match || !COSMIC_PRXY_STATUS_ID.test(match[1]) || Number(match[2])<=Math.floor(Date.now()/1000)) return false;
+  if (!match || !COSMIC_PRXY_STATUS_ID.test(match[1]) || Number(match[2])<=Math.floor(Date.now()/1000)) return COSMIC_PRXY_SIGNED_OUT;
   let timer;
   try {
     const key=await cosmicPrxyStatusKey(env);
-    if(!key || !await crypto.subtle.verify('HMAC',key,bytesFromBase64url(match[3]),new TextEncoder().encode(match[1]+'.'+match[2]))) return false;
+    if(!key || !await crypto.subtle.verify('HMAC',key,bytesFromBase64url(match[3]),new TextEncoder().encode(match[1]+'.'+match[2]))) return COSMIC_PRXY_SIGNED_OUT;
     const registry=env.USERNAME_REGISTRY;
     return await Promise.race([
-      registry.get(registry.idFromName('global')).fetch(new Request('https://internal/prxy-status-session',{method:'POST',body:match[1]})).then(response=>response.status===204),
-      new Promise(resolve=>{timer=setTimeout(()=>resolve(false),1500);})
+      registry.get(registry.idFromName('global')).fetch(new Request('https://internal/prxy-status-session',{method:'POST',body:match[1]})).then(response=>response.status===204
+        ? {signedIn:true,allowAutoCloak:response.headers.get('X-Cosmic-Prxy-Allow-Auto-Cloak')==='1'}
+        : COSMIC_PRXY_SIGNED_OUT),
+      new Promise(resolve=>{timer=setTimeout(()=>resolve(COSMIC_PRXY_SIGNED_OUT),1500);})
     ]);
-  } catch (_) { return false; }
+  } catch (_) { return COSMIC_PRXY_SIGNED_OUT; }
   finally { clearTimeout(timer); }
 }
 function isCurrentCosmicPrxyTarget(target) {
@@ -11248,12 +11259,13 @@ async function handleCosmicPrxyStatusPage(request,env) {
   const ancestors=parents.length?[...parents,COSMIC_PRXY_CDN_ANCESTOR,COSMIC_PRXY_APP_ANCESTOR,...(wrapper?[wrapper.origin]:[])].join(' '):"'none'";
   headers['Content-Security-Policy']=`default-src 'none'; script-src 'nonce-${nonce}'; base-uri 'none'; form-action 'none'; frame-ancestors ${ancestors}`;
   if (request.method==='HEAD') return new Response(null,{headers});
-  const [signedIn,entry]=await Promise.all([hasCosmicPrxyStatusSession(request,env),hasValidEntrySession(request,env)]);
+  const [session,entry]=await Promise.all([readCosmicPrxyStatusSession(request,env),hasValidEntrySession(request,env)]);
+  const allowAutoCloak=session.signedIn && entry && session.allowAutoCloak;
   return new Response(`<!doctype html><meta charset="utf-8"><title>Cosmic session status</title><script nonce="${nonce}">
   if (window.parent !== window) window.addEventListener('message', event => {
     if (event.source !== window.parent || !${JSON.stringify(parents)}.includes(event.origin) ||
         event.data?.type !== 'cosmic-prxy-session-request') return;
-    window.parent.postMessage({type:'cosmic-prxy-session', signedIn:${signedIn}, entry:${entry}}, event.origin);
+    window.parent.postMessage({type:'cosmic-prxy-session', signedIn:${session.signedIn}, entry:${entry}, allowAutoCloak:${allowAutoCloak}}, event.origin);
   });
   </script>`,{headers});
 }

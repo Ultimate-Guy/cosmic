@@ -34,6 +34,15 @@ try{
   });
   await page.goto(origin);
   await page.getByRole('button',{name:'Open Cosmic developer commands'}).click();
+  const commandSearch=page.getByRole('searchbox',{name:'Search dev commands'});
+  assert.ok(await commandSearch.evaluate(el=>el===document.activeElement));
+  await commandSearch.fill('deliberately unmatched command');
+  await page.getByText('No matching commands.',{exact:true}).waitFor();
+  assert.equal(await page.locator('#cosmic-dev-panel .dev-command:visible').count(),0);
+  await commandSearch.fill('notice publishes');
+  assert.ok(await page.locator('#cosmic-dev-panel [data-command="/globalnotice"]').isVisible());
+  await commandSearch.fill('/GAMEHISTORY');
+  assert.equal(await page.locator('#cosmic-dev-panel .dev-command:visible').count(),1);
   await page.getByRole('button',{name:/\/gamehistory/}).click();
   await page.getByRole('button',{name:'Continue',exact:true}).click();
   const modal=page.locator('#cosmic-dev-info-modal');

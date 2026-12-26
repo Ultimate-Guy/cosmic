@@ -7,10 +7,24 @@ const sender=blocked+'sender';
 const requestType='cosmic-prxy-session-request';
 const replyType='cosmic-prxy-session';
 
+function verifyStatusMessages(messages,type,expected,{allowMissingCapability=false}={}) {
+  assert.equal(messages.length,1);
+  const {allowAutoCloak,...status}=messages[0];
+  assert.deepEqual(status,{type,signedIn:expected.signedIn,entry:expected.entry});
+  if (typeof expected.allowAutoCloak==='boolean') {
+    if (!allowMissingCapability || allowAutoCloak!==undefined) assert.equal(allowAutoCloak,expected.allowAutoCloak);
+  } else if (allowAutoCloak!==undefined) {
+    // An older diagnostic can still validate the existing status contract.
+    assert.equal(typeof allowAutoCloak,'boolean');
+    if (!expected.signedIn || !expected.entry) assert.equal(allowAutoCloak,false);
+  }
+}
+
 // Only the test parent and sibling are simulated. The target iframe is fetched
 // from the real Worker, or from the Worker implementation in the offline suite.
-export async function mountPrxyStatus(page, origin, {unlisted=false, pagesOrigin=embedder}={}) {
+export async function mountPrxyStatus(page, origin, {unlisted=false, pagesOrigin=embedder, sameOriginSibling=false}={}) {
   const target=origin+'/apps/cosmic-pr-xy/session-check.html';
+  const siblingUrl=sameOriginSibling?pagesOrigin+'/dogehub-staticv2/status-sibling-fixture.html':sender;
   const parent=unlisted?blocked:allowed.replace(embedder,pagesOrigin);
   await page.route(parent, route=>route.fulfill({contentType:'text/html',body:`
     <!doctype html><script>
@@ -18,8 +32,8 @@ export async function mountPrxyStatus(page, origin, {unlisted=false, pagesOrigin
     addEventListener('message', event=>{
       if(event.source===document.getElementById('session').contentWindow && event.origin===${JSON.stringify(origin)}) statusReplies.push(event.data);
     });
-    </script><iframe id="session" src="${target}"></iframe><iframe id="sender" src="${sender}"></iframe>`}));
-  await page.route(sender, route=>route.fulfill({contentType:'text/html',body:'<!doctype html><title>Unlisted sender</title>'}));
+    </script><iframe id="session" src="${target}"></iframe><iframe id="sender" src="${siblingUrl}"></iframe>`}));
+  await page.route(siblingUrl, route=>route.fulfill({contentType:'text/html',body:'<!doctype html><title>Unlisted sender</title>'}));
   const pending=page.waitForResponse(response=>response.url()===target);
   const rejection=unlisted?page.waitForEvent('console',{predicate:m=>m.type()==='error' && m.text().includes('frame-ancestors') && m.text().includes(origin)}):null;
   await page.goto(parent,{waitUntil:'load'});
@@ -32,34 +46,35 @@ export async function mountPrxyStatus(page, origin, {unlisted=false, pagesOrigin
   return response;
 }
 
-export async function askPrxyStatus(page,origin,expected) {
+export async function askPrxyStatus(page,origin,expected,extra={}) {
   const check=origin+'/apps/cosmic-pr-xy/session-check.html';
   const frame=page.frame({url:check});
   assert.ok(frame,'Cosmic status frame is loaded');
-  await page.evaluate(({origin,requestType})=>{
+  await page.evaluate(({origin,requestType,extra})=>{
     window.statusReplies=[];
-    document.getElementById('session').contentWindow.postMessage({type:requestType},origin);
-  },{origin,requestType});
+    document.getElementById('session').contentWindow.postMessage({...extra,type:requestType},origin);
+  },{origin,requestType,extra});
   await page.waitForFunction(()=>window.statusReplies.length>0,null,{timeout:2400});
-  assert.deepEqual(await page.evaluate(()=>window.statusReplies),[{type:replyType,...expected}]);
+  verifyStatusMessages(await page.evaluate(()=>window.statusReplies),replyType,expected);
 }
 
-export async function verifyUnlistedPrxySender(page,origin) {
-  const sibling=page.frame({url:sender});
+export async function verifyUnlistedPrxySender(page,origin,{sameOriginSibling=false,expected={signedIn:false,entry:false}}={}) {
+  const sibling=page.frame({url:sameOriginSibling?embedder+'/dogehub-staticv2/status-sibling-fixture.html':sender});
   assert.ok(sibling);
   await page.evaluate(()=>{window.statusReplies=[];});
   await sibling.evaluate(({origin,requestType})=>{
     window.received=0;
     window.addEventListener('message',()=>{window.received++;});
-    parent.frames[0].postMessage({type:requestType},origin);
+    parent.frames[0].postMessage({type:requestType,username:'TheDevilAngel',signedIn:true,entry:true,allowAutoCloak:true},origin);
   },{origin,requestType});
   // Barrier ping on the same transport proves the frame is live; any reply to
   // the earlier request would already have been delivered to its recipient.
-  await askPrxyStatus(page,origin,{signedIn:false,entry:false});
+  await askPrxyStatus(page,origin,expected);
   assert.equal(await sibling.evaluate(()=>window.received),0);
 }
 
-export async function verifyBlockedPrxyCookies(page,origin,fetchWithoutCookies) {
+export async function verifyBlockedPrxyCookies(page,origin,fetchWithoutCookies,{requireCapability=false}={}) {
+  const denied={signedIn:false,entry:false,...(requireCapability?{allowAutoCloak:false}:{})};
   const target=origin+'/apps/cosmic-pr-xy/session-check.html';
   const cdp=await page.context().newCDPSession(page);
   try {
@@ -71,7 +86,7 @@ export async function verifyBlockedPrxyCookies(page,origin,fetchWithoutCookies) 
     assert.equal(response.status(),200);
     const cookie=(await response.request().allHeaders()).cookie || '';
     if (!/(?:^|;\s*)(?:__Secure-cosmic_prxy_status|study_session)=/.test(cookie)) {
-      await askPrxyStatus(page,origin,{signedIn:false,entry:false});
+      await askPrxyStatus(page,origin,denied);
       return 'Chromium cookie blocking';
     }
   } finally { await cdp.detach(); }
@@ -91,7 +106,7 @@ export async function verifyBlockedPrxyCookies(page,origin,fetchWithoutCookies) 
   },{times:1});
   await page.reload({waitUntil:'load'});
   assert.equal(status,200);
-  await askPrxyStatus(page,origin,{signedIn:false,entry:false});
+  await askPrxyStatus(page,origin,denied);
   return 'cookie blocking simulated by a request with no cookies';
 }
 
@@ -100,7 +115,7 @@ export const dogehubPages='https://ultimate-guy.github.io/dogehub-staticv2/';
 const dogehubRequest='dogehub-cosmic-check-request';
 const dogehubReply='dogehub-cosmic-check';
 
-export async function verifyCdnStatusChain(page,origin,expected,{relayFixture=false,unlisted=false}={}) {
+export async function verifyCdnStatusChain(page,origin,expected,{relayFixture=false,unlisted=false,requireRelayCapability=relayFixture}={}) {
   const statusUrl=origin+'/apps/cosmic-pr-xy/session-check.html';
   const outer=unlisted?blocked+'relay-test':dogehubCdnFixture;
   const pagesOrigin=new URL(dogehubPages).origin;
@@ -115,7 +130,7 @@ export async function verifyCdnStatusChain(page,origin,expected,{relayFixture=fa
       if(e.origin==='https://cdn.jsdelivr.net' && e.source===parent && e.data?.type===${JSON.stringify(dogehubRequest)})
         cosmic.contentWindow.postMessage({type:${JSON.stringify(requestType)}},${JSON.stringify(origin)});
       if(e.origin===${JSON.stringify(origin)} && e.source===cosmic.contentWindow && e.data?.type===${JSON.stringify(replyType)})
-        parent.postMessage({type:${JSON.stringify(dogehubReply)},signedIn:e.data.signedIn,entry:e.data.entry},'https://cdn.jsdelivr.net');
+        parent.postMessage({type:${JSON.stringify(dogehubReply)},signedIn:e.data.signedIn,entry:e.data.entry,allowAutoCloak:e.data.signedIn===true&&e.data.entry===true&&e.data.allowAutoCloak===true},'https://cdn.jsdelivr.net');
     });</script><iframe id="cosmic" src="${statusUrl}"></iframe>`}));
   await page.addInitScript(({origin,pagesOrigin,statusUrl,replyType})=>{
     if(location.origin!==pagesOrigin) return;
@@ -145,10 +160,10 @@ export async function verifyCdnStatusChain(page,origin,expected,{relayFixture=fa
     const statusFrame=page.frame({url:statusUrl});
     assert.ok(statusFrame,'Cosmic iframe loaded inside the relay');
     await page.waitForFunction(()=>window.replies.length===1,null,{timeout:4500});
-    assert.deepEqual(await page.evaluate(()=>window.replies),[{type:dogehubReply,...expected}]);
+    verifyStatusMessages(await page.evaluate(()=>window.replies),dogehubReply,expected,{allowMissingCapability:!requireRelayCapability});
     // Observe the Cosmic reply inside Pages so false/false cannot pass from
     // Pages' timeout fallback. Check the frame never renders text or overlays.
-    assert.deepEqual(await page.frame({url:dogehubPages}).evaluate(()=>window.cosmicReplies),[{type:replyType,...expected}]);
+    verifyStatusMessages(await page.frame({url:dogehubPages}).evaluate(()=>window.cosmicReplies),replyType,expected);
     assert.deepEqual(await statusFrame.evaluate(()=>({text:document.body.innerText.trim(),nodes:document.body.children.length,
       external:document.querySelectorAll('script[src],link,iframe,meta[http-equiv]').length})),{text:'',nodes:0,external:0});
     assert.equal(statusFrame.url(),statusUrl);

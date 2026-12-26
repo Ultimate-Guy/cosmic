@@ -29,13 +29,60 @@ cancelled open leaves the original tab in place. The same sandbox rules apply
 in both popup modes; a Cosmic launcher already nested in another frame does
 not act as a top-level coordinator.
 
-Chromium protocol coverage is in
-`scripts/test-cosmic-prxy-parent-handoff-browser.mjs`. To check the reviewed
-DogeHub Worker module as well as the local fallback fixture, set
-`COSMIC_DOGEHUB_CANDIDATE_FILE` to the downloaded `release-worker.mjs` at PR #40
-commit `d8a9e62243c14ddf0534e3880d7a4c7322d74348`. This executes the actual
-companion CSP and relay with a simulated CDN child and accounts; it is not a
-live rollout check. Keep both changes on hold pending the release checks below.
+### Non-deploying staging test
+
+Use `scripts/test-cosmic-prxy-parent-handoff-browser.mjs` with
+`COSMIC_PRXY_WORKER_TEST_FILE` pointing at Cosmic's Wrangler `--dry-run`
+bundle. Set `COSMIC_DOGEHUB_CANDIDATE_DIR` to a directory containing the four
+reviewed files from DogeHub PR #40 at commit
+`4a289615d71d4eb6e39a8bec2c88eecc78200ddb`:
+
+- `workers/private-frame/release-worker.mjs` → `release-worker.mjs`
+- `cosmic-gate.js` and `index.html` → the same filenames
+- `scripts/cosmic-look.js` → `cosmic-look.js`
+
+The browser runs these exact Worker, Pages relay, sign-in gate, and Auto Cloak
+client files inside intercepted HTTPS origins. The account registry, CDN
+engine, and redirect destination are fixtures; no Cloudflare bindings, real
+credentials, or personal browser profiles are used. The runner signs in one
+fixture owner for each mode and an ordinary fixture account, saves a cloak
+and a custom Wisp choice, then restarts Chromium with those temporary profiles.
+It checks that the saved values and sign-in survive, the ordinary account
+doesn't trigger a handoff, and the original tab stays put on Cancel, when
+opening a popup returns null, or while the candidate engine mount is delayed.
+The other test cases cover denied/forged messages, exact sign-in return, and
+blocked forms. The
+upstream bundled settings test separately checks the actual Privacy control.
+`COSMIC_DOGEHUB_CANDIDATE_FILE` can still be used for the Worker-only fixture
+run. These checks are not evidence of production or real-account behavior.
+
+### Real-account staging prerequisites
+
+- An authorized operator needs a private staging Cosmic Worker and companion
+  Worker, and reviewed candidate Pages/CDN content. PR #40 still references
+  the production Cosmic origin and stable CDN `@main`; do not point a staging
+  run at production or publish the candidate to `@main` to make a test pass.
+  A private staging build must use its exact trusted origins and reviewed
+  assets consistently, or an approved origin-preserving test environment must
+  serve the candidate bytes privately. Do not add broad origin exceptions.
+- Use approved test bindings and secure credential provisioning or sign in
+  directly from an authorized staging browser. Use one eligible and one
+  ordinary account, with an existing **staging** profile from a prior run.
+  Do not export, import, clear, or transplant a production browser's cookies,
+  storage, or account tokens. Don't use an Entry approval password as an
+  account password. An account without Entry must still be denied.
+- Verify the exact Worker-root login return, actual Privacy visibility,
+  sign-in and persisted preferences in both saved modes. Hold the target
+  iframe before readiness to verify the original tab stays put; then resume
+  it and confirm the redirect. Repeat with the browser popup blocked and with
+  Cancel. Confirm a saved choice cannot trigger a popup or show the setting
+  for the ordinary account. Exercise a benign POST/GET fixture and require no
+  submission in the outer sandbox. Record outcomes without credentials.
+- Manual Cloudflare work remains: provisioning or uploading the two private
+  staging candidates with approved bindings, and separately deploying the
+  reviewed companion Worker after sign-off. A Cosmic merge or a DogeHub Pages
+  publish does not update the companion Worker. No production promotion until
+  both owners agree on the verified revisions and release order below.
 
 ## Native forms and sandbox review
 

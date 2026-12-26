@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
-import {readFile} from 'node:fs/promises';
+import {mkdtemp,readFile,rm} from 'node:fs/promises';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
 import {chromium} from 'playwright-core';
 
 const cosmic='https://cosmicv2.v75ultimate.workers.dev';
@@ -13,7 +15,12 @@ const google='https://www.google.com/';
 const ownerId='53fb61e5-95a1-4dc8-8c6c-68a3548fc279', otherId='cbcf1159-bcff-4269-9191-990102db68c1';
 const workerFile=process.env.COSMIC_PRXY_WORKER_TEST_FILE||'worker.js';
 const {default:worker}=await import('data:text/javascript;base64,'+(await readFile(workerFile)).toString('base64'));
-const candidateFile=process.env.COSMIC_DOGEHUB_CANDIDATE_FILE;
+const candidateDir=process.env.COSMIC_DOGEHUB_CANDIDATE_DIR;
+const candidateFile=candidateDir?join(candidateDir,'release-worker.mjs'):process.env.COSMIC_DOGEHUB_CANDIDATE_FILE;
+const relayOrigin='https://ultimate-guy.github.io';
+const candidateGate=candidateDir?await readFile(join(candidateDir,'cosmic-gate.js'),'utf8'):null;
+const candidateLook=candidateDir?await readFile(join(candidateDir,'cosmic-look.js'),'utf8'):null;
+const candidateRelay=candidateDir?await readFile(join(candidateDir,'index.html'),'utf8'):null;
 const candidate=candidateFile?(await import('data:text/javascript;base64,'+(await readFile(candidateFile)).toString('base64'))).default:null;
 const config={CDN_URL:target,ALLOWED_EMBED_ORIGIN:cosmic};
 let revoked=false;
@@ -68,10 +75,11 @@ if(candidate){
 const deniedPost=await worker.fetch(new Request(check+'?parent-handoff=1',{method:'POST',headers:{Origin:wrapper}}),env);
 assert.equal(deniedPost.status,403);
 assert.equal(deniedPost.headers.get('access-control-allow-origin'),null);
-const browser=await chromium.launch({headless:true,executablePath:process.env.CHROME_PATH,args:['--no-sandbox']});
+const launch={headless:true,executablePath:process.env.CHROME_PATH,args:['--no-sandbox']};
+const browser=await chromium.launch(launch);
 try{
-  async function setup({username='TheDevilAngel',withEntry=true}={}){
-    const context=await browser.newContext();
+  async function setup({username='TheDevilAngel',withEntry=true,profile,fullChain=false,firstUrl=app,delayShell}={}){
+    const context=profile?await chromium.launchPersistentContext(profile,{...launch,serviceWorkers:'block'}):await browser.newContext();
     await context.addInitScript(()=>{
       if(window===window.top&&location.hostname==='cosmicv2.v75ultimate.workers.dev')localStorage.setItem('cosmicDeviceIdV1','a'.repeat(32));
       window.parentReplies=[];
@@ -79,7 +87,7 @@ try{
         if(e.data?.type==='dogehub-cloak-parent-result'||e.data?.type==='dogehub-cloak-result')window.parentReplies.push(e.data.status);
       });
     });
-    if(withEntry)await context.addCookies([{name:'study_session',value:entry,url:cosmic,httpOnly:true,secure:true,sameSite:'None'}]);
+    if(withEntry)await context.addCookies([{name:'study_session',value:entry,url:cosmic,expires:Math.floor(Date.now()/1000)+3600,httpOnly:true,secure:true,sameSite:'None'}]);
     if(username)await context.addCookies([{name:'__Secure-cosmic_prxy_status',value:await statusCookie(username),domain:new URL(cosmic).hostname,path:new URL(check).pathname,httpOnly:true,secure:true,sameSite:'None'}]);
     const checks=[],shells=[],forms=[];
     await context.route('**/*',async route=>{
@@ -100,6 +108,21 @@ try{
         if(url.href===shell)shells.push(url.href);
         return send(candidate?(url.href===shell?candidateShell:candidateRoot).clone():fixtureWrapper(url));
       }
+      if(fullChain && url.href===relayOrigin+'/dogehub-staticv2/'){
+        return route.fulfill({contentType:'text/html; charset=utf-8',body:candidateRelay});
+      }
+      if(fullChain && url.origin===cdn){
+        if(url.pathname.endsWith('/index.svg'))return route.fulfill({contentType:'text/html; charset=utf-8',body:`
+          <div id="cosmic-gate"><p id="cg-status"></p><a id="cg-continue">Continue with Cosmic</a></div><main id="root"></main>
+          <script src="./cosmic-gate.js"></script><script src="./cosmic-look.js"></script>`});
+        if(url.pathname.endsWith('/cosmic-gate.js'))return route.fulfill({contentType:'text/javascript',body:candidateGate});
+        if(url.pathname.endsWith('/cosmic-look.js'))return route.fulfill({contentType:'text/javascript',body:candidateLook});
+        if(url.pathname.endsWith('/UqXob4bh.js')){
+          if(new URL(req.frame().url()).searchParams.get('cosmic_cloak_shell')==='1' && delayShell)await delayShell;
+          return route.fulfill({contentType:'text/javascript',body:'const fixture=document.createElement("p");fixture.textContent="Fixture engine mounted";document.getElementById("root").append(fixture);'});
+        }
+        return route.abort();
+      }
       if(url.origin===cdn){
         if(url.pathname==='/cosmic-form-fixture'){
           forms.push({method:req.method(),data:req.method()==='GET'?url.searchParams.get('sample'):new URLSearchParams(req.postData()).get('sample')});
@@ -113,9 +136,9 @@ try{
       if(url.href===google)return route.fulfill({contentType:'text/html',body:'<h1>Redirect destination</h1>'});
       return route.abort();
     });
-    const page=await context.newPage();
+    const page=context.pages()[0]||await context.newPage();
     page.on('pageerror',error=>console.error('Page error:',error.message));
-    await page.goto(app);
+    await page.goto(firstUrl);
     const wrap=page.frame({url:wrapper+'/'});
     assert.ok(wrap);
     const child=()=>wrap.childFrames().find(frame=>frame.url().startsWith(cdn));
@@ -182,9 +205,12 @@ try{
     }else if(kind==='cancelled')await t.cancel.click();
     else {
       const [popup]=await Promise.all([t.page.waitForEvent('popup'),t.open.click()]);
+      const child=popup.frameLocator('#cosmic-cloak-worker').frameLocator('#appframe');
+      // Exercise close/revocation after the shell attaches, not a race with
+      // the separate opening authorization check.
+      await child.getByText('Fixture launcher').waitFor();
       if(kind==='closed')await popup.close();
       else{
-        const child=popup.frameLocator('#cosmic-cloak-worker').frameLocator('#appframe');
         revoked=true;
         await child.locator('body').evaluate((el,target)=>parent.postMessage({type:'dogehub-cloak-app-ready'},target),wrapper);
       }
@@ -263,5 +289,97 @@ try{
   await login.page.getByLabel('Password').fill('fixture');
   await Promise.all([login.page.waitForURL(wrapper+'/'),login.page.getByRole('button',{name:'Log in',exact:true}).click()]);
   await login.context.close();
+  if(candidateDir){
+    await browser.close();
+    // Only temporary test profiles are used. Preserve their sign-in cookie and
+    // saved options across Chrome restarts; never open a real user's profile.
+    async function preferences(frame,mode){
+      return frame.evaluate(async mode=>{
+        const db=await new Promise((resolve,reject)=>{
+          const r=indexedDB.open('dub-opt');r.onerror=()=>reject(r.error);r.onsuccess=()=>resolve(r.result);
+        });
+        try{return await new Promise((resolve,reject)=>{
+          const tx=db.transaction('kv',mode?'readwrite':'readonly'),store=tx.objectStore('kv'),request=store.get('options');
+          let value;
+          request.onsuccess=()=>{
+            value=request.result;
+            if(mode){value={...value,cosmicCloakMode:mode,wServer:'wss://profile-fixture.invalid/sync/'};store.put(value,'options');}
+          };
+          tx.oncomplete=()=>resolve(value);tx.onerror=()=>reject(tx.error);
+        });}finally{db.close();}
+      },mode);
+    }
+    for(const [label,mode,username] of [['eligible blank','blank','TheDevilAngel'],['eligible blob','blob','TheDevilAngel'],['ordinary','blank','Other']]){
+      const profile=await mkdtemp(join(tmpdir(),'cosmic-stage-fixture-'));
+      let current;
+      let release;
+      try{
+        current=await setup({profile,fullChain:true,username:null});
+        const loginLink=current.child().getByRole('link',{name:'Continue with Cosmic'});
+        await loginLink.waitFor();
+        assert.equal(new URL(await loginLink.getAttribute('href')).searchParams.get('return'),wrapper+'/');
+        await loginLink.click();
+        await current.page.getByLabel('Username').fill(username);
+        await current.page.getByLabel('Password').fill('fixture');
+        await Promise.all([current.page.waitForURL(wrapper+'/'),current.page.getByRole('button',{name:'Log in',exact:true}).click()]);
+        await current.page.goto(app);
+        const oldChild=current.page.frameLocator('#appframe').frameLocator('#appframe');
+        await oldChild.getByText('Fixture engine mounted').waitFor();
+        const saved=await preferences(current.page.frames().find(frame=>frame.url().startsWith(target)),mode);
+        await current.context.close();current=null;
+        const waitForMount=new Promise(resolve=>{release=resolve;});
+        current=await setup({profile,fullChain:true,username:null,withEntry:false,delayShell:waitForMount});
+        const engine=current.child();
+        await engine.getByText('Fixture engine mounted').waitFor();
+        assert.deepEqual(await preferences(engine),saved);
+        const allowed=label!=='ordinary';
+        assert.equal(await engine.evaluate(()=>window.__COSMIC_ALLOW_AUTO_CLOAK__),allowed);
+        if(!allowed){
+          // Barrier: the same old saved mode allowed both eligible fixtures;
+          // the actual candidate client must not ask Cosmic for this account.
+          await current.page.waitForTimeout(500);
+          assert.deepEqual(current.checks,[]);
+          assert.equal(await current.prompt.isVisible(),false);
+          assert.equal(current.context.pages().length,1);
+        }else{
+          await current.waitResult('prompted');
+          await current.cancel.click();
+          await current.waitResult('cancelled');
+          assert.equal(current.page.url(),app);
+          assert.equal(current.context.pages().length,1);
+
+          await current.page.reload();
+          await current.open.waitFor();
+          // Model the browser returning null for a blocked popup, without
+          // persisting any changes to the profile or platform settings.
+          await current.page.evaluate(()=>{window.open=()=>null;});
+          await current.open.click();
+          await current.page.frame({url:wrapper+'/'}).waitForFunction(()=>window.parentReplies?.includes('blocked'));
+          assert.equal(current.page.url(),app);
+          assert.equal(current.context.pages().length,1);
+
+          current.checks.length=0;
+          await current.page.reload();
+          await current.open.waitFor();
+          const [popup]=await Promise.all([current.page.waitForEvent('popup'),current.open.click()]);
+          await popup.waitForURL(mode==='blank'?'about:blank':/^blob:/);
+          const child=popup.frameLocator('#cosmic-cloak-worker').frameLocator('#appframe');
+          await child.getByText('Opening Cosmic Pr-xy...',{exact:true}).waitFor();
+          assert.equal(current.page.url(),app,'the real candidate gate has not mounted the engine yet');
+          assert.deepEqual(current.checks,[true,true]);
+          release();
+          await child.getByText('Fixture engine mounted').waitFor();
+          await current.page.waitForURL(google);
+          assert.deepEqual(current.checks,[true,true,true]);
+          assert.equal(await popup.evaluate(()=>window.opener===null),true);
+        }
+        console.log(`PASS retained fixture profile (${label}): signed-in Pages relay, exact Worker-root return, saved preferences, and account-scoped handoff.`);
+      }finally{
+        release?.();
+        await current?.context.close();
+        await rm(profile,{recursive:true,force:true});
+      }
+    }
+  }
   console.log(`Pr-xy top-level handoff passed in Chromium (${candidate?'reviewed DogeHub Worker candidate':'companion protocol fixture'}): both modes, user gesture, forgery, denial, sign-out, blocked/closed/cancelled popup, in-frame form policy, official Apps, and exact sign-in return.`);
 } finally {await browser.close();}

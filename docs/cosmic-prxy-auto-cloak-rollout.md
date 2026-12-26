@@ -37,6 +37,30 @@ commit `d8a9e62243c14ddf0534e3880d7a4c7322d74348`. This executes the actual
 companion CSP and relay with a simulated CDN child and accounts; it is not a
 live rollout check. Keep both changes on hold pending the release checks below.
 
+## Native forms and sandbox review
+
+Chromium exercises a native GET and POST using a trusted click in the chain
+`About:Blank or Blob → Cosmic sandbox → DogeHub Worker → CDN iframe`. The
+inner iframe has `allow-forms`, but the Cosmic sandbox does not. Chromium
+reports the inherited restriction and no form request reaches the test
+endpoint. The ordinary Cosmic embed also blocks native form submission. As a
+control, direct navigation to the same DogeHub Worker (without the Cosmic
+ancestor) delivers both methods and the fixture data. This tests browser
+sandbox enforcement with a simulated CDN document, not forms on live sites.
+The click-to-sign-in link still returns to the exact Worker root; the password
+form is served by Cosmic at the top level, outside these sandboxes.
+
+Adding `allow-forms` to the outer popup would enable submissions throughout
+that descendant chain wherever the other sandbox and CSP rules permit. It
+would not grant cross-origin response access, popup permission, or unrestricted
+top navigation, but it would allow requests carrying form data to be sent and
+could trigger state changes even when the response can't be read. The outer
+page's `form-action 'none'` does not protect separate descendant documents.
+No sandbox or CSP was relaxed. If native forms are later approved, keep any
+permission change scoped to the intended surface, confirm accepted destinations
+and CSRF protections, and test GET/POST and frame versus top-level targets in
+staging before release.
+
 ## Release order and gates
 
 1. Review and test the Cosmic change and DogeHub candidate independently. A

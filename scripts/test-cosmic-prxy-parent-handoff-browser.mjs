@@ -81,7 +81,7 @@ try{
     });
     if(withEntry)await context.addCookies([{name:'study_session',value:entry,url:cosmic,httpOnly:true,secure:true,sameSite:'None'}]);
     if(username)await context.addCookies([{name:'__Secure-cosmic_prxy_status',value:await statusCookie(username),domain:new URL(cosmic).hostname,path:new URL(check).pathname,httpOnly:true,secure:true,sameSite:'None'}]);
-    const checks=[],shells=[];
+    const checks=[],shells=[],forms=[];
     await context.route('**/*',async route=>{
       const req=route.request(),url=new URL(req.url());
       const send=async res=>route.fulfill({status:res.status,headers:Object.fromEntries(res.headers),body:Buffer.from(await res.arrayBuffer())});
@@ -101,8 +101,14 @@ try{
         return send(candidate?(url.href===shell?candidateShell:candidateRoot).clone():fixtureWrapper(url));
       }
       if(url.origin===cdn){
+        if(url.pathname==='/cosmic-form-fixture'){
+          forms.push({method:req.method(),data:req.method()==='GET'?url.searchParams.get('sample'):new URLSearchParams(req.postData()).get('sample')});
+          return route.fulfill({contentType:'text/html',body:'<p>Fixture form received</p>'});
+        }
         const returning=cosmic+'/apps/cosmic-pr-xy/login.html?'+new URLSearchParams({return:wrapper+'/'});
-        return route.fulfill({contentType:'text/html',body:`<!doctype html><a target="_top" href="${returning}">Continue with Cosmic</a><p>Fixture launcher</p>`});
+        return route.fulfill({contentType:'text/html',body:`<!doctype html><a target="_top" href="${returning}">Continue with Cosmic</a><p>Fixture launcher</p>
+          <form action="/cosmic-form-fixture" method="post"><input type="hidden" name="sample" value="post-fixture"><button>Submit fixture POST</button></form>
+          <form action="/cosmic-form-fixture" method="get"><input type="hidden" name="sample" value="get-fixture"><button>Submit fixture GET</button></form>`});
       }
       if(url.href===google)return route.fulfill({contentType:'text/html',body:'<h1>Redirect destination</h1>'});
       return route.abort();
@@ -119,7 +125,7 @@ try{
     const open=page.getByRole('button',{name:'Open Cosmic Pr-xy',exact:true});
     const cancel=page.getByRole('button',{name:'Cancel',exact:true});
     assert.equal(await page.locator('#appframe').getAttribute('sandbox'),'allow-scripts allow-same-origin allow-top-navigation-by-user-activation');
-    return {context,page,wrap,child,requestMode,waitResult,prompt,open,cancel,checks,shells};
+    return {context,page,wrap,child,requestMode,waitResult,prompt,open,cancel,checks,shells,forms};
   }
   for(const mode of ['blank','blob']){
     const t=await setup();
@@ -156,6 +162,16 @@ try{
     await t.page.waitForURL(google);
     assert.deepEqual(t.checks,[true,true,true]);
     assert.equal(await popup.evaluate(()=>window.opener===null),true);
+    assert.match(await popupFrame.locator('#appframe').getAttribute('sandbox'),/\ballow-forms\b/);
+    // The trusted click is real, but the outer popup sandbox is inherited by
+    // the CDN child. Check Chromium's denial as well as zero network traffic.
+    for(const method of ['POST','GET']){
+      await Promise.all([
+        popup.waitForEvent('console',{predicate:msg=>/blocked form submission.*allow-forms/i.test(msg.text()),timeout:8000}),
+        popupChild.getByRole('button',{name:'Submit fixture '+method}).click()
+      ]);
+    }
+    assert.deepEqual(t.forms,[],`${mode} must not send a native form request through the outer sandbox`);
     await t.context.close();
   }
   for(const kind of ['blocked','cancelled','closed','revoked']){
@@ -204,6 +220,25 @@ try{
   assert.equal(kept.isClosed(),false);
   assert.equal(await fallback.page.getByRole('link',{name:'Continue to Google'}).getAttribute('href'),google);
   await fallback.context.close();
+  // The ordinary Cosmic embed also keeps the same inherited restriction.
+  const ordinaryEmbed=await setup();
+  await Promise.all([
+    ordinaryEmbed.page.waitForEvent('console',{predicate:msg=>/blocked form submission.*allow-forms/i.test(msg.text()),timeout:8000}),
+    ordinaryEmbed.child().getByRole('button',{name:'Submit fixture POST'}).click()
+  ]);
+  assert.deepEqual(ordinaryEmbed.forms,[]);
+  await ordinaryEmbed.context.close();
+  // Control: navigate directly to the companion so there is no Cosmic outer
+  // sandbox. Its existing inner allow-forms must send both fixture requests.
+  const directForms=await setup();
+  for(const method of ['POST','GET']){
+    await directForms.page.goto(wrapper+'/');
+    const child=directForms.page.frameLocator('#appframe');
+    await child.getByRole('button',{name:'Submit fixture '+method}).click();
+    await child.getByText('Fixture form received').waitFor();
+  }
+  assert.deepEqual(directForms.forms,[{method:'POST',data:'post-fixture'},{method:'GET',data:'get-fixture'}]);
+  await directForms.context.close();
   const login=await setup({username:null});
   await login.page.goto(wrapper+'/');
   const direct=login.page.frame({url:new RegExp('^'+cdn)});
@@ -213,5 +248,5 @@ try{
   await login.page.getByLabel('Password').fill('fixture');
   await Promise.all([login.page.waitForURL(wrapper+'/'),login.page.getByRole('button',{name:'Log in',exact:true}).click()]);
   await login.context.close();
-  console.log(`Pr-xy top-level handoff passed in Chromium (${candidate?'reviewed DogeHub Worker candidate':'companion protocol fixture'}): both modes, user gesture, forgery, denial, sign-out, blocked/closed/cancelled popup and exact sign-in return.`);
+  console.log(`Pr-xy top-level handoff passed in Chromium (${candidate?'reviewed DogeHub Worker candidate':'companion protocol fixture'}): both modes, user gesture, forgery, denial, sign-out, blocked/closed/cancelled popup, in-frame form policy, and exact sign-in return.`);
 } finally {await browser.close();}

@@ -60,7 +60,15 @@ try{
   r=await get('/apps/cosmic-pr-xy/session-check.html',{headers:{Origin:'https://ultimate-guy.github.io'}});
   assert.equal(r.status,200);assert.equal(r.headers.get('access-control-allow-origin'),null);
   assert.match(r.headers.get('content-security-policy'),/; frame-ancestors https:\/\/ultimate-guy\.github\.io https:\/\/cdn\.jsdelivr\.net https:\/\/cosmicv2\.v75ultimate\.workers\.dev https:\/\/companion\.test$/);
-  assert.match(await r.text(),/signedIn:false, entry:false/);
+  assert.match(await r.text(),/signedIn:false, entry:false, allowAutoCloak:false/);
+  const check='/apps/cosmic-pr-xy/session-check.html';
+  r=await get(check+'?parent-handoff=1',{method:'POST',headers:{Origin:'https://companion.test'}});
+  assert.equal(r.status,403,'the embedded Worker cannot call the parent entitlement check');
+  assert.equal(r.headers.get('access-control-allow-origin'),null);
+  r=await get(check+'?parent-handoff=1',{method:'POST',headers:{Origin:base}});
+  assert.equal(r.status,200);
+  assert.equal(r.headers.get('set-cookie'),null,'the entitlement check must not clear or reissue a status cookie');
+  assert.deepEqual(await r.json(),{allowAutoCloak:false});
   const fixedDogeHub='https://cdn.jsdelivr.net/gh/Ultimate-Guy/dogehub-staticv2@ed711ffd25eac12377e9b64b7a4d463291600981/index.svg';
   const pinnedLaunch='/apps/app.html?'+new URLSearchParams({url:fixedDogeHub,name:'Cosmic Pr-xy'});
   r=await get(pinnedLaunch);assert.equal(r.status,200);
@@ -91,7 +99,18 @@ try{
   assert.deepEqual(gamesControl(launchHtml),expectedControl);
   assert.match(launchHtml,/src="https:\/\/companion\.test\/"/);
   assert.match(launchHtml,/sandbox="allow-scripts allow-same-origin allow-top-navigation-by-user-activation"/);
-  assert.doesNotMatch(launchHtml,/cloak|cosmic-site|http-equiv|<script[^>]+src=/i);
+  // The launcher intentionally has one new nonce-backed handoff. Check its
+  // actual script elements; popup markup inside the JS is not page markup.
+  const scripts=[...launchHtml.matchAll(/<script\b([^>]*)>[\s\S]*?<\/script>/gi)];
+  const csp=r.headers.get('content-security-policy');
+  const launcherNonce=csp.match(/script-src 'nonce-([^']+)'/)?.[1];
+  assert.ok(launcherNonce);
+  assert.deepEqual(scripts.map(([,attributes])=>attributes.replace(` nonce="${launcherNonce}"`,'')),[
+    ' data-dogehub-return',' data-cosmic-games-button',' data-cosmic-prxy-parent-handoff'
+  ]);
+  assert.ok(scripts.every(([,attributes])=>attributes.includes(` nonce="${launcherNonce}"`)));
+  assert.doesNotMatch(launchHtml.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,''),/cosmic-site|http-equiv/i);
+  assert.ok(csp.split(';').map(part=>part.trim()).includes('connect-src '+base+check));
   r=await get('/apps/app.html?url='+encodeURIComponent('https://cosmicpr0xy.p-5778.workers.dev/')+'&name=Cosmic+Pr-xy');
   assert.equal(r.status,200);
   const oldLaunch=await r.text();
@@ -106,6 +125,8 @@ try{
   r=await get('/api/entry-auth',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({code:'test-entry-only',admin_password:'test-owner-only'})});
   assert.equal(r.status,200);const cookie=r.headers.get('set-cookie').split(';')[0];
   r=await get('/',{headers:{cookie}});assert.match(await r.text(),/cc-root/,'signed Entry session still opens real home');
+  r=await get(check+'?parent-handoff=1',{method:'POST',headers:{Origin:base,cookie}});
+  assert.deepEqual(await r.json(),{allowAutoCloak:false},'Entry alone cannot authorize Auto Cloak');
   for(const path of ['/pages/lessons/lessons','/pages/lessons/lessons.html']) {
     r=await get(path,{headers:{cookie}});
     assert.equal(r.status,200);

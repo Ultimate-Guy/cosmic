@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { DatabaseSync } from 'node:sqlite';
 import { readFile } from 'node:fs/promises';
 import { chromium } from 'playwright-core';
 import {askPrxyStatus,mountPrxyStatus,verifyBlockedPrxyCookies,verifyCdnStatusChain,verifyDirectCdnStatusIgnored,verifyUnlistedPrxySender} from './test-cosmic-prxy-status-harness.mjs';
@@ -17,9 +18,18 @@ const current=allowed.replace('@main','@ed711ffd25eac12377e9b64b7a4d463291600981
 const companion='https://cosmic-wrapper.test/';
 const username='Cosmic fixture', password='fixture-only-password', token='fixture-only-account-token';
 const statusId='cbcf1159-bcff-4269-9191-990102db68c1';
-let revoked=false;
+const owner='TheDevilAngel',ownerId='53fb61e5-95a1-4dc8-8c6c-68a3548fc279';
 const workerSource=await readFile('worker.js');
-const worker=(await import('data:text/javascript;base64,'+workerSource.toString('base64'))).default;
+const {default:worker,UsernameRegistry}=await import('data:text/javascript;base64,'+workerSource.toString('base64'));
+const sql=new DatabaseSync(':memory:');
+sql.exec('CREATE TABLE accounts(username TEXT PRIMARY KEY); CREATE TABLE account_sessions(id TEXT PRIMARY KEY,username TEXT,revoked_at INTEGER)');
+for(const [name,id] of [[username,statusId],[owner,ownerId]]){
+  sql.prepare('INSERT INTO accounts VALUES (?)').run(name.toLowerCase());
+  sql.prepare('INSERT INTO account_sessions VALUES (?,?,NULL)').run(id,name.toLowerCase());
+}
+const registryStatus=request=>UsernameRegistry.prototype.prxyStatusSession.call({state:{storage:{
+  sql:{exec:(query,...params)=>({toArray:()=>sql.prepare(query).all(...params)})}
+}}},request);
 const publicFiles=new Set([loginPath.slice(0,-5),'/apps/cosmic-pr-xy/login.js','/apps/cosmic-pr-xy/login.css']);
 const calls=[];
 const env={
@@ -35,8 +45,7 @@ const env={
     const url=new URL(request.url);
     if(url.pathname==='/prxy-status-session') {
       assert.equal(url.origin,'https://internal');
-      assert.equal(await request.text(),statusId);
-      return new Response(null,{status:revoked?404:204});
+      return registryStatus(request);
     }
     assert.equal(url.origin,origin);
     if(url.pathname==='/site-ban-check') return Response.json({ok:true,banned:false});
@@ -46,11 +55,11 @@ const env={
       const body=await request.json();
       assert.deepEqual(Object.keys(body).sort(),['password','username']);
       if(body.username==='Awaiting approval') return Response.json({ok:true,pending:true},{status:202});
-      if(body.username!==username || body.password!==password) return Response.json({ok:false,error:'invalid-credentials'},{status:401});
-      return Response.json({ok:true,username,account_token:token,session:{id:statusId}});
+      if(![username,owner].includes(body.username) || body.password!==password) return Response.json({ok:false,error:'invalid-credentials'},{status:401});
+      return Response.json({ok:true,username:body.username,account_token:token,session:{id:body.username===owner?ownerId:statusId}});
     }
     assert.equal(url.pathname,'/profile');
-    assert.equal(url.searchParams.get('username'),username);
+    assert.ok([username,owner].includes(url.searchParams.get('username')));
     assert.equal(request.headers.get('Authorization'),'Bearer '+token);
     return Response.json({ok:true,profile:{}});
   }})}
@@ -300,9 +309,9 @@ try {
       assert.ok(!statusCookie.value.includes(token));
     }
     await mountPrxyStatus(page,origin);
-    await askPrxyStatus(page,origin,{signedIn,entry});
-    if (!signedIn) await verifyUnlistedPrxySender(page,origin);
-    if (signedIn && entry) await verifyBlockedPrxyCookies(page,origin,url=>worker.fetch(new Request(url),env));
+    await askPrxyStatus(page,origin,{signedIn,entry,allowAutoCloak:false},{username:owner,allowAutoCloak:true,entry:true});
+    if (!signedIn) await verifyUnlistedPrxySender(page,origin,{expected:{signedIn:false,entry:false,allowAutoCloak:false}});
+    if (signedIn && entry) await verifyBlockedPrxyCookies(page,origin,url=>worker.fetch(new Request(url),env),{requireCapability:true});
     if (signedIn && !entry) {
       // A forged proof and a valid proof for a revoked session both fail closed.
       const path=origin+'/apps/cosmic-pr-xy/session-check.html';
@@ -310,23 +319,69 @@ try {
       const tampered=cookie.value.replace(/\.([A-Za-z0-9_-])([A-Za-z0-9_-]{42})$/,(_,first,rest)=>'.'+(first==='a'?'b':'a')+rest);
       await page.context().addCookies([{...cookie,value:tampered}]);
       await page.reload({waitUntil:'load'});
-      await askPrxyStatus(page,origin,{signedIn:false,entry:false});
+      await askPrxyStatus(page,origin,{signedIn:false,entry:false,allowAutoCloak:false});
       await page.context().addCookies([cookie]);
-      revoked=true;
+      sql.prepare('UPDATE account_sessions SET revoked_at=1 WHERE id=?').run(statusId);
       await page.reload({waitUntil:'load'});
-      await askPrxyStatus(page,origin,{signedIn:false,entry:false});
-      revoked=false;
+      await askPrxyStatus(page,origin,{signedIn:false,entry:false,allowAutoCloak:false});
+      sql.prepare('UPDATE account_sessions SET revoked_at=NULL WHERE id=?').run(statusId);
       await page.goto(origin+loginPath);
       assert.equal(await page.evaluate(async path=>(await fetch(path,{method:'POST'})).status,path),204);
       assert.ok(!(await page.context().cookies(path)).some(c=>c.name===cookie.name));
     }
     await page.close();
   }
+  const noEntryOwner=await open();
+  await noEntryOwner.goto(origin+loginPath);
+  await submit(noEntryOwner,owner,password);
+  await noEntryOwner.getByRole('link',{name:'Open Cosmic Entry'}).waitFor();
+  await mountPrxyStatus(noEntryOwner,origin);
+  await askPrxyStatus(noEntryOwner,origin,{signedIn:true,entry:false,allowAutoCloak:false});
+  await noEntryOwner.close();
+
   const chain=await open({entry:true});
   await chain.goto(origin+loginPath);
-  await submit(chain,username,password);
+  await submit(chain,owner,password);
   await chain.waitForURL(canonical);
-  await verifyCdnStatusChain(chain,origin,{signedIn:true,entry:true},{relayFixture:true});
+  await verifyCdnStatusChain(chain,origin,{signedIn:true,entry:true,allowAutoCloak:true},{relayFixture:true});
+  await mountPrxyStatus(chain,origin,{sameOriginSibling:true});
+  await verifyUnlistedPrxySender(chain,origin,{sameOriginSibling:true,expected:{signedIn:true,entry:true,allowAutoCloak:true}});
+  // Keep the profile and Entry cookie, but serve a correctly signed proof
+  // whose status lifetime has elapsed. This is distinct from tampering.
+  const statusUrl=origin+'/apps/cosmic-pr-xy/session-check.html';
+  const originalCookie=(await chain.context().cookies(statusUrl)).find(item=>item.name==='__Secure-cosmic_prxy_status');
+  const realTime=Date.now;
+  let oldLogin;
+  try{
+    Date.now=()=>realTime()-31*24*60*60*1000;
+    oldLogin=await worker.fetch(new Request(origin+'/api/accounts/login',{method:'POST',headers:{Origin:origin,'Content-Type':'application/json','X-Cosmic-Device':'a'.repeat(32)},body:JSON.stringify({username:owner,password})}),env);
+  }finally{Date.now=realTime;}
+  const expired=oldLogin.headers.get('set-cookie').match(/__Secure-cosmic_prxy_status=([^;]+)/)?.[1];
+  assert.ok(expired);
+  await chain.context().addCookies([{...originalCookie,value:expired}]);
+  await chain.reload({waitUntil:'load'});
+  await askPrxyStatus(chain,origin,{signedIn:false,entry:true,allowAutoCloak:false},{username:owner,allowAutoCloak:true});
+  await chain.context().addCookies([originalCookie]);
+  sql.prepare('UPDATE account_sessions SET revoked_at=1 WHERE id=?').run(ownerId);
+  await chain.reload({waitUntil:'load'});
+  await askPrxyStatus(chain,origin,{signedIn:false,entry:true,allowAutoCloak:false});
+  sql.prepare('UPDATE account_sessions SET revoked_at=NULL WHERE id=?').run(ownerId);
+  // A valid owner session cannot compensate for a correctly signed but
+  // expired Entry cookie, even when the client claims both are valid.
+  const originalEntry=(await chain.context().cookies(origin)).find(item=>item.name==='study_session');
+  let oldEntry;
+  try{
+    Date.now=()=>realTime()-366*24*60*60*1000;
+    oldEntry=await worker.fetch(new Request(origin+'/api/entry-auth',{
+      method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({code:env.ENTRY_ACCESS_CODE,admin_password:env.COSMIC_ADMIN_PASSWORD})
+    }),env);
+  }finally{Date.now=realTime;}
+  const expiredEntry=oldEntry.headers.get('set-cookie').match(/^study_session=([^;]+)/)?.[1];
+  assert.ok(expiredEntry);
+  await chain.context().addCookies([{...originalEntry,value:expiredEntry}]);
+  await chain.reload({waitUntil:'load'});
+  await askPrxyStatus(chain,origin,{signedIn:true,entry:false,allowAutoCloak:false},{username:owner,entry:true,allowAutoCloak:true});
   await verifyDirectCdnStatusIgnored(chain,origin);
   await chain.close();
   const deniedFrame=await open();
@@ -334,5 +389,5 @@ try {
   assert.equal(deniedFrame.frame({url:origin+'/apps/cosmic-pr-xy/session-check.html'}),null);
   await deniedFrame.close();
   assert.equal(nonCosmicCredentialRequests,0);
-  console.log('Pr-xy browser checks passed: sign-in and Entry, return restrictions, iframe handoff, CDN CORS, status-only replies, cookie blocking, and revoked or forged status cookies.');
+  console.log('Pr-xy browser checks passed: sign-in and Entry, return restrictions, iframe handoff, CDN CORS, status-only replies, cookie blocking, and account-scoped capability (including forged claims, revocation, and expired session/Entry).');
 } finally { await browser.close(); }

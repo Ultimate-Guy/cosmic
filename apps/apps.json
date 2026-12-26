@@ -15,6 +15,34 @@
     "featured": true
   },
   {
+    "name": "Krillion.io",
+    "description": "Open the official Krillion in Cosmic Pr-xy. Copy its address and paste it into the Pr-xy address bar.",
+    "path": "/apps/cosmic-pr-xy/embed",
+    "entry": "?game=krillion",
+    "icon": "fas fa-gamepad",
+    "category": "Games",
+    "tags": [
+      "daily",
+      "word game",
+      "official"
+    ],
+    "featured": false
+  },
+  {
+    "name": "NoKrillion (Official)",
+    "description": "Open NoKrillion on PlayDaily in Cosmic Pr-xy. Copy its address and paste it into the Pr-xy address bar.",
+    "path": "/apps/cosmic-pr-xy/embed",
+    "entry": "?game=nokrillion",
+    "icon": "fas fa-gamepad",
+    "category": "Games",
+    "tags": [
+      "daily",
+      "word game",
+      "official"
+    ],
+    "featured": false
+  },
+  {
     "name": "Cosmic AI",
     "description": "AI chat styled to match Cosmic.",
     "path": "https://ultimate-guy.github.io/goated-ai/",

@@ -7,10 +7,15 @@ import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {chromium} from 'playwright-core';
 import {acquireLiveSessionCookie} from './cosmic-live-session.mjs';
+import {verifyCdnStatusChain} from './test-cosmic-prxy-status-harness.mjs';
 
 import {reviewedPrxyCdnUrl} from './cosmic-prxy-reviewed-cdn.mjs';
 
 const deployed=process.env.COSMIC_ROOK_DEPLOYED==='true';
+const checkCapability=process.env.COSMIC_PRXY_CHECK_AUTO_CLOAK==='true';
+const requireRelayCapability=process.env.COSMIC_PRXY_REQUIRE_RELAY_CAPABILITY==='true';
+if ((checkCapability || requireRelayCapability) && !deployed) throw Error('Auto Cloak status checks require the deployed Cosmic endpoint');
+if (requireRelayCapability && !checkCapability) throw Error('Enable the Auto Cloak status check to require relay support');
 let companion;
 try{companion=new URL(process.env.COSMIC_PRXY_WORKER_URL);}
 catch(_){throw Error('Missing or invalid configured Pr-xy Worker address');}
@@ -405,6 +410,15 @@ try{
    const address=frame.getByPlaceholder('Search Google or type URL',{exact:true});
    await address.waitFor({state:'visible'});
    requireThat(statusChecks>=2,'Real embedded Cosmic status was not reached before and after sign-in');
+   if (checkCapability) {
+    stage=`${label}: live Cosmic status capability and live Pages relay`;
+    const capabilityPage=await context.newPage();
+    try {
+     const allowAutoCloak=username.normalize('NFC').toLowerCase()==='thedevilangel';
+     await verifyCdnStatusChain(capabilityPage,origin,{signedIn:true,entry:true,allowAutoCloak},{requireRelayCapability});
+     console.log(`PASS ${label}: live Cosmic capability ${allowAutoCloak}; ${requireRelayCapability?'live relay carries capability':'legacy relay may omit capability'}.`);
+    } finally { await capabilityPage.close(); }
+   }
    requireThat(await wispStorage(frame)=== (custom??rook),'Candidate changed the saved custom Wisp or did not seed Rook when empty');
    console.log(`PASS ${label}: real Cosmic login HTTP 200, verified Cloud profile, exact Worker return, live embedded status, ${custom?'saved custom Wisp preserved':'fresh Rook default'}.`);
    for(const route of custom?['default']:['default','k']){

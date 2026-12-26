@@ -5,15 +5,38 @@ import http from 'node:http';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import os from 'node:os';
+import {execFileSync} from 'node:child_process';
 import {chromium} from 'playwright-core';
 import {openNativeFaviconObserver} from './cosmic-native-favicon-observer.mjs';
 const root=process.cwd();
+const updateStage=await fs.mkdtemp(path.join(os.tmpdir(),'cosmic-dashboard-updates-'));
+const updatesArchive='pages/lessons/updates.html';
+let stagedHome;
+try {
+  await fs.mkdir(path.join(updateStage,'pages/lessons'),{recursive:true});
+  await fs.copyFile('index.html',path.join(updateStage,'index.html'));
+  await fs.copyFile(updatesArchive,path.join(updateStage,updatesArchive));
+  execFileSync('python3',['scripts/build-command-center-updates.py',updateStage]);
+  stagedHome=await fs.readFile(path.join(updateStage,'index.html'));
+} finally { await fs.rm(updateStage,{recursive:true,force:true}); }
+const updatesTitles=['Auto Save Cloud Storage','Auto Cloak Is Easier to Get Into','NoKrillion Is Here'];
+async function verifyUpdatesSidebar(frame){
+  const feed=frame.getByRole('region',{name:'Cosmic updates history'});
+  await feed.locator('article').first().waitFor({state:'visible'});
+  assert.deepEqual(await feed.locator('article b').allTextContents().then(titles=>titles.slice(0,3)),updatesTitles);
+  assert.equal(await feed.getByText('Limit Lab',{exact:true}).count(),0);
+}
+async function verifyUpdatesArchive(frame){
+  for(const title of updatesTitles)await frame.getByRole('heading',{name:title,exact:true}).waitFor({state:'visible'});
+  assert.equal(await frame.locator('.update#limit-lab').count(),0);
+}
 const server=http.createServer(async(req,res)=>{
   const pathname=new URL(req.url,'http://localhost').pathname;
+  if(pathname==='/'||pathname==='/index.html')return res.writeHead(200,{'Content-Type':'text/html; charset=utf-8'}).end(stagedHome);
   if(pathname==='/fixture')return res.writeHead(200,{'Content-Type':'text/html'}).end('<title>Fixture</title>');
   const file=path.resolve(root,'.'+decodeURIComponent(pathname==='/'?'/index.html':pathname));
   if(!file.startsWith(root+path.sep))return res.writeHead(403).end();
-  try{const data=await fs.readFile(file);res.writeHead(200,{'Content-Type':({'.html':'text/html','.css':'text/css','.js':'text/javascript','.mjs':'text/javascript','.json':'application/json','.png':'image/png','.ico':'image/x-icon'})[path.extname(file)]||'application/octet-stream'});res.end(data);}catch{res.writeHead(404).end();}
+  try{const data=await fs.readFile(file);res.writeHead(200,{'Content-Type':({'.html':'text/html; charset=utf-8','.css':'text/css','.js':'text/javascript','.mjs':'text/javascript','.json':'application/json','.png':'image/png','.ico':'image/x-icon'})[path.extname(file)]||'application/octet-stream'});res.end(data);}catch{res.writeHead(404).end();}
 });
 await new Promise(r=>server.listen(0,'127.0.0.1',r));
 const useNative=process.env.COSMIC_NATIVE_FAVICON==='1';
@@ -46,6 +69,9 @@ try{
     }catch(_){}
   });
   await context.route('https://**',r=>r.abort());
+  // Reproduce an unavailable sidebar HTML request without interfering with
+  // either the standalone Updates navigation or Update News toasts.
+  await context.route(url=>url.pathname==='/'+updatesArchive&&url.searchParams.has('v'),route=>route.abort());
   await context.route('**/api/**',r=>r.fulfill({contentType:'application/json',headers:{'access-control-allow-origin':base,'access-control-allow-credentials':'true'},body:JSON.stringify({ok:true,profile:{username:'TheDevilAngel'},preferred_name:'Smoke Test',notifications:[],global:{}})}));
   const page=await context.newPage();
   await page.goto(base+'/fixture');
@@ -56,6 +82,7 @@ try{
   await popup.waitForURL(mode==='blank'?/^about:blank$/:/^blob:/,{timeout:10000});
   const inner=popup.frameLocator('#cosmic-frame');
   await inner.locator('#cc-dashboard').waitFor({state:'visible',timeout:15000});
+  await verifyUpdatesSidebar(inner);
   await popup.waitForFunction(()=>document.title==='Home'&&!!document.querySelector('link[rel~="icon"]'),null,{timeout:10000});
   await popup.waitForTimeout(2200);
   assert.equal(await popup.title(),'Home','large window gap must not replace selected tab title');
@@ -87,8 +114,7 @@ try{
   assert.equal(await inner.locator('#site-content').isVisible(),true,'Games dashboard resumes after printing');
   const cloakUrl=popup.url();
   await inner.getByRole('link',{name:'Updates',exact:true}).click();
-  await inner.getByRole('heading',{name:'Auto Save Cloud Storage'}).waitFor({state:'visible'});
-  assert.equal(await inner.locator('.update#limit-lab').count(),0);
+  await verifyUpdatesArchive(inner);
   assert.equal(popup.url(),cloakUrl,'Updates open inside the existing cloak');
   await inner.getByRole('link',{name:'Back to Games',exact:true}).click();
   await inner.locator('#site-content').waitFor({state:'visible'});
@@ -132,12 +158,16 @@ try{
   await autoFrame.locator('#cc-root .cc-feature').waitFor({state:'visible',timeout:15000});
   assert.equal(new URL(autoFrame.url()).pathname,'/','automatic launch lands at Command Center');
   const shellUrl=entryPopup.url();
-  await autoFrame.getByRole('link',{name:'Cosmic Dashboard',exact:true}).click();
+  await verifyUpdatesSidebar(autoFrame);
+  await autoFrame.getByRole('link',{name:'View all updates',exact:true}).click();
+  await verifyUpdatesArchive(autoFrame);
+  assert.equal(entryPopup.url(),shellUrl,'Command Center opens Updates inside the same Auto Cloak tab');
+  await autoFrame.getByRole('link',{name:'Back to Games',exact:true}).click();
   await autoFrame.waitForURL(dashboard);
   await autoFrame.locator('#site-content').waitFor({state:'visible'});
-  assert.equal(entryPopup.url(),shellUrl,'explicit Dashboard keeps the same Auto Cloak tab');
+  assert.equal(entryPopup.url(),shellUrl,'Back to Games keeps the same Auto Cloak tab');
   await context.close();
   context=null;
   }
-  console.log('About:Blank and Blob Entry/Dashboard shells, embedded icon decoding, reopening a saved Canvas preset, live switching, reset, and print recovery passed.');
+  console.log('About:Blank and Blob Entry/Dashboard shells, embedded icon decoding, reopening a saved Canvas preset, Updates sidebar and archive, live switching, reset, and print recovery passed.');
 }finally{await context?.close();await browser?.close();await new Promise(r=>server.close(r));if(tmp)await fs.rm(tmp,{recursive:true,force:true});}

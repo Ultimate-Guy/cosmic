@@ -277,6 +277,8 @@
       '#cosmic-dev-panel.open{display:block}#cosmic-dev-panel .dev-head{display:flex;align-items:center;gap:8px;margin-bottom:10px}',
       '#cosmic-dev-panel .dev-head strong{margin-right:auto;color:#2dccff;letter-spacing:.4px}.dev-close{width:32px;height:32px;padding:0;border-radius:9px;border:1px solid rgba(45,204,255,.5);background:rgba(45,204,255,.08);color:#2dccff;font-size:20px;cursor:pointer}',
       '#cosmic-dev-panel .dev-command{display:block;width:100%;margin:7px 0;padding:10px 11px;border:1px solid rgba(45,204,255,.28);border-radius:11px;background:rgba(45,204,255,.05);color:#f2f7fa;text-align:left;cursor:pointer}',
+      '#cosmic-dev-panel .dev-search{display:block;margin:10px 0;color:#b9d4e2;font:700 12px system-ui,sans-serif}#cosmic-dev-panel .dev-search input{display:block;box-sizing:border-box;width:100%;margin-top:5px;padding:9px 10px;border:1px solid rgba(45,204,255,.5);border-radius:9px;background:#0d1a21;color:#eefaff;font:inherit}#cosmic-dev-panel .dev-search input:focus-visible{outline:2px solid #2dccff;outline-offset:2px}#cosmic-dev-panel .dev-no-results{font:13px system-ui,sans-serif}#cosmic-dev-panel [hidden]{display:none!important}',
+      'html[data-cosmic-color-mode="light"] #cosmic-dev-panel .dev-search{color:#18344b}html[data-cosmic-color-mode="light"] #cosmic-dev-panel .dev-search input{background:white;border-color:#9bb4c9;color:#18344b}',
       '#cosmic-dev-panel .dev-command:hover{background:rgba(45,204,255,.13)}#cosmic-dev-panel .dev-command b{display:block;color:#2dccff}#cosmic-dev-panel .dev-command small{display:block;margin-top:3px;color:#9fb1bc}',
       '#cosmic-dev-panel .dev-group-title{margin:14px 2px 6px;color:#2dccff;font:800 12px system-ui,sans-serif;letter-spacing:.6px;text-transform:none}.cosmic-dev-group:first-child .dev-group-title{margin-top:2px}',
       '#cosmic-dev-panel{box-sizing:border-box}#cosmic-dev-panel .dev-command{height:auto!important;min-height:44px;white-space:normal;line-height:1.45;overflow-wrap:anywhere}#cosmic-dev-panel button:focus-visible{outline:2px solid currentColor!important;outline-offset:2px}',
@@ -335,6 +337,7 @@
     panel.style.left=r.left+'px';
     panel.style.top=r.top+'px';
     panel.style.maxHeight=Math.min(window.innerHeight-20,640)+'px';
+    panel.querySelector('input[type=search]')?.focus({preventScroll:true});
   }
   function closePanel() {
     const panel=document.getElementById('cosmic-dev-panel');
@@ -1339,7 +1342,25 @@
 
     const panel=document.createElement('div');
     panel.id='cosmic-dev-panel';
-    panel.innerHTML='<div class="dev-head"><strong>☄ Cosmic Developer</strong><button class="dev-close" type="button" aria-label="Close developer commands">×</button></div>';
+    panel.innerHTML='<div class="dev-head"><strong>☄ Cosmic Developer</strong><button class="dev-close" type="button" aria-label="Close developer commands">×</button></div>'+
+      '<label class="dev-search">Search dev commands<input type="search" placeholder="Try gamehistory or announcement" autocomplete="off" spellcheck="false"></label>'+
+      '<p class="dev-no-results" role="status" hidden>No matching commands.</p>';
+    const search=panel.querySelector('input[type=search]');
+    const empty=panel.querySelector('.dev-no-results');
+    search.addEventListener('input',()=>{
+      const words=search.value.trim().toLowerCase().replace(/^\//,'').split(/\s+/).filter(Boolean);
+      let total=0;
+      for(const group of panel.querySelectorAll('.cosmic-dev-group')){
+        let visible=0;
+        for(const button of group.querySelectorAll('.dev-command')){
+          button.hidden=!words.every(word=>button.dataset.search.includes(word));
+          if(!button.hidden)visible++;
+        }
+        group.hidden=visible===0;
+        total+=visible;
+      }
+      empty.hidden=total!==0;
+    });
 
     COMMAND_GROUPS.forEach(group=>{
       const section=document.createElement('section');
@@ -1355,6 +1376,7 @@
         b.className='dev-command';
         const command=name.split(' ')[0];
         b.dataset.command=command;
+        b.dataset.search=(name+' '+desc+' '+group.title).toLowerCase();
         b.dataset.args='';
         b.innerHTML='<b>'+safe(name)+'</b><small>'+safe(desc)+'</small>'+((DEV_GLOBAL_TOGGLES.has(command)||localToggleCommands.has(command))?'<span class="dev-action" hidden>Off</span>':'');
         b.onclick=()=>{
